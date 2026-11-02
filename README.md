@@ -1,119 +1,192 @@
-# VibeBoard
+# VibeBoard：模块整理与重构交接
 
-VibeBoard is a local-agent hardware execution and verification console. Local
-coding agents such as Codex and Claude Code edit firmware in the user's repo;
-VibeBoard provides the board context, MCP tools, compiler services, local
-bridge flows, flashing, preview rendering, logs, readback verification, and
-evidence reports that prove what actually ran on hardware.
+> 更新：2026-11-02。旧网页不再作为后续产品保留；本仓库进入能力拆分、问题整理与重构阶段。
+>
+> 当前已经完成仓库审计和 LVGL 独立提取，尚未删除旧网页及 Agent 业务代码，也没有完成三平台整体代码重组。本文区分现有实现、验证结果和后续计划。
 
-The browser app is not the AI code-generation surface. It is the hardware
-console for compile status, flashing, OTA, local bridge readiness, logs,
-preview, readback verification, evidence export, and MCP activity.
+## 这次整理的结论
 
-Public deployment:
+VibeBoard 原项目把工程编辑、代码生成、三类开发板编译烧录、设备回传、LVGL 预览和 Agent/MCP 集成放进同一个 Web 应用。代码中有值得复用的硬件能力，但旧网页、生成链路与自动代码约束不再作为新项目的基础。
+
+后续按独立功能重新组织：
+
+1. **保留并整理硬件能力**：各平台工程模板、编译、产物管理、烧录与设备日志；存在问题的实现先修复再复用。
+2. **重点保留设备回传**：原始串口日志、WebSocket、设备信息、读回校验和结果报告，脱离 Agent 运行。
+3. **独立保留 LVGL**：已提取为可单独运行的预览模块，不要求保留原网页。
+4. **重做旧 Agent 与生成约束**：不继续沿用提示词驱动的源码改写、复杂自动修复链和旧工作流。
+5. **新网页另行设计**：原 React 页面可用于查阅旧交互，不作为必须迁移的产品资产。
+
+三平台已有各自页面、模板和后端，但执行接口、产物身份、设备日志与任务状态尚未统一。“已经按功能梳理清楚”不等于“所有代码已拆成独立模块”。
+
+## 功能模块与完成度
+
+| 模块 | 现有实现 | 当前判断 | 后续处理 |
+|---|---|---|---|
+| ESP32 / ESP-IDF | 工程装配、IDF 编译调用、12 套示例、USB、WiFi/BLE/远程 OTA、串口/WS | 覆盖最广；主要针对 SZPI ESP32-S3；有可靠性问题，本次未真机验收 | 保留底层能力，修复并拆分 |
+| 黄山派 / SiFli | 工程模板、外部 SDK 构建、本地桥烧录、串口、main.bin 读回校验 | 有实际集成代码；依赖仓库外工程与工具，产物摘要存在确定缺陷 | 明确外部依赖，重做任务与产物绑定 |
+| Nordic / nRF52840 | Zephyr 工程、west 编译、产物下载、串口 MCUmgr DFU | 部分实现；首次引导、sysbuild、镜像哈希及升级后确认存在缺口 | 先修启动链和协议，再做真机闭环 |
+| 设备回传 | ESP 串口/WS；黄山派串口桥；日志解析和证据报告 | 有复用价值；三平台尚未统一，Nordic 持续日志面板未接通 | 独立成连接、事件与报告模块 |
+| LVGL 原生预览 | 可移植 C UI → 宿主机 LVGL → PNG | 已独立提取，真实渲染和点击回调通过验证 | 独立保留 |
+| 语义预览 | React/Pillow 场景、黄山派重新生成的界面模板 | 表达界面意图，不能证明原始源码布局或固件正确 | 明确标注，按需要保留 |
+| WASM 预览支线 | 服务边界和运行包结构 | 真实 LVGL WASM runtime 尚未接通 | 仅作参考，不算已完成能力 |
+| 旧网页、Agent/MCP、自动修复链 | 生成入口已关闭，代码仍在；MCP 标准握手未实现 | 不沿用为新项目架构 | 解除混合依赖后移除或重做 |
+
+ESP-IDF 是开发框架；黄山派是采用 SiFli 芯片的板卡；Nordic 是另一芯片平台。这里按实际工具链和板卡实现分组。
+
+## 现有仓库的功能位置
 
 ```text
-http://150.158.146.192:6054/
+src/
+├── App.jsx                         旧网页入口与全局状态
+├── components/
+│   ├── ProjectEditor               工程编辑
+│   ├── CompilePanel                ESP 编译与烧录
+│   ├── LogPanel                    串口 / WebSocket 日志
+│   ├── HuangshanWorkspace          黄山派工作区
+│   ├── NordicWorkspace             Nordic 工作区
+│   ├── DigitalTwinPreview          预览组件
+│   └── ChatPanel / McpPanel / SettingsModal
+├── context/
+│   ├── boardPlatform / boardAdapters / boardContract
+│   ├── boards/                     板卡信息、驱动约定和提示词
+│   └── index.js                    提示词 + 真正的 C 调试固件 + 模板
+├── domain/
+│   ├── huangshan / nordic          平台模板与辅助模型
+│   ├── compilePackage / evidence   构建输入与结果报告
+│   ├── digitalTwin                 预览场景、交互与 manifest
+│   └── agent / program / workflow / previewRepair
+└── utils/                          编译客户端、烧录协议、日志及旧生成工具
+
+backend/
+├── compiler-service/               ESP-IDF、模板、示例、OTA、原生预览
+├── huangshan-service/               SiFli 本地构建、烧录、串口桥
+├── nordic-compiler-service/         west 构建及产物服务
+├── mcp-server/                     旧工具包装与自定义 stdio 分发
+└── lvgl-sim-service/                未完成的 WASM 支线
+
+hardware/                           较旧的固件与硬件资料
+scripts/                            测试和辅助工具
+docs/audit/2026-11-02/               本次审计与拆除交接资料
 ```
 
-The current product focus is narrow by design:
+板卡登记表统一了元数据，尚未统一 `compile / flash / monitor` 的执行合同。三套后端的存在也不代表它们能够脱离外部 SDK 和个人工作区独立运行。
 
-- ESP32-S3: compile, USB / OTA delivery, device evidence, and evidence report
-  export.
-- Huangshan Pi / SiFli SF32LB52: server/local bridge compile, local bridge
-  flash, LVGL preview, serial monitor, flash readback verification, and
-  evidence report export.
-- Nordic nRF52840: visible as an experimental/basic workspace, not yet the same
-  sellable full verification path as ESP32-S3 and Huangshan Pi.
-- Write boundary: local agents write application source; VibeBoard owns trusted
-  board/project assembly, build files, BSP files, dependencies, sdkconfig, flash
-  metadata, and evidence.
+## LVGL 提取结果
 
-## Workflow
+提取包含原 React 组件、预览数据模型、LVGL 8.3 C runner、构建脚本、黄山派预览实现、测试和许可证，并新增独立 CLI/HTTP 入口。
+
+提取成果已纳入本仓库，源码、依赖恢复脚本、验证记录和完整压缩包一起保存：
 
 ```text
-Local coding agent
-  -> VibeBoard MCP tools
-  -> trusted board/project assembly
-  -> compiler / preview / delivery / bridge services
-  -> Build Evidence / Flash Evidence / Device Evidence / Preview Evidence
-  -> exported evidence report
-  -> local agent repairs source files
+modules/
+├── lvgl-preview/
+│   ├── README.md               运行、依赖与 API 说明
+│   ├── ORIGIN.json             原文件/函数位置和 SHA-256
+│   ├── DEPENDENCIES.json       LVGL 固定版本与归档校验
+│   ├── service/                独立渲染与 HTTP 入口
+│   ├── backend/                原生 runner 和黄山预览代码
+│   ├── src/                    可复用前端组件与模型
+│   ├── examples/               可执行计数器示例
+│   └── outputs/                截图和验证记录
+└── lvgl-preview-extracted.zip  模块及最小 LVGL 源码
 ```
 
-## Start Here
+[独立模块说明](modules/lvgl-preview/README.md) · [完整压缩包](modules/lvgl-preview-extracted.zip)
 
-- [docs/README.md](./docs/README.md): documentation index.
-- [docs/project-map.md](./docs/project-map.md): repository map and ownership
-  boundaries.
-- [CONTEXT.md](./CONTEXT.md): product boundary and domain language.
-- [docs/development-plan.md](./docs/development-plan.md): current engineering
-  roadmap.
-- [AGENTS.md](./AGENTS.md): rules for AI/code agents working in this repo.
-
-## Local Development
+首次克隆后，从仓库根目录准备独立环境并运行（需要 Python 3.12 与 C 编译器）：
 
 ```bash
-npm install
-npm run dev
+cd modules/lvgl-preview
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python scripts/setup-lvgl.py
+.venv/bin/python service/render.py examples/counter.json --output outputs/counter.png
+.venv/bin/python service/render.py examples/counter-tap.json --output outputs/counter-tap.png
+.venv/bin/python service/api.py
 ```
 
-Open:
+HTTP 默认监听 `127.0.0.1:8780`，提供 `/preview/lvgl/status` 和 `/preview/lvgl`。其他机器的依赖安装步骤见模块自己的 README，虚拟环境需要重新创建。
 
-```text
-http://localhost:5173
-```
+本次实际验证：编译并执行 `app_ui.c/h`，生成 `Count: 0`，点击后生成 `Count: 1`；压缩包解压到全新临时目录后，来源校验、六个测试脚本与原生渲染通过，图像哈希一致。
 
-`localhost` is a browser secure context, so Web Serial can be used during local
-development. Full local setup details are in
-[docs/guides/local-development.md](./docs/guides/local-development.md).
+边界必须保留：
 
-## Main Directories
+- 原生预览执行可移植 UI，不模拟整颗芯片、操作系统、网络或外设。
+- 每次请求为新进程，目前仅重放最后一次 tap，不维持长期交互会话。
+- 黄山派原实现根据语义重新生成 C 界面，不是原源码布局的完整仿真。
+- WASM 支线未接通；真实渲染失败不能静默冒充成功。
+- 服务会执行输入 C 代码，适用于本地可信源码；现有正则校验不是执行沙箱。
 
-| Path | Purpose |
-| --- | --- |
-| `src/` | React/Vite browser app. |
-| `src/context/boards/` | Board profiles, capability skills, and driver contracts. |
-| `src/domain/` | Program intent, manifest, workflow, evidence, digital twin, and Huangshan domain logic. |
-| `src/utils/` | Browser-side adapters for AI, compiler, flash, OTA, BLE, and validation. |
-| `backend/compiler-service/` | ESP-IDF build service and firmware build templates. |
-| `backend/mcp-server/` | Local stdio MCP server for Codex, Claude Code, and other local agents. |
-| `backend/lvgl-sim-service/` | LVGL simulation service boundary. |
-| `backend/huangshan-service/` | Huangshan Pi local service boundary. |
-| `deploy/` | Deployment config and HTTPS USB flashing notes. |
-| `docs/` | Architecture, guides, plans, board notes, and business material. |
-| `scripts/` | Focused test and helper scripts. |
+## 删除旧网页与 Agent 前的拆分边界
 
-## Common Commands
+旧网页不再保留为产品，但底层能力要先解除依赖，避免连同需要的功能一起删除。
 
-```bash
-npm run build
-npm run test:evidence-package
-npm run test:no-web-code-generation-ui
-npm run test:no-legacy-web-agent-docs
-npm run test:huangshan-device-actions
-npm run test:compile-package
-npm run test:compiler-security
-npm run test:project-validation
-npm run test:program-manifest
-npm run test:hardware-workflow
-```
+| 范围 | 处理原则 |
+|---|---|
+| ChatPanel、模型设置、aiApi、codeGeneration | 撤掉旧聊天/生成入口及相关状态 |
+| agent、previewRepair、生成类 workflow | 移除旧编排；构建和设备结果使用普通数据合同 |
+| MCP 服务与面板 | 不作为核心依赖；以后需要自动化接口再独立设计 |
+| `src/context/index.js` | **先提取实际 C 调试固件**，再删除提示词；其中包含需要保留的 ESP WebSocket 服务 |
+| 板卡 skills/context | 保留引脚、驱动、依赖和例程信息，分离生成提示词 |
+| projectValidation | 去掉静默换字体、插初始化、改写入口等行为；重新实现明确的工程校验 |
+| compilePackage / projectAssembly | 保留工程装配职责，解除旧生成模型依赖 |
+| evidence / 日志与传输工具 | 保留原始结果，去掉修复提示耦合，补产物与设备身份 |
+| React 页面与样式 | 作为历史参考；新界面不要求复用原结构 |
 
-More focused test groups are listed in
-[docs/guides/local-development.md](./docs/guides/local-development.md).
+旧 `AGENTS.md`、`CONTEXT.md`、开发计划和 Agent/MCP 设计文件尚未同步重写，其中“平台拥有系统文件”“通过 Agent/MCP 修复”等内容属于旧设计，不能当作新方案已确认的产品要求。后续迁移时应统一更新这些约定。
 
-## Hardware And Delivery Guides
+## 已确认的重要问题
 
-- [ESP32-S3 5 minute demo](./docs/guides/esp32-s3-5-minute-demo.md)
-- [Huangshan Pi 5 minute demo](./docs/guides/huangshan-pi-5-minute-demo.md)
-- [Sales demo](./docs/guides/sales-demo.md)
-- [Huangshan Pi native architecture](./docs/huangshan-native-architecture.md)
-- [USB flashing](./docs/guides/flashing.md)
-- [WiFi, remote, and BLE OTA](./docs/guides/ota.md)
-- [Compiler service](./docs/guides/compiler-service.md)
-- [HTTPS Web Serial deployment](./deploy/HTTPS_USB_FLASH.md)
-- [Digital twin architecture](./docs/digital-twin-architecture.md)
+- 普通串口文本没有 `raw` 字段，导出和证据生成会丢失原文，搜索分支也可能报错。
+- ESP 与黄山派 SSE 流结束但缺少终态时，调用可能一直等待。
+- WebSocket 停止后，已经排队的重连计时器仍可能创建连接。
+- 黄山派构建摘要在构建完成前计算，可能返回旧固件哈希；源码编辑后旧证据未完整失效。
+- Nordic 把整个上传文件的哈希用于 image state，与 MCUboot 镜像哈希定义不一致；构建命令未显式启用 sysbuild。
+- 远程 OTA 的认证、并发持久化、任务状态与升级后确认不完整。
+- 旧 MCP 入口不是完整标准 MCP 实现，中文路径下还有启动判定问题。
 
-## License
+详细触发条件、源码位置及复现结果见 [问题与文档差异](docs/audit/2026-11-02/04-问题与文档差异.md)。这些问题已分析，**尚未在原业务代码中修复**。
 
-See [LICENSE](./LICENSE).
+## 验证范围
+
+审计基线：`3255074b0d0cf5fd149f817ae86193a2227a1d56`。
+
+- 盘点 410 个版本管理文件和 532 条静态 JS 导入关系，深入追踪主要业务链路；不声称全部资源逐行人工审计。
+- 前端构建与本地页面检查通过。
+- 62 个仓库测试命令通过；很多检查模板、静态字符串或模拟适配器，不能代替真机测试。
+- 独立脚本复现 9 项问题或关键实现行为；黄山派真实 SDK 条件测试分支因缺少依赖跳过。
+- LVGL 独立模块完成真实宿主机 C 渲染验证。
+- 本次没有烧录开发板，没有完成三平台固件编译与真机端到端验收。
+
+构建成功、写入成功、读回一致、重启成功、功能正确必须分别记录，不使用单一“完成度百分比”掩盖验证缺口。
+
+## 后续实施顺序
+
+1. 保存审计、独立模块与来源记录，作为重构基线。
+2. 提取设备回传、板卡信息和传输代码，解除旧网页/Agent 依赖。
+3. 修复日志、SSE、旧产物摘要及 Nordic 协议等关键问题。
+4. 建立统一的工程、构建任务、不可变产物、设备事件合同，三平台保留各自 SDK 和传输适配。
+5. 删除不再使用的网页与旧生成链，整理过时文档及开发约定。
+6. 分平台锁定 SDK、构建环境与设备型号，完成构建—烧录—启动—功能验收，再设计新界面。
+
+未来目录建议为 `apps/web`、`packages/contracts`、`packages/boards`、`packages/transports`、`services`、`firmware`、`tests`。这是目标结构，当前尚未整体迁移。
+
+## 详细交接资料
+
+| 资料 | 内容 |
+|---|---|
+| [审计总报告](docs/audit/2026-11-02/00-总报告.md) | 审计结论与证据范围 |
+| [架构与三平台完成度](docs/audit/2026-11-02/01-架构与三平台完成度.md) | 调用链、功能目录和各平台边界 |
+| [设备协议与回传评估](docs/audit/2026-11-02/02-设备协议与回传评估.md) | WS、串口、BLE、OTA、MCUmgr |
+| [Agent 与约束拆除方案](docs/audit/2026-11-02/03-Agent与约束拆除方案.md) | 删除、保留、先拆再删清单 |
+| [问题与文档差异](docs/audit/2026-11-02/04-问题与文档差异.md) | 缺陷、优先级、文档可信度 |
+| [LVGL 提取说明](docs/audit/2026-11-02/05-LVGL提取说明.md) | 提取范围、真实性和验证 |
+| [全仓文件清单](docs/audit/2026-11-02/全仓文件清单.csv) | 基线所有文件的功能归属 |
+| [模块导入关系](docs/audit/2026-11-02/模块导入关系.csv) | 静态依赖清单 |
+| [测试结果](docs/audit/2026-11-02/test-results.json) / [复现结果](docs/audit/2026-11-02/reproduction-results.json) | 审计时的验证记录 |
+
+上述资料为固定提交的审计快照；当前产品取舍以本 README 为准。审计中提及的旧本地启动适配不属于独立模块的运行依赖。
+
+## 许可证
+
+原代码许可证见 [LICENSE](LICENSE)。提取模块保留原项目许可证及 LVGL 自身许可证。

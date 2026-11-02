@@ -1,0 +1,5 @@
+
+> vibeboard@0.1.0 test:huangshan-workspace-files
+> node scripts/test-huangshan-workspace-files.mjs
+
+huangshan workspace file tests passed

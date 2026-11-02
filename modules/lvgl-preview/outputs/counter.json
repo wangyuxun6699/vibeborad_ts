@@ -1,0 +1,17 @@
+{
+  "status": "success",
+  "renderer": "real-lvgl-8.3-headless",
+  "viewport": {
+    "width": 320,
+    "height": 240
+  },
+  "diagnostics": [
+    {
+      "message": "Rendered by real LVGL 8.3 headless simulator. Tap/click interactions are replayed before screenshot capture."
+    }
+  ],
+  "sha256": "f4068c5895236c8cfb2d73e3c55740402a4a0e6af2f6ba79a3c73db4a3576c00",
+  "sourceMode": "portable-lvgl-application-source",
+  "interactionModel": "fresh-process-last-tap",
+  "firmwareVerified": false
+}

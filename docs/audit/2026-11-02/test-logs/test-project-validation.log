@@ -1,0 +1,5 @@
+
+> vibeboard@0.1.0 test:project-validation
+> node scripts/test-project-validation.mjs
+
+project validation tests passed

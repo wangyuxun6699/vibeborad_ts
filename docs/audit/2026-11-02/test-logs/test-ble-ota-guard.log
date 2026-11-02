@@ -1,0 +1,5 @@
+
+> vibeboard@0.1.0 test:ble-ota-guard
+> node scripts/test-ble-ota-guard.mjs
+
+ble ota guard tests passed

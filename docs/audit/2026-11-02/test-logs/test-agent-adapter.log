@@ -1,0 +1,5 @@
+
+> vibeboard@0.1.0 test:agent-adapter
+> node scripts/test-agent-adapter.mjs
+
+agent adapter tests passed

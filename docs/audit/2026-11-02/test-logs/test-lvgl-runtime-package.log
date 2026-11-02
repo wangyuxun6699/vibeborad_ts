@@ -1,0 +1,5 @@
+
+> vibeboard@0.1.0 test:lvgl-runtime-package
+> node scripts/test-lvgl-runtime-package.mjs
+
+lvgl runtime package tests passed

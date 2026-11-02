@@ -1,0 +1,5 @@
+
+> vibeboard@0.1.0 test:compile-panel-delivery-evidence
+> node scripts/test-compile-panel-delivery-evidence.mjs
+
+compile panel delivery evidence tests passed

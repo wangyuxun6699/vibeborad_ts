@@ -1,0 +1,5 @@
+
+> vibeboard@0.1.0 test:evidence-package
+> node scripts/test-evidence-package.mjs
+
+Evidence package helper tests passed.

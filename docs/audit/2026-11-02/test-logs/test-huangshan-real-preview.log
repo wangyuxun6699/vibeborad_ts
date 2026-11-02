@@ -1,0 +1,5 @@
+
+> vibeboard@0.1.0 test:huangshan-real-preview
+> node scripts/test-huangshan-real-preview.mjs
+
+huangshan real preview package tests passed

@@ -1,0 +1,436 @@
+[
+  {
+    "name": "test:build-evidence",
+    "command": "node scripts/test-build-evidence.mjs",
+    "status": "pass",
+    "exitCode": 0,
+    "seconds": 0.24
+  },
+  {
+    "name": "test:mcp-compile-project",
+    "command": "node scripts/test-mcp-compile-project.mjs",
+    "status": "pass",
+    "exitCode": 0,
+    "seconds": 0.12
+  },
+  {
+    "name": "test:mcp-lvgl-preview",
+    "command": "node scripts/test-mcp-lvgl-preview.mjs",
+    "status": "pass",
+    "exitCode": 0,
+    "seconds": 0.11
+  },
+  {
+    "name": "test:mcp-usb-flash",
+    "command": "node scripts/test-mcp-usb-flash.mjs",
+    "status": "pass",
+    "exitCode": 0,
+    "seconds": 0.11
+  },
+  {
+    "name": "test:mcp-wifi-ota",
+    "command": "node scripts/test-mcp-wifi-ota.mjs",
+    "status": "pass",
+    "exitCode": 0,
+    "seconds": 0.12
+  },
+  {
+    "name": "test:mcp-ble-ota-device-evidence",
+    "command": "node scripts/test-mcp-ble-ota-device-evidence.mjs",
+    "status": "pass",
+    "exitCode": 0,
+    "seconds": 0.11
+  },
+  {
+    "name": "test:mcp-panel-ui",
+    "command": "node scripts/test-mcp-panel-ui.mjs",
+    "status": "pass",
+    "exitCode": 0,
+    "seconds": 0.1
+  },
+  {
+    "name": "test:no-web-code-generation-ui",
+    "command": "node scripts/test-no-web-code-generation-ui.mjs",
+    "status": "pass",
+    "exitCode": 0,
+    "seconds": 0.11
+  },
+  {
+    "name": "test:mcp-server-capabilities",
+    "command": "node scripts/test-mcp-server-capabilities.mjs",
+    "status": "pass",
+    "exitCode": 0,
+    "seconds": 0.11
+  },
+  {
+    "name": "test:device-evidence",
+    "command": "node scripts/test-device-evidence.mjs",
+    "status": "pass",
+    "exitCode": 0,
+    "seconds": 0.11
+  },
+  {
+    "name": "test:evidence-package",
+    "command": "node scripts/test-evidence-package.mjs",
+    "status": "pass",
+    "exitCode": 0,
+    "seconds": 0.11
+  },
+  {
+    "name": "test:device-evidence-bridge",
+    "command": "node scripts/test-device-evidence-bridge.mjs",
+    "status": "pass",
+    "exitCode": 0,
+    "seconds": 0.11
+  },
+  {
+    "name": "test:compile-panel-delivery-evidence",
+    "command": "node scripts/test-compile-panel-delivery-evidence.mjs",
+    "status": "pass",
+    "exitCode": 0,
+    "seconds": 0.1
+  },
+  {
+    "name": "test:compile-panel-build-evidence-ui",
+    "command": "node scripts/test-compile-panel-build-evidence-ui.mjs",
+    "status": "pass",
+    "exitCode": 0,
+    "seconds": 0.1
+  },
+  {
+    "name": "test:no-legacy-web-agent-docs",
+    "command": "node scripts/test-no-legacy-web-agent-docs.mjs",
+    "status": "pass",
+    "exitCode": 0,
+    "seconds": 0.11
+  },
+  {
+    "name": "test:agent-adapter",
+    "command": "node scripts/test-agent-adapter.mjs",
+    "status": "pass",
+    "exitCode": 0,
+    "seconds": 0.11
+  },
+  {
+    "name": "test:code-generation",
+    "command": "node scripts/test-code-generation.mjs",
+    "status": "pass",
+    "exitCode": 0,
+    "seconds": 0.12
+  },
+  {
+    "name": "test:generation-pipeline",
+    "command": "node scripts/test-generation-pipeline.mjs",
+    "status": "pass",
+    "exitCode": 0,
+    "seconds": 0.1
+  },
+  {
+    "name": "test:board-platform",
+    "command": "node scripts/test-board-platform.mjs",
+    "status": "pass",
+    "exitCode": 0,
+    "seconds": 0.11
+  },
+  {
+    "name": "test:python-runner",
+    "command": "node scripts/test-run-python-test-runner.mjs",
+    "status": "pass",
+    "exitCode": 0,
+    "seconds": 0.18
+  },
+  {
+    "name": "test:compiler-security",
+    "command": "node scripts/run-python-test.mjs backend/compiler-service/test_security.py",
+    "status": "pass",
+    "exitCode": 0,
+    "seconds": 0.21
+  },
+  {
+    "name": "test:file-placement",
+    "command": "node scripts/test-file-placement.mjs",
+    "status": "pass",
+    "exitCode": 0,
+    "seconds": 0.1
+  },
+  {
+    "name": "test:lvgl-preview-backend",
+    "command": "node scripts/test-lvgl-preview-backend.mjs",
+    "status": "pass",
+    "exitCode": 0,
+    "seconds": 0.23
+  },
+  {
+    "name": "test:official-examples-backend",
+    "command": "node scripts/test-official-examples-backend.mjs",
+    "status": "pass",
+    "exitCode": 0,
+    "seconds": 0.16
+  },
+  {
+    "name": "test:compiler-incremental-cache",
+    "command": "node scripts/test-compiler-incremental-cache.mjs",
+    "status": "pass",
+    "exitCode": 0,
+    "seconds": 0.16
+  },
+  {
+    "name": "test:remote-ota-backend",
+    "command": "node scripts/test-remote-ota-backend.mjs",
+    "status": "pass",
+    "exitCode": 0,
+    "seconds": 0.15
+  },
+  {
+    "name": "test:ble-ota-guard",
+    "command": "node scripts/test-ble-ota-guard.mjs",
+    "status": "pass",
+    "exitCode": 0,
+    "seconds": 0.11
+  },
+  {
+    "name": "test:program-intent",
+    "command": "node scripts/test-program-intent.mjs",
+    "status": "pass",
+    "exitCode": 0,
+    "seconds": 0.11
+  },
+  {
+    "name": "test:program-manifest",
+    "command": "node scripts/test-program-manifest.mjs",
+    "status": "pass",
+    "exitCode": 0,
+    "seconds": 0.11
+  },
+  {
+    "name": "test:hardware-workflow",
+    "command": "node scripts/test-hardware-workflow.mjs",
+    "status": "pass",
+    "exitCode": 0,
+    "seconds": 0.11
+  },
+  {
+    "name": "test:workflow-compiler-adapter",
+    "command": "node scripts/test-workflow-compiler-adapter.mjs",
+    "status": "pass",
+    "exitCode": 0,
+    "seconds": 0.12
+  },
+  {
+    "name": "test:acceptance-checks",
+    "command": "node scripts/test-acceptance-checks.mjs",
+    "status": "pass",
+    "exitCode": 0,
+    "seconds": 0.11
+  },
+  {
+    "name": "test:acceptance-ui-bridge",
+    "command": "node scripts/test-acceptance-ui-bridge.mjs",
+    "status": "pass",
+    "exitCode": 0,
+    "seconds": 0.1
+  },
+  {
+    "name": "test:preview-fidelity-state",
+    "command": "node scripts/test-preview-fidelity-state.mjs",
+    "status": "pass",
+    "exitCode": 0,
+    "seconds": 0.11
+  },
+  {
+    "name": "test:digital-twin-interaction",
+    "command": "node scripts/test-digital-twin-interaction.mjs",
+    "status": "pass",
+    "exitCode": 0,
+    "seconds": 0.11
+  },
+  {
+    "name": "test:digital-twin-scene",
+    "command": "node scripts/test-digital-twin-scene.mjs",
+    "status": "pass",
+    "exitCode": 0,
+    "seconds": 0.11
+  },
+  {
+    "name": "test:lvgl-runtime-package",
+    "command": "node scripts/test-lvgl-runtime-package.mjs",
+    "status": "pass",
+    "exitCode": 0,
+    "seconds": 0.11
+  },
+  {
+    "name": "test:lvgl-sim-service",
+    "command": "node scripts/test-lvgl-sim-service.mjs",
+    "status": "pass",
+    "exitCode": 0,
+    "seconds": 0.12
+  },
+  {
+    "name": "test:compile-package",
+    "command": "node scripts/test-compile-package.mjs",
+    "status": "pass",
+    "exitCode": 0,
+    "seconds": 0.12
+  },
+  {
+    "name": "test:project-validation",
+    "command": "node scripts/test-project-validation.mjs",
+    "status": "pass",
+    "exitCode": 0,
+    "seconds": 0.11
+  },
+  {
+    "name": "test:board-skills",
+    "command": "node scripts/test-board-skills.mjs",
+    "status": "pass",
+    "exitCode": 0,
+    "seconds": 0.11
+  },
+  {
+    "name": "test:project-config",
+    "command": "node scripts/test-project-config.mjs",
+    "status": "pass",
+    "exitCode": 0,
+    "seconds": 0.12
+  },
+  {
+    "name": "test:platform-ui-branding",
+    "command": "node scripts/test-platform-ui-branding.mjs",
+    "status": "pass",
+    "exitCode": 0,
+    "seconds": 0.1
+  },
+  {
+    "name": "test:huangshan-profile",
+    "command": "node scripts/test-huangshan-capability-profile.mjs",
+    "status": "pass",
+    "exitCode": 0,
+    "seconds": 0.11
+  },
+  {
+    "name": "test:huangshan-app-template",
+    "command": "node scripts/test-huangshan-app-template.mjs",
+    "status": "pass",
+    "exitCode": 0,
+    "seconds": 0.1
+  },
+  {
+    "name": "test:huangshan-app-capsule",
+    "command": "node scripts/test-huangshan-app-capsule.mjs",
+    "status": "pass",
+    "exitCode": 0,
+    "seconds": 0.1
+  },
+  {
+    "name": "test:huangshan-truth-report",
+    "command": "node scripts/test-huangshan-truth-report.mjs",
+    "status": "pass",
+    "exitCode": 0,
+    "seconds": 0.1
+  },
+  {
+    "name": "test:huangshan-app-builder",
+    "command": "node scripts/test-huangshan-app-builder.mjs",
+    "status": "pass",
+    "exitCode": 0,
+    "seconds": 0.11
+  },
+  {
+    "name": "test:huangshan-build-evidence",
+    "command": "node scripts/test-huangshan-build-adapter-log-parser.mjs",
+    "status": "pass",
+    "exitCode": 0,
+    "seconds": 0.1
+  },
+  {
+    "name": "test:huangshan-build-artifacts",
+    "command": "node scripts/test-huangshan-build-artifacts.mjs",
+    "status": "pass",
+    "exitCode": 0,
+    "seconds": 0.12
+  },
+  {
+    "name": "test:huangshan-workspace-files",
+    "command": "node scripts/test-huangshan-workspace-files.mjs",
+    "status": "pass",
+    "exitCode": 0,
+    "seconds": 0.12
+  },
+  {
+    "name": "test:huangshan-device-actions",
+    "command": "node scripts/test-huangshan-device-actions.mjs",
+    "status": "pass",
+    "exitCode": 0,
+    "seconds": 0.12
+  },
+  {
+    "name": "test:huangshan-semantic-preview",
+    "command": "node scripts/test-huangshan-semantic-preview.mjs",
+    "status": "pass",
+    "exitCode": 0,
+    "seconds": 0.1
+  },
+  {
+    "name": "test:huangshan-real-preview",
+    "command": "node scripts/test-huangshan-real-preview.mjs",
+    "status": "pass",
+    "exitCode": 0,
+    "seconds": 0.11
+  },
+  {
+    "name": "test:huangshan-workspace-ui",
+    "command": "node scripts/test-huangshan-workspace-ui-guards.mjs",
+    "status": "pass",
+    "exitCode": 0,
+    "seconds": 0.11
+  },
+  {
+    "name": "test:nordic-app-template",
+    "command": "node scripts/test-nordic-app-template.mjs",
+    "status": "pass",
+    "exitCode": 0,
+    "seconds": 0.11
+  },
+  {
+    "name": "test:nordic-workspace-ui",
+    "command": "node scripts/test-nordic-workspace-ui.mjs",
+    "status": "pass",
+    "exitCode": 0,
+    "seconds": 0.12
+  },
+  {
+    "name": "test:nordic-build-log-summary",
+    "command": "node scripts/test-nordic-build-log-summary.mjs",
+    "status": "pass",
+    "exitCode": 0,
+    "seconds": 0.13
+  },
+  {
+    "name": "test:nordic-dfu-protocol",
+    "command": "node scripts/test-nordic-dfu-protocol.mjs",
+    "status": "pass",
+    "exitCode": 0,
+    "seconds": 0.11
+  },
+  {
+    "name": "test:nordic-dfu-ui",
+    "command": "node scripts/test-nordic-dfu-ui.mjs",
+    "status": "pass",
+    "exitCode": 0,
+    "seconds": 0.11
+  },
+  {
+    "name": "test:nordic-compiler-service",
+    "command": "node scripts/test-nordic-compiler-service.mjs",
+    "status": "pass",
+    "exitCode": 0,
+    "seconds": 0.14
+  },
+  {
+    "name": "test:nordic-compiler-service-config",
+    "command": "node scripts/test-nordic-compiler-service-config.mjs",
+    "status": "pass",
+    "exitCode": 0,
+    "seconds": 0.11
+  }
+]

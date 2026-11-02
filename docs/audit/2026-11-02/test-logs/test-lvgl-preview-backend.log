@@ -1,0 +1,5 @@
+
+> vibeboard@0.1.0 test:lvgl-preview-backend
+> node scripts/test-lvgl-preview-backend.mjs
+
+lvgl preview backend tests passed

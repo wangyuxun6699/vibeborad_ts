@@ -1,0 +1,5 @@
+
+> vibeboard@0.1.0 test:board-skills
+> node scripts/test-board-skills.mjs
+
+board skill tests passed

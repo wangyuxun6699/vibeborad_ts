@@ -1,0 +1,5 @@
+
+> vibeboard@0.1.0 test:code-generation
+> node scripts/test-code-generation.mjs
+
+code generation tests passed

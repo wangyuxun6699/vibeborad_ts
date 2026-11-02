@@ -1,0 +1,5 @@
+
+> vibeboard@0.1.0 test:nordic-dfu-ui
+> node scripts/test-nordic-dfu-ui.mjs
+
+nordic dfu UI tests passed

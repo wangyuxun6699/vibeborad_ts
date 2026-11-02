@@ -1,0 +1,5 @@
+
+> vibeboard@0.1.0 test:nordic-compiler-service
+> node scripts/test-nordic-compiler-service.mjs
+
+nordic compiler service tests passed

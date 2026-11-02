@@ -1,0 +1,5 @@
+
+> vibeboard@0.1.0 test:no-legacy-web-agent-docs
+> node scripts/test-no-legacy-web-agent-docs.mjs
+
+Checked 39 active docs for legacy web-agent guidance.

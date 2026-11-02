@@ -1,0 +1,420 @@
+{
+  "repository": "https://github.com/wangqioo/VibeBoard",
+  "commit": "3255074b0d0cf5fd149f817ae86193a2227a1d56",
+  "files": [
+    {
+      "source": "LICENSE",
+      "target": "LICENSE",
+      "sha256": "3178888dcd205b6b3fc27285fb4c93d0cbffb35d7aca3b03915d6140b573c618",
+      "mode": "unchanged-copy"
+    },
+    {
+      "source": "src/components/DigitalTwinPreview.jsx",
+      "target": "src/components/DigitalTwinPreview.jsx",
+      "sha256": "bcd96248f9823316c5b91f99552e6a085c2f708fcaa7acfa2c2cb36ce99fd9ce",
+      "mode": "unchanged-copy"
+    },
+    {
+      "source": "src/components/DigitalTwinPreview.css",
+      "target": "src/components/DigitalTwinPreview.css",
+      "sha256": "7afc8f2364689367c2efce2b0ac164b38c1c21abc075337dae55072def60d2e6",
+      "mode": "unchanged-copy"
+    },
+    {
+      "source": "src/utils/preview.js",
+      "target": "src/utils/preview.js",
+      "sha256": "67fa47f9756bf8eb9f2c5d97d0a013d60174bb067ce5c74e2949008f3330415f",
+      "mode": "unchanged-copy"
+    },
+    {
+      "source": "src/domain/huangshan/semanticPreview.js",
+      "target": "src/domain/huangshan/semanticPreview.js",
+      "sha256": "3e45421f21d495709a1e2df296904bd5f4b72acd4f6fe97745f2fee16f4adfcb",
+      "mode": "unchanged-copy"
+    },
+    {
+      "source": "src/domain/huangshan/appTemplate.js",
+      "target": "src/domain/huangshan/appTemplate.js",
+      "sha256": "3d1a7be8af47f9c0115832d7ac98394ecf6cb59e58923f35fd4bd97e9f797c0a",
+      "mode": "unchanged-copy"
+    },
+    {
+      "source": "backend/huangshan-service/lvglRender.mjs",
+      "target": "backend/huangshan-service/lvglRender.mjs",
+      "sha256": "6d79ae48dfb1c236f9f97dd7926392ef80d732ee05aac1212748e03e5bb03b24",
+      "mode": "unchanged-copy"
+    },
+    {
+      "source": "docs/lvgl-preview-runner.md",
+      "target": "docs/lvgl-preview-runner.md",
+      "sha256": "0a0bd547e58d87363758bef7a2c3b3259224c3f8adf888e1ece6840ba6679f8b",
+      "mode": "unchanged-copy"
+    },
+    {
+      "source": "docs/digital-twin-architecture.md",
+      "target": "docs/digital-twin-architecture.md",
+      "sha256": "45bd4d663505383014b3cdd5ef05109ca0d89c597b05b126a666268b3afc5d05",
+      "mode": "unchanged-copy"
+    },
+    {
+      "source": "src/domain/digitalTwin/interactiveManifest.js",
+      "target": "src/domain/digitalTwin/interactiveManifest.js",
+      "sha256": "a2c5e83ce9e980a9512904d66e4d6f7bbad3ba7016e1d3976dd0cf5e9f3904a1",
+      "mode": "unchanged-copy"
+    },
+    {
+      "source": "src/domain/digitalTwin/runtimePackage.js",
+      "target": "src/domain/digitalTwin/runtimePackage.js",
+      "sha256": "ed98b24c1a3619547c565fec6a3dc67cba98c1505950a522d6debec04ec5b36f",
+      "mode": "unchanged-copy"
+    },
+    {
+      "source": "src/domain/digitalTwin/uiManifest.js",
+      "target": "src/domain/digitalTwin/uiManifest.js",
+      "sha256": "e0f98cb9170a1571dcc4a6964d06a4bcbc8281bbb01b1025a1933bc206fa3ca6",
+      "mode": "unchanged-copy"
+    },
+    {
+      "source": "src/domain/digitalTwin/detectScene.js",
+      "target": "src/domain/digitalTwin/detectScene.js",
+      "sha256": "1843d0dede32b0b3485190754f2e7104e7073c2abceb1343f7393c31f55aaeda",
+      "mode": "unchanged-copy"
+    },
+    {
+      "source": "backend/compiler-service/preview_runner/runner.c",
+      "target": "backend/compiler-service/preview_runner/runner.c",
+      "sha256": "1588ab1daf431da9a139415964da01f43b1aff96f2c21f728552b7709b82895d",
+      "mode": "unchanged-copy"
+    },
+    {
+      "source": "backend/compiler-service/preview_runner/build_runner.py",
+      "target": "backend/compiler-service/preview_runner/build_runner.py",
+      "sha256": "d337ccd8fc88149f502eb49a7fc8f8a986458f5a6ce0d4be79c0b95fb4a6c38e",
+      "mode": "unchanged-copy"
+    },
+    {
+      "source": "backend/compiler-service/preview_runner/lv_conf.h",
+      "target": "backend/compiler-service/preview_runner/lv_conf.h",
+      "sha256": "061f8cdcca7eb4e268ff7e47d18178a2f1f199ac8ec0b283465fe3081567a898",
+      "mode": "unchanged-copy"
+    },
+    {
+      "source": "scripts/test-digital-twin-scene.mjs",
+      "target": "scripts/test-digital-twin-scene.mjs",
+      "sha256": "9d33240c0596f6125e22e24823181e429ab3854edff12d6d256b9a554944097a",
+      "mode": "unchanged-copy"
+    },
+    {
+      "source": "scripts/test-digital-twin-interaction.mjs",
+      "target": "scripts/test-digital-twin-interaction.mjs",
+      "sha256": "e4bd1eeff94b2113ff9ae33bbbfd422d443b6bdb35d9af698b09ab37343dc501",
+      "mode": "unchanged-copy"
+    },
+    {
+      "source": "scripts/test-preview-fidelity-state.mjs",
+      "target": "scripts/test-preview-fidelity-state.mjs",
+      "sha256": "d2aff090c5a03d6264514a6291c4444fcd87737dd60cd157e9dd5c1f3db33cae",
+      "mode": "unchanged-copy"
+    },
+    {
+      "source": "scripts/test-lvgl-runtime-package.mjs",
+      "target": "scripts/test-lvgl-runtime-package.mjs",
+      "sha256": "c2e3e279a625e6d96cc482428945b57241055c4a3afe16dcb780111fb6029705",
+      "mode": "unchanged-copy"
+    },
+    {
+      "source": "scripts/test-huangshan-semantic-preview.mjs",
+      "target": "scripts/test-huangshan-semantic-preview.mjs",
+      "sha256": "28b85ed30ae5c30db60f6180706f52f5e2198d770ae9dd76219fc6b78144f065",
+      "mode": "unchanged-copy"
+    },
+    {
+      "source": "scripts/test-huangshan-real-preview.mjs",
+      "target": "scripts/test-huangshan-real-preview.mjs",
+      "sha256": "8f7e121be51d0bc26696c936f8cac457e3ff120607404c09a607a2db8b29cb62",
+      "mode": "unchanged-copy"
+    },
+    {
+      "source": "backend/lvgl-sim-service/server.py",
+      "target": "reference/incomplete-wasm/server.py",
+      "sha256": "5b1fadd563c49c719a8917bf3de14492bf570a85eafce12e895544a669e3d379",
+      "mode": "reference-only-not-running"
+    },
+    {
+      "source": "backend/lvgl-sim-service/Dockerfile",
+      "target": "reference/incomplete-wasm/Dockerfile",
+      "sha256": "6a06920da78979b9a50f76423c197d352fdaeaf6bd5aab398587be16bde2ca65",
+      "mode": "reference-only-not-running"
+    },
+    {
+      "source": "backend/lvgl-sim-service/docker-compose.yml",
+      "target": "reference/incomplete-wasm/docker-compose.yml",
+      "sha256": "8bab5eb5fd9427c2d18134364f5b4196e74f61b1437582a39c30aac967ac56cb",
+      "mode": "reference-only-not-running"
+    },
+    {
+      "source": "backend/lvgl-sim-service/runtime_package.py",
+      "target": "reference/incomplete-wasm/runtime_package.py",
+      "sha256": "56479e89dbbdb52781dae7a19be3d60795550d0aecd35e4d8625a294d47b1454",
+      "mode": "reference-only-not-running"
+    },
+    {
+      "source": "backend/compiler-service/server.py",
+      "symbol": "normalize_viewport",
+      "startLine": 337,
+      "endLine": 348,
+      "target": "service/preview_core.py",
+      "mode": "function-body-unchanged",
+      "sha256": "a11d30c34d384ff8312ad3d8fdb2e01c0408cc49757f604a5419382b0eb75349"
+    },
+    {
+      "source": "backend/compiler-service/server.py",
+      "symbol": "preview_peripherals",
+      "startLine": 351,
+      "endLine": 386,
+      "target": "service/preview_core.py",
+      "mode": "function-body-unchanged",
+      "sha256": "22264bdfb167251c3a2a3bea2930d2a825ee11f0901780e16d7bd2cff0b6c63a"
+    },
+    {
+      "source": "backend/compiler-service/server.py",
+      "symbol": "preview_default_peripheral_state",
+      "startLine": 389,
+      "endLine": 397,
+      "target": "service/preview_core.py",
+      "mode": "function-body-unchanged",
+      "sha256": "031cca54abfc42ed35c28871f983ecf62c4214609746e1bf31355552f42b0615"
+    },
+    {
+      "source": "backend/compiler-service/server.py",
+      "symbol": "validate_lvgl_preview_contract",
+      "startLine": 400,
+      "endLine": 420,
+      "target": "service/preview_core.py",
+      "mode": "function-body-unchanged",
+      "sha256": "0627e6a414be73d0e73e251cfab0796c6164e5ef3ba2e2226956d968444be004"
+    },
+    {
+      "source": "backend/compiler-service/server.py",
+      "symbol": "png_chunk",
+      "startLine": 423,
+      "endLine": 425,
+      "target": "service/preview_core.py",
+      "mode": "function-body-unchanged",
+      "sha256": "1e3007c13b33cdc9aa4e829b132297e01885875080b8053aff98652a3d085d21"
+    },
+    {
+      "source": "backend/compiler-service/server.py",
+      "symbol": "make_png",
+      "startLine": 428,
+      "endLine": 439,
+      "target": "service/preview_core.py",
+      "mode": "function-body-unchanged",
+      "sha256": "1658c532ba13f3dc4619fc8277a117a27322fa1039897fb8d051d55c787d91e1"
+    },
+    {
+      "source": "backend/compiler-service/server.py",
+      "symbol": "fill_rect",
+      "startLine": 442,
+      "endLine": 452,
+      "target": "service/preview_core.py",
+      "mode": "function-body-unchanged",
+      "sha256": "ae718b111d2fa95c0a821f3120d7d9e1ef8c7fd9ef47ebb332950e63e2eac8ee"
+    },
+    {
+      "source": "backend/compiler-service/server.py",
+      "symbol": "draw_frame",
+      "startLine": 455,
+      "endLine": 459,
+      "target": "service/preview_core.py",
+      "mode": "function-body-unchanged",
+      "sha256": "367510ee8281a58ad1549b7ef9cb2af28fe01d3bdfd291059a0595cc785f58f0"
+    },
+    {
+      "source": "backend/compiler-service/server.py",
+      "symbol": "c_string_literal_value",
+      "startLine": 462,
+      "endLine": 466,
+      "target": "service/preview_core.py",
+      "mode": "function-body-unchanged",
+      "sha256": "54ce45c057784634f97c33e1608489b340baa1204a413f7170fe92ac3ed51fea"
+    },
+    {
+      "source": "backend/compiler-service/server.py",
+      "symbol": "extract_lvgl_texts",
+      "startLine": 469,
+      "endLine": 487,
+      "target": "service/preview_core.py",
+      "mode": "function-body-unchanged",
+      "sha256": "4afe1099f24b7ff50e3167220f925130d8eaaabaaca4a2969e1778deefd8f319"
+    },
+    {
+      "source": "backend/compiler-service/server.py",
+      "symbol": "infer_preview_intent",
+      "startLine": 490,
+      "endLine": 505,
+      "target": "service/preview_core.py",
+      "mode": "function-body-unchanged",
+      "sha256": "bfabdc26be8bdf85b6890a30a8c6894e05709287c9d0a70017357990e8fe1236"
+    },
+    {
+      "source": "backend/compiler-service/server.py",
+      "symbol": "first_font",
+      "startLine": 508,
+      "endLine": 530,
+      "target": "service/preview_core.py",
+      "mode": "function-body-unchanged",
+      "sha256": "4394d8c970422e518550485d1ea74af28ebc82bc882950231755f559e2295391"
+    },
+    {
+      "source": "backend/compiler-service/server.py",
+      "symbol": "rounded_rect",
+      "startLine": 533,
+      "endLine": 537,
+      "target": "service/preview_core.py",
+      "mode": "function-body-unchanged",
+      "sha256": "5b8dbb802a8211a4aacd1d1e2a408cb11221193071c43fc0f8f17da05184ffbd"
+    },
+    {
+      "source": "backend/compiler-service/server.py",
+      "symbol": "text_width",
+      "startLine": 540,
+      "endLine": 545,
+      "target": "service/preview_core.py",
+      "mode": "function-body-unchanged",
+      "sha256": "2a50f0dc28c2e922bd0c441a960ac74ba482f689fd7bd007df268cf356e88b9d"
+    },
+    {
+      "source": "backend/compiler-service/server.py",
+      "symbol": "fit_text",
+      "startLine": 548,
+      "endLine": 555,
+      "target": "service/preview_core.py",
+      "mode": "function-body-unchanged",
+      "sha256": "e8ffdaa15138914dfab0dd46903ca725f2a71d9dfda28aaea237e3cdb585f9c9"
+    },
+    {
+      "source": "backend/compiler-service/server.py",
+      "symbol": "draw_text",
+      "startLine": 558,
+      "endLine": 560,
+      "target": "service/preview_core.py",
+      "mode": "function-body-unchanged",
+      "sha256": "710025aaab68724284174b09a22d50de00f7b0d28d68dbcb86e82ad255d585cf"
+    },
+    {
+      "source": "backend/compiler-service/server.py",
+      "symbol": "peripheral_label",
+      "startLine": 563,
+      "endLine": 574,
+      "target": "service/preview_core.py",
+      "mode": "function-body-unchanged",
+      "sha256": "ba1746ad5b87e25c4a040de3b6c06497c1265f60eff57849092a570b69efe546"
+    },
+    {
+      "source": "backend/compiler-service/server.py",
+      "symbol": "render_preview_png_pillow",
+      "startLine": 577,
+      "endLine": 689,
+      "target": "service/preview_core.py",
+      "mode": "function-body-unchanged",
+      "sha256": "7f40884fbb570a9a44080d054cc967c26e37a962a4e4aa64129c7fc39b2756e2"
+    },
+    {
+      "source": "backend/compiler-service/server.py",
+      "symbol": "render_preview_png_basic",
+      "startLine": 692,
+      "endLine": 725,
+      "target": "service/preview_core.py",
+      "mode": "function-body-unchanged",
+      "sha256": "ba2919a62a13a7107e69042e4886ad745997677943dbeb2a34019f96126bebf1"
+    },
+    {
+      "source": "backend/compiler-service/server.py",
+      "symbol": "render_preview_png",
+      "startLine": 728,
+      "endLine": 731,
+      "target": "service/preview_core.py",
+      "mode": "function-body-unchanged",
+      "sha256": "a287ee3aadf9445f50f21de9b9c26adb5e90de3ae435728a5994a2932b320471"
+    },
+    {
+      "source": "backend/compiler-service/server.py",
+      "symbol": "preview_interaction_point",
+      "startLine": 734,
+      "endLine": 746,
+      "target": "service/preview_core.py",
+      "mode": "function-body-unchanged",
+      "sha256": "83659012ecdf8164307cea5a5f3dc6dec472ff3617a74e3aa856dab00a143326"
+    },
+    {
+      "source": "backend/compiler-service/server.py",
+      "symbol": "rgba_to_png",
+      "startLine": 749,
+      "endLine": 763,
+      "target": "service/preview_core.py",
+      "mode": "function-body-unchanged",
+      "sha256": "5a9259c9be2b0bc55407649f06a31d4332a0f72f100e82604460df515507c018"
+    },
+    {
+      "source": "backend/compiler-service/server.py",
+      "symbol": "copy_preview_runner_files",
+      "startLine": 766,
+      "endLine": 770,
+      "target": "service/preview_core.py",
+      "mode": "function-body-unchanged",
+      "sha256": "39473ae3641c0abc186ab3e50e649556d29285ab2e7fd87358ae03d0668f26d0"
+    },
+    {
+      "source": "backend/compiler-service/server.py",
+      "symbol": "windows_path_to_wsl",
+      "startLine": 773,
+      "endLine": 777,
+      "target": "service/preview_core.py",
+      "mode": "function-body-unchanged",
+      "sha256": "cbc02011d5f13edb3c29c62b21dbec17aff433705fb74d0a7a5461950ce58dbf"
+    },
+    {
+      "source": "backend/compiler-service/server.py",
+      "symbol": "can_use_wsl_preview",
+      "startLine": 780,
+      "endLine": 796,
+      "target": "service/preview_core.py",
+      "mode": "function-body-unchanged",
+      "sha256": "8b6b554e6e044ccd4bcb27665c4e1f53a0563ce70aabf4b912464332bf6c8a75"
+    },
+    {
+      "source": "backend/compiler-service/server.py",
+      "symbol": "run_wsl_lvgl_preview",
+      "startLine": 799,
+      "endLine": 833,
+      "target": "service/preview_core.py",
+      "mode": "function-body-unchanged",
+      "sha256": "2cb2ceec75c1275190979598c745918470e0b4a7f5524b7480558190b09ffe6a"
+    },
+    {
+      "source": "backend/compiler-service/server.py",
+      "symbol": "run_real_lvgl_preview",
+      "startLine": 836,
+      "endLine": 889,
+      "target": "service/preview_core.py",
+      "mode": "function-body-unchanged",
+      "sha256": "676a473e8b2bc2550a7e92a5336b6299ff9f73f9d91c6b5b40ad955f6c66f789"
+    },
+    {
+      "source": "backend/compiler-service/server.py",
+      "symbol": "render_lvgl_preview_with_fallback",
+      "startLine": 892,
+      "endLine": 913,
+      "target": "service/preview_core.py",
+      "mode": "function-body-unchanged",
+      "sha256": "e9300cac5dddec8479fbc8d841beb6edd0038425d4e6dd659b97e65b81c8baec"
+    },
+    {
+      "source": "src/index.css",
+      "target": "src/theme.css",
+      "mode": "root-variables-extracted",
+      "sha256": "356cde1e2bdae865b34b8dd9cdf0e6e119501f9cc6d738670a5a7d23bfb8b25a"
+    }
+  ]
+}

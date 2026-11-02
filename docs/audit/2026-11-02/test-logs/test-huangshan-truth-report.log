@@ -1,0 +1,5 @@
+
+> vibeboard@0.1.0 test:huangshan-truth-report
+> node scripts/test-huangshan-truth-report.mjs
+
+huangshan truth report tests passed

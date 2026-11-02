@@ -1,0 +1,6 @@
+.venv/
+.vendor/
+.runtime/
+__pycache__/
+node_modules/
+*.log

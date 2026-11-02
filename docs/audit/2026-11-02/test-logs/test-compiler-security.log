@@ -1,0 +1,21 @@
+
+> vibeboard@0.1.0 test:compiler-security
+> node scripts/run-python-test.mjs backend/compiler-service/test_security.py
+
+  ok - client CMakeLists.txt ignored
+  ok - client sdkconfig rejected
+  ok - path traversal rejected
+  ok - top-level source rejected
+  ok - legitimate main source written
+  ok - system file raises specific signal
+  ok - idf component manifest generated from skills
+  ok - system config generated from skills
+compiler security tests passed
+WARNING:server:  ignored system-managed file from client: main/CMakeLists.txt
+WARNING:server:  ignored system-managed file from client: CMakeLists.txt
+WARNING:server:  ignored system-managed file from client: sdkconfig.defaults
+INFO:server:  wrote: main/app_ui.c
+WARNING:server:  ignored system-managed file from client: main/idf_component.yml
+WARNING:server:  ignored system-managed file from client: main/CMakeLists.txt
+WARNING:server:  ignored system-managed file from client: sdkconfig.defaults
+WARNING:server:  ignored system-managed file from client: partitions.csv

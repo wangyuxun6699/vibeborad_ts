@@ -1,0 +1,5 @@
+
+> vibeboard@0.1.0 test:project-config
+> node scripts/test-project-config.mjs
+
+project config tests passed

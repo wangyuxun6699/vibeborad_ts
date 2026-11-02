@@ -1,0 +1,5 @@
+
+> vibeboard@0.1.0 test:huangshan-semantic-preview
+> node scripts/test-huangshan-semantic-preview.mjs
+
+huangshan semantic preview tests passed

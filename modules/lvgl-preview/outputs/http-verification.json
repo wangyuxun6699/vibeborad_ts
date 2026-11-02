@@ -1,0 +1,36 @@
+{
+  "health": {
+    "checks": {
+      "compiler": true,
+      "lvgl": true,
+      "runner": true
+    },
+    "firmwareVerified": false,
+    "mode": "real",
+    "realPreviewReady": true,
+    "sourceMode": "portable-lvgl-application-source"
+  },
+  "render": {
+    "diagnostics": [
+      {
+        "message": "Rendered by real LVGL 8.3 headless simulator. Tap/click interactions are replayed before screenshot capture."
+      }
+    ],
+    "firmwareVerified": false,
+    "interactionModel": "fresh-process-last-tap",
+    "peripherals": [
+      {
+        "id": "display",
+        "state": "active"
+      }
+    ],
+    "renderer": "real-lvgl-8.3-headless",
+    "sha256": "a11a418cdec325ef5c71c6cefc6ce2cee4df60ff3acd1e0c51adee299fd099de",
+    "sourceMode": "portable-lvgl-application-source",
+    "status": "success",
+    "viewport": {
+      "height": 240,
+      "width": 320
+    }
+  }
+}

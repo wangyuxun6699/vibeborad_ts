@@ -1,0 +1,5 @@
+
+> vibeboard@0.1.0 test:hardware-workflow
+> node scripts/test-hardware-workflow.mjs
+
+hardware workflow tests passed

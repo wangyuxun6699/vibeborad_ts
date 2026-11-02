@@ -1,0 +1,11 @@
+
+> vibeboard@0.1.0 test:board-platform
+> node scripts/test-board-platform.mjs
+
+  ok - valid contract passes
+  ok - missing fields fail
+  ok - unknown toolchain fails
+  ok - unknown capability fails
+  ok - normalize fills arrays
+  ok - both toolchains declared
+board platform tests passed

@@ -1,0 +1,5 @@
+
+> vibeboard@0.1.0 test:device-evidence-bridge
+> node scripts/test-device-evidence-bridge.mjs
+
+device evidence bridge tests passed

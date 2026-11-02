@@ -1,0 +1,16 @@
+{
+  "name": "@vibeboard/lvgl-preview",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "peerDependencies": { "react": "^18.3.1 || ^19.0.0" },
+  "exports": {
+    "./component": "./src/components/DigitalTwinPreview.jsx",
+    "./client": "./src/utils/preview.js",
+    "./huangshan": "./backend/huangshan-service/lvglRender.mjs"
+  },
+  "scripts": {
+    "test": "node scripts/test-digital-twin-scene.mjs && node scripts/test-digital-twin-interaction.mjs && node scripts/test-preview-fidelity-state.mjs && node scripts/test-lvgl-runtime-package.mjs && node scripts/test-huangshan-semantic-preview.mjs && node scripts/test-huangshan-real-preview.mjs"
+  }
+}

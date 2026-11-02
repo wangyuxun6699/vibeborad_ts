@@ -1,0 +1,5 @@
+
+> vibeboard@0.1.0 test:mcp-lvgl-preview
+> node scripts/test-mcp-lvgl-preview.mjs
+
+MCP LVGL preview tests passed.

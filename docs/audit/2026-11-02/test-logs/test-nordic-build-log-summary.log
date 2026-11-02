@@ -1,0 +1,5 @@
+
+> vibeboard@0.1.0 test:nordic-build-log-summary
+> node scripts/test-nordic-build-log-summary.mjs
+
+nordic build log summary tests passed

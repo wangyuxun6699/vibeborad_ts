@@ -1,0 +1,47 @@
+{
+  "status": "pass",
+  "method": "zip extracted to fresh temporary directory; no original repository imports",
+  "commands": [
+    {
+      "command": [
+        "scripts/verify-origin.py"
+      ],
+      "returncode": 0,
+      "output": "PASS: 55 copied files / extracted functions match the origin manifest.\n"
+    },
+    {
+      "command": [
+        "test"
+      ],
+      "returncode": 0,
+      "output": "\n> @vibeboard/lvgl-preview@0.1.0 test\n> node scripts/test-digital-twin-scene.mjs && node scripts/test-digital-twin-interaction.mjs && node scripts/test-preview-fidelity-state.mjs && node scripts/test-lvgl-runtime-package.mjs && node scripts/test-huangshan-semantic-preview.mjs && node scripts/test-huangshan-real-preview.mjs\n\ndigital twin scene tests passed\ndigital twin interaction tests passed\npreview fidelity state tests passed\nlvgl runtime package tests passed\nhuangshan semantic preview tests passed\nhuangshan real preview package tests passed\n"
+    },
+    {
+      "command": [
+        "service/render.py",
+        "examples/counter-tap.json",
+        "--output",
+        "outputs/isolation-tap.png"
+      ],
+      "returncode": 0,
+      "output": "{\"output\": \"outputs/isolation-tap.png\", \"status\": \"success\", \"renderer\": \"real-lvgl-8.3-headless\", \"viewport\": {\"width\": 320, \"height\": 240}, \"diagnostics\": [{\"message\": \"Rendered by real LVGL 8.3 headless simulator. Tap/click interactions are replayed before screenshot capture.\"}], \"sha256\": \"a11a418cdec325ef5c71c6cefc6ce2cee4df60ff3acd1e0c51adee299fd099de\", \"sourceMode\": \"portable-lvgl-application-source\", \"interactionModel\": \"fresh-process-last-tap\", \"firmwareVerified\": false}\n"
+    }
+  ],
+  "render": {
+    "status": "success",
+    "renderer": "real-lvgl-8.3-headless",
+    "viewport": {
+      "width": 320,
+      "height": 240
+    },
+    "diagnostics": [
+      {
+        "message": "Rendered by real LVGL 8.3 headless simulator. Tap/click interactions are replayed before screenshot capture."
+      }
+    ],
+    "sha256": "a11a418cdec325ef5c71c6cefc6ce2cee4df60ff3acd1e0c51adee299fd099de",
+    "sourceMode": "portable-lvgl-application-source",
+    "interactionModel": "fresh-process-last-tap",
+    "firmwareVerified": false
+  }
+}

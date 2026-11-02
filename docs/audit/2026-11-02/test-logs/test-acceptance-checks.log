@@ -1,0 +1,5 @@
+
+> vibeboard@0.1.0 test:acceptance-checks
+> node scripts/test-acceptance-checks.mjs
+
+acceptance checks tests passed

@@ -1,0 +1,411 @@
+﻿路径,功能归属,字节数,文本行数,类型
+.env.example,工程配置/资源,910,20,文本
+.gitignore,工程配置/资源,245,17,文本
+AGENTS.md,文档/计划,1082,21,文本
+CLAUDE.md,文档/计划,1429,39,文本
+CONTEXT.md,文档/计划,5367,128,文本
+LICENSE,工程配置/资源,1065,21,文本
+README.md,文档/计划,4265,119,文本
+backend/compiler-service/Dockerfile,ESP32 编译/固件,1283,36,文本
+backend/compiler-service/ble_ota_receiver/CMakeLists.txt,ESP32 编译/固件,123,3,文本
+backend/compiler-service/ble_ota_receiver/main/CMakeLists.txt,ESP32 编译/固件,102,5,文本
+backend/compiler-service/ble_ota_receiver/main/main.c,ESP32 编译/固件,16464,505,文本
+backend/compiler-service/ble_ota_receiver/partitions.csv,ESP32 编译/固件,357,8,文本
+backend/compiler-service/ble_ota_receiver/sdkconfig.defaults,ESP32 编译/固件,453,13,文本
+backend/compiler-service/docker-compose.yml,ESP32 编译/固件,565,21,文本
+backend/compiler-service/examples/01-boot_key/CMakeLists.txt,ESP32 官方示例,369,8,文本
+backend/compiler-service/examples/01-boot_key/main/CMakeLists.txt,ESP32 官方示例,75,2,文本
+backend/compiler-service/examples/01-boot_key/main/main.c,ESP32 官方示例,1572,48,文本
+backend/compiler-service/examples/01-boot_key/sdkconfig.defaults,ESP32 官方示例,225,5,文本
+backend/compiler-service/examples/02-attitude/CMakeLists.txt,ESP32 官方示例,369,8,文本
+backend/compiler-service/examples/02-attitude/main/CMakeLists.txt,ESP32 官方示例,92,2,文本
+backend/compiler-service/examples/02-attitude/main/esp32_s3_szp.c,ESP32 官方示例,3986,99,文本
+backend/compiler-service/examples/02-attitude/main/esp32_s3_szp.h,ESP32 官方示例,2906,117,文本
+backend/compiler-service/examples/02-attitude/main/main.c,ESP32 官方示例,727,23,文本
+backend/compiler-service/examples/02-attitude/sdkconfig.defaults,ESP32 官方示例,225,5,文本
+backend/compiler-service/examples/03-micro_sd/CMakeLists.txt,ESP32 官方示例,369,8,文本
+backend/compiler-service/examples/03-micro_sd/main/CMakeLists.txt,ESP32 官方示例,75,2,文本
+backend/compiler-service/examples/03-micro_sd/main/main.c,ESP32 官方示例,3701,110,文本
+backend/compiler-service/examples/03-micro_sd/sdkconfig.defaults,ESP32 官方示例,347,9,文本
+backend/compiler-service/examples/04-audio_es7210/CMakeLists.txt,ESP32 官方示例,373,8,文本
+backend/compiler-service/examples/04-audio_es7210/dependencies.lock,ESP32 官方示例,522,21,文本
+backend/compiler-service/examples/04-audio_es7210/main/CMakeLists.txt,ESP32 官方示例,75,2,文本
+backend/compiler-service/examples/04-audio_es7210/main/format_wav.h,ESP32 官方示例,2888,73,文本
+backend/compiler-service/examples/04-audio_es7210/main/idf_component.yml,ESP32 官方示例,588,17,文本
+backend/compiler-service/examples/04-audio_es7210/main/main.c,ESP32 官方示例,8659,233,文本
+backend/compiler-service/examples/04-audio_es7210/sdkconfig.defaults,ESP32 官方示例,347,9,文本
+backend/compiler-service/examples/05-audio_es8311/CMakeLists.txt,ESP32 官方示例,373,8,文本
+backend/compiler-service/examples/05-audio_es8311/dependencies.lock,ESP32 官方示例,522,21,文本
+backend/compiler-service/examples/05-audio_es8311/main/CMakeLists.txt,ESP32 官方示例,136,3,文本
+backend/compiler-service/examples/05-audio_es8311/main/canon.pcm,ESP32 官方示例,640000,,二进制
+backend/compiler-service/examples/05-audio_es8311/main/esp32_s3_szp.c,ESP32 官方示例,6014,161,文本
+backend/compiler-service/examples/05-audio_es8311/main/esp32_s3_szp.h,ESP32 官方示例,4543,155,文本
+backend/compiler-service/examples/05-audio_es8311/main/idf_component.yml,ESP32 官方示例,97,5,文本
+backend/compiler-service/examples/05-audio_es8311/main/main.c,ESP32 官方示例,5263,147,文本
+backend/compiler-service/examples/05-audio_es8311/sdkconfig.defaults,ESP32 官方示例,225,5,文本
+backend/compiler-service/examples/06-lcd/CMakeLists.txt,ESP32 官方示例,364,8,文本
+backend/compiler-service/examples/06-lcd/main/CMakeLists.txt,ESP32 官方示例,92,2,文本
+backend/compiler-service/examples/06-lcd/main/esp32_s3_szp.c,ESP32 官方示例,12066,343,文本
+backend/compiler-service/examples/06-lcd/main/esp32_s3_szp.h,ESP32 官方示例,5978,194,文本
+backend/compiler-service/examples/06-lcd/main/logo_en_240x240_lcd.h,ESP32 官方示例,400989,242,文本
+backend/compiler-service/examples/06-lcd/main/main.c,ESP32 官方示例,425,21,文本
+backend/compiler-service/examples/06-lcd/main/yingwu.h,ESP32 官方示例,777657,9602,文本
+backend/compiler-service/examples/06-lcd/sdkconfig.defaults,ESP32 官方示例,292,8,文本
+backend/compiler-service/examples/07-lcd_camera/CMakeLists.txt,ESP32 官方示例,371,8,文本
+backend/compiler-service/examples/07-lcd_camera/dependencies.lock,ESP32 官方示例,946,35,文本
+backend/compiler-service/examples/07-lcd_camera/main/CMakeLists.txt,ESP32 官方示例,92,2,文本
+backend/compiler-service/examples/07-lcd_camera/main/esp32_s3_szp.c,ESP32 官方示例,17518,525,文本
+backend/compiler-service/examples/07-lcd_camera/main/esp32_s3_szp.h,ESP32 官方示例,6761,224,文本
+backend/compiler-service/examples/07-lcd_camera/main/idf_component.yml,ESP32 官方示例,630,18,文本
+backend/compiler-service/examples/07-lcd_camera/main/logo_en_240x240_lcd.h,ESP32 官方示例,400989,242,文本
+backend/compiler-service/examples/07-lcd_camera/main/main.c,ESP32 官方示例,497,16,文本
+backend/compiler-service/examples/07-lcd_camera/main/yingwu.h,ESP32 官方示例,777657,9602,文本
+backend/compiler-service/examples/07-lcd_camera/sdkconfig.defaults,ESP32 官方示例,440,12,文本
+backend/compiler-service/examples/08-lcd_lvgl/CMakeLists.txt,ESP32 官方示例,365,8,文本
+backend/compiler-service/examples/08-lcd_lvgl/dependencies.lock,ESP32 官方示例,1651,58,文本
+backend/compiler-service/examples/08-lcd_lvgl/main/CMakeLists.txt,ESP32 官方示例,92,2,文本
+backend/compiler-service/examples/08-lcd_lvgl/main/esp32_s3_szp.c,ESP32 官方示例,18207,532,文本
+backend/compiler-service/examples/08-lcd_lvgl/main/esp32_s3_szp.h,ESP32 官方示例,6934,232,文本
+backend/compiler-service/examples/08-lcd_lvgl/main/idf_component.yml,ESP32 官方示例,764,20,文本
+backend/compiler-service/examples/08-lcd_lvgl/main/logo_en_240x240_lcd.h,ESP32 官方示例,400989,242,文本
+backend/compiler-service/examples/08-lcd_lvgl/main/main.c,ESP32 官方示例,476,21,文本
+backend/compiler-service/examples/08-lcd_lvgl/main/yingwu.h,ESP32 官方示例,777657,9602,文本
+backend/compiler-service/examples/08-lcd_lvgl/sdkconfig.defaults,ESP32 官方示例,706,21,文本
+backend/compiler-service/examples/09-wifi_scan_connect/CMakeLists.txt,ESP32 官方示例,378,8,文本
+backend/compiler-service/examples/09-wifi_scan_connect/dependencies.lock,ESP32 官方示例,1645,57,文本
+backend/compiler-service/examples/09-wifi_scan_connect/main/CMakeLists.txt,ESP32 官方示例,123,2,文本
+backend/compiler-service/examples/09-wifi_scan_connect/main/app_ui.c,ESP32 官方示例,22446,535,文本
+backend/compiler-service/examples/09-wifi_scan_connect/main/app_ui.h,ESP32 官方示例,44,4,文本
+backend/compiler-service/examples/09-wifi_scan_connect/main/esp32_s3_szp.c,ESP32 官方示例,18208,533,文本
+backend/compiler-service/examples/09-wifi_scan_connect/main/esp32_s3_szp.h,ESP32 官方示例,6909,231,文本
+backend/compiler-service/examples/09-wifi_scan_connect/main/font_alipuhui20.c,ESP32 官方示例,33564769,736398,文本
+backend/compiler-service/examples/09-wifi_scan_connect/main/idf_component.yml,ESP32 官方示例,195,6,文本
+backend/compiler-service/examples/09-wifi_scan_connect/main/main.c,ESP32 官方示例,556,21,文本
+backend/compiler-service/examples/09-wifi_scan_connect/partitions.csv,ESP32 官方示例,268,5,文本
+backend/compiler-service/examples/09-wifi_scan_connect/sdkconfig.defaults,ESP32 官方示例,614,18,文本
+backend/compiler-service/examples/10-ble_hid_device/CMakeLists.txt,ESP32 官方示例,365,8,文本
+backend/compiler-service/examples/10-ble_hid_device/dependencies.lock,ESP32 官方示例,1645,57,文本
+backend/compiler-service/examples/10-ble_hid_device/main/CMakeLists.txt,ESP32 官方示例,383,9,文本
+backend/compiler-service/examples/10-ble_hid_device/main/ble_hidd_demo.c,ESP32 官方示例,10907,297,文本
+backend/compiler-service/examples/10-ble_hid_device/main/ble_hidd_demo.h,ESP32 官方示例,39,3,文本
+backend/compiler-service/examples/10-ble_hid_device/main/esp32_s3_szp.c,ESP32 官方示例,18207,532,文本
+backend/compiler-service/examples/10-ble_hid_device/main/esp32_s3_szp.h,ESP32 官方示例,6931,232,文本
+backend/compiler-service/examples/10-ble_hid_device/main/esp_hidd_prf_api.c,ESP32 官方示例,3883,134,文本
+backend/compiler-service/examples/10-ble_hid_device/main/esp_hidd_prf_api.h,ESP32 官方示例,4777,169,文本
+backend/compiler-service/examples/10-ble_hid_device/main/hid_dev.c,ESP32 官方示例,3526,129,文本
+backend/compiler-service/examples/10-ble_hid_device/main/hid_dev.h,ESP32 官方示例,11472,252,文本
+backend/compiler-service/examples/10-ble_hid_device/main/hid_device_le_prf.c,ESP32 官方示例,42818,815,文本
+backend/compiler-service/examples/10-ble_hid_device/main/hidd_le_prf_int.h,ESP32 官方示例,9792,335,文本
+backend/compiler-service/examples/10-ble_hid_device/main/idf_component.yml,ESP32 官方示例,259,7,文本
+backend/compiler-service/examples/10-ble_hid_device/main/main.c,ESP32 官方示例,281,11,文本
+backend/compiler-service/examples/10-ble_hid_device/partitions.csv,ESP32 官方示例,268,5,文本
+backend/compiler-service/examples/10-ble_hid_device/sdkconfig.defaults,ESP32 官方示例,659,19,文本
+backend/compiler-service/examples/11-mp3_player/CMakeLists.txt,ESP32 官方示例,372,9,文本
+backend/compiler-service/examples/11-mp3_player/dependencies.lock,ESP32 官方示例,3078,105,文本
+backend/compiler-service/examples/11-mp3_player/main/CMakeLists.txt,ESP32 官方示例,170,4,文本
+backend/compiler-service/examples/11-mp3_player/main/app_ui.c,ESP32 官方示例,14437,391,文本
+backend/compiler-service/examples/11-mp3_player/main/app_ui.h,ESP32 官方示例,68,9,文本
+backend/compiler-service/examples/11-mp3_player/main/esp32_s3_szp.c,ESP32 官方示例,28372,878,文本
+backend/compiler-service/examples/11-mp3_player/main/esp32_s3_szp.h,ESP32 官方示例,8607,283,文本
+backend/compiler-service/examples/11-mp3_player/main/idf_component.yml,ESP32 官方示例,941,23,文本
+backend/compiler-service/examples/11-mp3_player/main/main.c,ESP32 官方示例,375,15,文本
+backend/compiler-service/examples/11-mp3_player/partitions.csv,ESP32 官方示例,296,6,文本
+backend/compiler-service/examples/11-mp3_player/sdkconfig.defaults,ESP32 官方示例,644,19,文本
+backend/compiler-service/examples/11-mp3_player/spiffs/Canon.mp3,ESP32 官方示例,991148,,二进制
+backend/compiler-service/examples/11-mp3_player/spiffs/For_Elise.mp3,ESP32 官方示例,640076,,二进制
+backend/compiler-service/examples/11-mp3_player/spiffs/new_epic.mp3,ESP32 官方示例,816768,,二进制
+backend/compiler-service/examples/12-speech_recognition/CMakeLists.txt,ESP32 官方示例,380,9,文本
+backend/compiler-service/examples/12-speech_recognition/dependencies.lock,ESP32 官方示例,3799,129,文本
+backend/compiler-service/examples/12-speech_recognition/main/CMakeLists.txt,ESP32 官方示例,201,4,文本
+backend/compiler-service/examples/12-speech_recognition/main/app_sr.c,ESP32 官方示例,7103,169,文本
+backend/compiler-service/examples/12-speech_recognition/main/app_sr.h,ESP32 官方示例,65,10,文本
+backend/compiler-service/examples/12-speech_recognition/main/app_ui.c,ESP32 官方示例,18917,527,文本
+backend/compiler-service/examples/12-speech_recognition/main/app_ui.h,ESP32 官方示例,281,19,文本
+backend/compiler-service/examples/12-speech_recognition/main/esp32_s3_szp.c,ESP32 官方示例,28959,882,文本
+backend/compiler-service/examples/12-speech_recognition/main/esp32_s3_szp.h,ESP32 官方示例,8836,290,文本
+backend/compiler-service/examples/12-speech_recognition/main/idf_component.yml,ESP32 官方示例,495,11,文本
+backend/compiler-service/examples/12-speech_recognition/main/img_bilibili120.c,ESP32 官方示例,240063,2910,文本
+backend/compiler-service/examples/12-speech_recognition/main/main.c,ESP32 官方示例,444,18,文本
+backend/compiler-service/examples/12-speech_recognition/partitions.csv,ESP32 官方示例,334,7,文本
+backend/compiler-service/examples/12-speech_recognition/sdkconfig.defaults,ESP32 官方示例,665,20,文本
+backend/compiler-service/examples/12-speech_recognition/spiffs/little_changes.mp3,ESP32 官方示例,875709,,二进制
+backend/compiler-service/examples/12-speech_recognition/spiffs/the_beginning.mp3,ESP32 官方示例,825597,,二进制
+backend/compiler-service/examples/12-speech_recognition/spiffs/they_say.mp3,ESP32 官方示例,995229,,二进制
+backend/compiler-service/ota_receiver/CMakeLists.txt,ESP32 编译/固件,119,3,文本
+backend/compiler-service/ota_receiver/main/CMakeLists.txt,ESP32 编译/固件,168,5,文本
+backend/compiler-service/ota_receiver/main/main.c,ESP32 编译/固件,17902,552,文本
+backend/compiler-service/ota_receiver/main/vibeboard_wifi_config.h,ESP32 编译/固件,279,8,文本
+backend/compiler-service/ota_receiver/partitions.csv,ESP32 编译/固件,357,8,文本
+backend/compiler-service/ota_receiver/sdkconfig.defaults,ESP32 编译/固件,430,12,文本
+backend/compiler-service/preview_runner/build_runner.py,LVGL 与数字预览,2327,75,文本
+backend/compiler-service/preview_runner/lv_conf.h,LVGL 与数字预览,725,31,文本
+backend/compiler-service/preview_runner/runner.c,LVGL 与数字预览,3723,137,文本
+backend/compiler-service/requirements-dev.txt,ESP32 编译/固件,13,2,文本
+backend/compiler-service/server.py,ESP32 编译/固件,77322,2001,文本
+backend/compiler-service/template/CMakeLists.txt,ESP32 编译/固件,143,6,文本
+backend/compiler-service/template/components/esp32_s3_szp/CMakeLists.txt,ESP32 编译/固件,269,4,文本
+backend/compiler-service/template/components/esp32_s3_szp/esp32_s3_szp.c,ESP32 编译/固件,22354,581,文本
+backend/compiler-service/template/components/esp32_s3_szp/esp32_s3_szp.h,ESP32 编译/固件,6772,179,文本
+backend/compiler-service/template/components/esp32_s3_szp/idf_component.yml,ESP32 编译/固件,218,8,文本
+backend/compiler-service/template/main/CMakeLists.txt,ESP32 编译/固件,424,10,文本
+backend/compiler-service/template/main/idf_component.yml,ESP32 编译/固件,63,3,文本
+backend/compiler-service/template/main/main.c,ESP32 编译/固件,172,8,文本
+backend/compiler-service/template/partitions.csv,ESP32 编译/固件,357,8,文本
+backend/compiler-service/template/sdkconfig.defaults,ESP32 编译/固件,447,13,文本
+backend/compiler-service/test_security.py,ESP32 编译/固件,6023,169,文本
+backend/huangshan-service/lvglRender.mjs,黄山派,11480,330,文本
+backend/huangshan-service/server.mjs,黄山派,23187,781,文本
+backend/lvgl-sim-service/Dockerfile,LVGL 与数字预览,250,11,文本
+backend/lvgl-sim-service/docker-compose.yml,LVGL 与数字预览,256,13,文本
+backend/lvgl-sim-service/runtime_package.py,LVGL 与数字预览,2222,68,文本
+backend/lvgl-sim-service/server.py,LVGL 与数字预览,1527,58,文本
+backend/mcp-server/package.json,MCP,136,8,文本
+backend/mcp-server/server.mjs,MCP,2386,82,文本
+backend/mcp-server/tools/artifacts.mjs,MCP,3054,113,文本
+backend/mcp-server/tools/bleOta.mjs,MCP,2753,93,文本
+backend/mcp-server/tools/buildEvidence.mjs,MCP,881,35,文本
+backend/mcp-server/tools/capabilities.mjs,MCP,1155,29,文本
+backend/mcp-server/tools/compileProject.mjs,MCP,4439,158,文本
+backend/mcp-server/tools/compilerClient.mjs,MCP,2980,113,文本
+backend/mcp-server/tools/deviceEvidence.mjs,MCP,2298,70,文本
+backend/mcp-server/tools/lvglPreview.mjs,MCP,3942,127,文本
+backend/mcp-server/tools/previewClient.mjs,MCP,2609,88,文本
+backend/mcp-server/tools/usbFlash.mjs,MCP,5603,200,文本
+backend/mcp-server/tools/validate.mjs,MCP,278,12,文本
+backend/mcp-server/tools/wifiOta.mjs,MCP,2707,88,文本
+backend/mcp-server/tools/wifiOtaClient.mjs,MCP,1542,51,文本
+backend/mcp-server/tools/workspaceFiles.mjs,MCP,1727,57,文本
+backend/nordic-compiler-service/Dockerfile,Nordic,352,14,文本
+backend/nordic-compiler-service/docker-compose.yml,Nordic,543,19,文本
+backend/nordic-compiler-service/server.mjs,Nordic,9894,294,文本
+business-site/assets/enclosure-options.png,工程配置/资源,2058018,,二进制
+business-site/assets/hardware-context.png,工程配置/资源,2154500,,二进制
+business-site/assets/hardware-lineup.png,工程配置/资源,1328841,,二进制
+business-site/assets/hero-product.png,工程配置/资源,1798799,,二进制
+business-site/assets/ide-mockup.png,工程配置/资源,1188336,,二进制
+business-site/assets/workflow.png,工程配置/资源,1227241,,二进制
+business-site/index.html,工程配置/资源,19796,432,文本
+deploy/.dockerignore,工程配置/资源,29,4,文本
+deploy/Caddyfile,工程配置/资源,93,4,文本
+deploy/Dockerfile,工程配置/资源,499,25,文本
+deploy/HTTPS_USB_FLASH.md,文档/计划,2061,71,文本
+deploy/docker-compose.yml,工程配置/资源,1056,30,文本
+deploy/nginx-vibeboard.conf,工程配置/资源,3456,119,文本
+deploy/nginx.conf,工程配置/资源,4069,136,文本
+docs/CLAUDE.md,文档/计划,3049,89,文本
+docs/README.md,文档/计划,3414,74,文本
+docs/agent-skill-integration.md,文档/计划,3436,109,文本
+docs/agents/domain.md,文档/计划,565,13,文本
+docs/agents/issue-tracker.md,文档/计划,394,16,文本
+docs/agents/triage-labels.md,文档/计划,448,14,文本
+docs/archive/legacy-web-agent/2026-06-04-vibeboard-architecture-deepening-design.md,文档/计划,15082,461,文本
+docs/archive/legacy-web-agent/2026-06-04-vibeboard-hardware-workflow-foundation.md,文档/计划,30649,1045,文本
+docs/archive/legacy-web-agent/architecture-natural-language-hardware-automation.md,文档/计划,19459,647,文本
+docs/archive/legacy-web-agent/huangshan-natural-language-flow.md,黄山派,3934,126,文本
+docs/boards/ESP32-P4-WIFI6-Touch-LCD-3.5.md,文档/计划,2015,67,文本
+docs/boards/ESP32-S3-RLCD-4.2.md,文档/计划,1641,55,文本
+docs/boards/ESP32-S3-Touch-AMOLED-1.43C.md,文档/计划,2634,95,文本
+docs/boards/ESP32-S3-Touch-AMOLED-1.8.md,文档/计划,2819,94,文本
+docs/boards/ESP32-S3-ePaper-1.54.md,文档/计划,1426,48,文本
+docs/boards/Seeed_XIAO_nRF52840_Sense.md,文档/计划,2521,84,文本
+docs/business/business-plan.md,文档/计划,33412,373,文本
+docs/business/pitch-deck.pptx,文档/计划,12119842,,二进制
+docs/business/professional-business-plan.md,文档/计划,27840,680,文本
+docs/business/strategy-summary.md,文档/计划,9593,190,文本
+docs/development-plan.md,文档/计划,11116,312,文本
+docs/digital-twin-architecture.md,文档/计划,8709,285,文本
+docs/guides/compiler-service.md,文档/计划,2944,112,文本
+docs/guides/esp32-s3-5-minute-demo.md,文档/计划,1282,34,文本
+docs/guides/flashing.md,文档/计划,1370,62,文本
+docs/guides/huangshan-pi-5-minute-demo.md,黄山派,1506,46,文本
+docs/guides/local-development.md,文档/计划,2354,117,文本
+docs/guides/nordic.md,Nordic,11352,409,文本
+docs/guides/ota.md,文档/计划,2263,85,文本
+docs/guides/sales-demo.md,文档/计划,1444,36,文本
+docs/huangshan-native-architecture.md,黄山派,4823,186,文本
+docs/lvgl-preview-runner.md,文档/计划,1673,58,文本
+docs/project-map.md,文档/计划,5682,145,文本
+docs/superpowers/plans/2026-06-09-huangshan-workspace.md,黄山派,43226,1611,文本
+docs/superpowers/plans/2026-06-19-agent-mcp-hardware-console.md,MCP,26341,916,文本
+docs/superpowers/plans/2026-06-19-mcp-compile-project.md,MCP,23085,800,文本
+docs/superpowers/plans/2026-06-20-mcp-ble-ota-device-evidence.md,MCP,16166,522,文本
+docs/superpowers/plans/2026-06-20-mcp-build-evidence.md,MCP,11231,417,文本
+docs/superpowers/plans/2026-06-20-mcp-lvgl-preview.md,MCP,16929,571,文本
+docs/superpowers/plans/2026-06-20-mcp-usb-flash.md,MCP,11780,408,文本
+docs/superpowers/plans/2026-06-20-mcp-wifi-ota.md,MCP,13182,446,文本
+docs/superpowers/specs/2026-06-09-huangshan-workspace-design.md,黄山派,11035,427,文本
+docs/superpowers/specs/2026-06-19-agent-mcp-hardware-console-design.md,MCP,9503,279,文本
+hardware/ota-firmware/CMakeLists.txt,ESP32 编译/固件,105,3,文本
+hardware/ota-firmware/main/CMakeLists.txt,ESP32 编译/固件,136,5,文本
+hardware/ota-firmware/main/Kconfig.projbuild,ESP32 编译/固件,299,15,文本
+hardware/ota-firmware/main/main.c,ESP32 编译/固件,11633,271,文本
+hardware/ota-firmware/main/ota_ble.c,ESP32 编译/固件,10279,277,文本
+hardware/ota-firmware/main/ota_ble.h,ESP32 编译/固件,858,23,文本
+hardware/ota-firmware/partitions.csv,ESP32 编译/固件,357,8,文本
+hardware/ota-firmware/sdkconfig.defaults,ESP32 编译/固件,844,27,文本
+index.html,工程配置/资源,361,13,文本
+package-lock.json,工程配置/资源,117471,3254,文本
+package.json,工程配置/资源,5724,89,文本
+scripts/create-system-debug-compile-payload.mjs,测试与工具,4513,127,文本
+scripts/generate-huangshan-example-app.mjs,黄山派,1008,19,文本
+scripts/run-python-test.mjs,测试与工具,1819,68,文本
+scripts/serve-dist-preview.mjs,测试与工具,2061,62,文本
+scripts/test-acceptance-checks.mjs,测试与工具,3578,93,文本
+scripts/test-acceptance-ui-bridge.mjs,测试与工具,1398,31,文本
+scripts/test-agent-adapter.mjs,测试与工具,2968,96,文本
+scripts/test-ble-ota-guard.mjs,测试与工具,2648,45,文本
+scripts/test-board-platform.mjs,测试与工具,3759,111,文本
+scripts/test-board-skills.mjs,测试与工具,3281,98,文本
+scripts/test-build-evidence.mjs,测试与工具,3206,85,文本
+scripts/test-code-generation.mjs,测试与工具,15595,395,文本
+scripts/test-compile-package.mjs,测试与工具,6448,142,文本
+scripts/test-compile-panel-build-evidence-ui.mjs,测试与工具,3771,58,文本
+scripts/test-compile-panel-delivery-evidence.mjs,测试与工具,7607,255,文本
+scripts/test-compiler-incremental-cache.mjs,测试与工具,3762,90,文本
+scripts/test-device-evidence-bridge.mjs,测试与工具,1467,30,文本
+scripts/test-device-evidence.mjs,测试与工具,8739,218,文本
+scripts/test-digital-twin-interaction.mjs,测试与工具,1792,45,文本
+scripts/test-digital-twin-scene.mjs,测试与工具,2009,52,文本
+scripts/test-evidence-package.mjs,测试与工具,2883,71,文本
+scripts/test-file-placement.mjs,测试与工具,2188,57,文本
+scripts/test-generation-pipeline.mjs,测试与工具,4702,119,文本
+scripts/test-hardware-workflow.mjs,测试与工具,10543,296,文本
+scripts/test-huangshan-app-builder.mjs,黄山派,10510,213,文本
+scripts/test-huangshan-app-capsule.mjs,黄山派,6240,93,文本
+scripts/test-huangshan-app-template.mjs,黄山派,2486,57,文本
+scripts/test-huangshan-build-adapter-log-parser.mjs,黄山派,1779,49,文本
+scripts/test-huangshan-build-artifacts.mjs,黄山派,1347,30,文本
+scripts/test-huangshan-capability-profile.mjs,黄山派,4426,69,文本
+scripts/test-huangshan-device-actions.mjs,黄山派,6637,198,文本
+scripts/test-huangshan-real-preview.mjs,黄山派,4769,96,文本
+scripts/test-huangshan-semantic-preview.mjs,黄山派,1313,39,文本
+scripts/test-huangshan-truth-report.mjs,黄山派,2176,52,文本
+scripts/test-huangshan-workspace-files.mjs,黄山派,2223,54,文本
+scripts/test-huangshan-workspace-ui-guards.mjs,黄山派,8508,138,文本
+scripts/test-lvgl-preview-backend.mjs,测试与工具,4610,117,文本
+scripts/test-lvgl-runtime-package.mjs,测试与工具,2459,58,文本
+scripts/test-lvgl-sim-service.mjs,测试与工具,1816,64,文本
+scripts/test-mcp-ble-ota-device-evidence.mjs,MCP,4208,121,文本
+scripts/test-mcp-compile-project.mjs,MCP,13884,357,文本
+scripts/test-mcp-lvgl-preview.mjs,MCP,7224,217,文本
+scripts/test-mcp-panel-ui.mjs,MCP,1329,29,文本
+scripts/test-mcp-server-capabilities.mjs,MCP,2241,61,文本
+scripts/test-mcp-usb-flash.mjs,MCP,2964,94,文本
+scripts/test-mcp-wifi-ota.mjs,MCP,3435,109,文本
+scripts/test-no-legacy-web-agent-docs.mjs,测试与工具,1882,67,文本
+scripts/test-no-web-code-generation-ui.mjs,测试与工具,1907,30,文本
+scripts/test-nordic-app-template.mjs,Nordic,4258,67,文本
+scripts/test-nordic-build-log-summary.mjs,Nordic,3041,75,文本
+scripts/test-nordic-compiler-service-config.mjs,Nordic,954,17,文本
+scripts/test-nordic-compiler-service.mjs,Nordic,6062,141,文本
+scripts/test-nordic-dfu-protocol.mjs,Nordic,2522,82,文本
+scripts/test-nordic-dfu-ui.mjs,Nordic,1709,35,文本
+scripts/test-nordic-workspace-ui.mjs,Nordic,2680,52,文本
+scripts/test-official-examples-backend.mjs,测试与工具,5102,116,文本
+scripts/test-platform-ui-branding.mjs,测试与工具,1646,33,文本
+scripts/test-preview-fidelity-state.mjs,测试与工具,2906,79,文本
+scripts/test-program-intent.mjs,测试与工具,2176,72,文本
+scripts/test-program-manifest.mjs,测试与工具,7393,203,文本
+scripts/test-project-config.mjs,测试与工具,13765,258,文本
+scripts/test-project-validation.mjs,测试与工具,12440,229,文本
+scripts/test-remote-ota-backend.mjs,测试与工具,3062,107,文本
+scripts/test-run-python-test-runner.mjs,测试与工具,1567,37,文本
+scripts/test-workflow-compiler-adapter.mjs,测试与工具,2624,76,文本
+src/App.css,共享前端/传输工具,6710,378,文本
+src/App.jsx,共享前端/传输工具,19478,453,文本
+src/components/ChatPanel.css,Agent/生成/模型配置,12088,598,文本
+src/components/ChatPanel.jsx,Agent/生成/模型配置,40250,1057,文本
+src/components/CompilePanel.css,共享前端/传输工具,9817,521,文本
+src/components/CompilePanel.jsx,共享前端/传输工具,39855,964,文本
+src/components/DigitalTwinPreview.css,LVGL 与数字预览,13495,803,文本
+src/components/DigitalTwinPreview.jsx,LVGL 与数字预览,22995,662,文本
+src/components/HuangshanWorkspace.css,黄山派,23860,1261,文本
+src/components/HuangshanWorkspace.jsx,黄山派,35276,905,文本
+src/components/LogPanel.css,共享前端/传输工具,6102,256,文本
+src/components/LogPanel.jsx,共享前端/传输工具,13068,377,文本
+src/components/McpPanel.css,MCP,2428,138,文本
+src/components/McpPanel.jsx,MCP,2521,59,文本
+src/components/NordicWorkspace.css,Nordic,7458,425,文本
+src/components/NordicWorkspace.jsx,Nordic,14103,346,文本
+src/components/ProjectEditor.css,共享前端/传输工具,4825,273,文本
+src/components/ProjectEditor.jsx,共享前端/传输工具,9492,244,文本
+src/components/SettingsModal.css,Agent/生成/模型配置,3818,190,文本
+src/components/SettingsModal.jsx,Agent/生成/模型配置,4622,134,文本
+src/config/aiDefaults.js,Agent/生成/模型配置,1844,48,文本
+src/config/productFlags.js,共享前端/传输工具,93,2,文本
+src/context/boardAdapters.js,板卡/提示词/固件模板（混合）,5571,143,文本
+src/context/boardContract.js,板卡/提示词/固件模板（混合）,4048,105,文本
+src/context/boardPlatform.js,板卡/提示词/固件模板（混合）,2365,75,文本
+src/context/boards.js,板卡/提示词/固件模板（混合）,1026,30,文本
+src/context/boards/index.js,板卡/提示词/固件模板（混合）,1212,35,文本
+src/context/boards/szpi_esp32s3/definition.js,板卡/提示词/固件模板（混合）,11676,248,文本
+src/context/boards/szpi_esp32s3/driverContracts.js,板卡/提示词/固件模板（混合）,13543,508,文本
+src/context/boards/szpi_esp32s3/lvglDesignProfiles.js,板卡/提示词/固件模板（混合）,3237,82,文本
+src/context/boards/szpi_esp32s3/skills/audio.js,板卡/提示词/固件模板（混合）,4275,102,文本
+src/context/boards/szpi_esp32s3/skills/ble.js,板卡/提示词/固件模板（混合）,2187,65,文本
+src/context/boards/szpi_esp32s3/skills/camera.js,板卡/提示词/固件模板（混合）,2322,74,文本
+src/context/boards/szpi_esp32s3/skills/gpio.js,板卡/提示词/固件模板（混合）,1543,57,文本
+src/context/boards/szpi_esp32s3/skills/handheld.js,板卡/提示词/固件模板（混合）,2513,72,文本
+src/context/boards/szpi_esp32s3/skills/imu.js,板卡/提示词/固件模板（混合）,1212,46,文本
+src/context/boards/szpi_esp32s3/skills/index.js,板卡/提示词/固件模板（混合）,903,35,文本
+src/context/boards/szpi_esp32s3/skills/lvgl.js,板卡/提示词/固件模板（混合）,3320,87,文本
+src/context/boards/szpi_esp32s3/skills/sdcard.js,板卡/提示词/固件模板（混合）,1238,47,文本
+src/context/boards/szpi_esp32s3/skills/speech.js,板卡/提示词/固件模板（混合）,2376,70,文本
+src/context/boards/szpi_esp32s3/skills/vision.js,板卡/提示词/固件模板（混合）,1412,54,文本
+src/context/boards/szpi_esp32s3/skills/wifi.js,板卡/提示词/固件模板（混合）,2635,62,文本
+src/context/index.js,板卡/提示词/固件模板（混合）,16373,534,文本
+src/data/officialExamples.js,共享前端/传输工具,1257,18,文本
+src/domain/agent/agentAdapter.js,Agent/生成/模型配置,1751,76,文本
+src/domain/compilePackage/compilePackage.js,共享前端/传输工具,9099,280,文本
+src/domain/digitalTwin/detectScene.js,LVGL 与数字预览,3341,69,文本
+src/domain/digitalTwin/interactiveManifest.js,LVGL 与数字预览,1431,46,文本
+src/domain/digitalTwin/runtimePackage.js,LVGL 与数字预览,8301,239,文本
+src/domain/digitalTwin/uiManifest.js,LVGL 与数字预览,2492,72,文本
+src/domain/evidence/buildEvidence.js,构建与设备证据,8054,217,文本
+src/domain/evidence/deviceEvidence.js,构建与设备证据,8264,248,文本
+src/domain/evidence/devicePatterns.js,构建与设备证据,5062,157,文本
+src/domain/evidence/evidencePackage.js,构建与设备证据,6447,205,文本
+src/domain/huangshan/appBuilder.js,黄山派,32018,770,文本
+src/domain/huangshan/appCapsule.js,黄山派,3976,95,文本
+src/domain/huangshan/appTemplate.js,黄山派,5998,216,文本
+src/domain/huangshan/boardProfile.js,黄山派,8033,261,文本
+src/domain/huangshan/buildEvidence.js,黄山派,2545,77,文本
+src/domain/huangshan/capabilityContracts.js,黄山派,8204,242,文本
+src/domain/huangshan/semanticPreview.js,黄山派,2286,73,文本
+src/domain/huangshan/truthReport.js,黄山派,2486,58,文本
+src/domain/nordic/appTemplate.js,Nordic,8474,293,文本
+src/domain/nordic/boardProfile.js,Nordic,2509,89,文本
+src/domain/previewRepair/repairIntent.js,Agent/生成/模型配置,3974,172,文本
+src/domain/program/intent.js,Agent/生成/模型配置,4142,148,文本
+src/domain/program/manifestSchema.js,Agent/生成/模型配置,1138,56,文本
+src/domain/program/validateManifest.js,Agent/生成/模型配置,9767,270,文本
+src/domain/skills/validateBoardSkills.js,共享前端/传输工具,5840,159,文本
+src/domain/workflow/acceptanceChecks.js,工作流（混合依赖）,4520,124,文本
+src/domain/workflow/acceptanceScenarios.js,工作流（混合依赖）,1634,38,文本
+src/domain/workflow/failureCategories.js,工作流（混合依赖）,3480,51,文本
+src/domain/workflow/generationPipeline.js,工作流（混合依赖）,4491,101,文本
+src/domain/workflow/generationWorkflow.js,工作流（混合依赖）,1724,59,文本
+src/domain/workflow/hardwareWorkflow.js,工作流（混合依赖）,10164,289,文本
+src/domain/workflow/hardwareWorkflowEvents.js,工作流（混合依赖）,1712,62,文本
+src/domain/workflow/outcome.js,工作流（混合依赖）,1110,53,文本
+src/domain/workflow/pipelineWiring.js,工作流（混合依赖）,1512,37,文本
+src/domain/workflow/workflowCompilerAdapter.js,工作流（混合依赖）,2326,75,文本
+src/index.css,共享前端/传输工具,1197,57,文本
+src/main.jsx,共享前端/传输工具,235,10,文本
+src/utils/aiApi.js,Agent/生成/模型配置,8146,275,文本
+src/utils/bleOta.js,共享前端/传输工具,6127,187,文本
+src/utils/codeGeneration.js,Agent/生成/模型配置,44776,1049,文本
+src/utils/compiler.js,共享前端/传输工具,5295,171,文本
+src/utils/filePlacement.js,共享前端/传输工具,3368,98,文本
+src/utils/huangshanCompiler.js,黄山派,4545,141,文本
+src/utils/logStream.js,共享前端/传输工具,4538,149,文本
+src/utils/nordicCompiler.js,Nordic,5804,152,文本
+src/utils/nordicDfu.js,Nordic,5481,185,文本
+src/utils/nordicDfuProtocol.js,Nordic,11421,357,文本
+src/utils/ota.js,共享前端/传输工具,1901,70,文本
+src/utils/preview.js,共享前端/传输工具,4758,147,文本
+src/utils/projectAssembly.js,共享前端/传输工具,1179,44,文本
+src/utils/projectValidation.js,共享前端/传输工具,20400,606,文本
+src/utils/remoteOta.js,共享前端/传输工具,2194,57,文本
+src/utils/usbFlash.js,共享前端/传输工具,4888,146,文本
+vite.config.js,工程配置/资源,405,15,文本

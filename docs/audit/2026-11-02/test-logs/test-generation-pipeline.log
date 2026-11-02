@@ -1,0 +1,12 @@
+
+> vibeboard@0.1.0 test:generation-pipeline
+> node scripts/test-generation-pipeline.mjs
+
+  ok - scope ready
+  ok - scope falls back to inferred skills
+  ok - scope hard failure
+  ok - design contract failure tagged stage
+  ok - manifest invalid
+  ok - source generation empty rejected
+  ok - source generation ok
+generation pipeline tests passed

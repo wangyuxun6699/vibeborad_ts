@@ -1,0 +1,15 @@
+{
+  "status": "pass",
+  "inputs": [
+    "modules/lvgl-preview/src/domain/digitalTwin/detectScene.js",
+    "modules/lvgl-preview/src/domain/digitalTwin/interactiveManifest.js",
+    "modules/lvgl-preview/src/domain/digitalTwin/uiManifest.js",
+    "modules/lvgl-preview/src/utils/preview.js",
+    "modules/lvgl-preview/src/components/DigitalTwinPreview.css",
+    "modules/lvgl-preview/src/components/DigitalTwinPreview.jsx"
+  ],
+  "external": [
+    "react"
+  ],
+  "unexpectedAgentImports": []
+}

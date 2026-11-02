@@ -1,0 +1,83 @@
+[
+  {
+    "id": "R01",
+    "finding": "非 ESP-IDF 标准前缀文本没有 raw 字段，LogPanel 导出 raw 时丢失原文",
+    "confirmed": true,
+    "actual": {
+      "level": "raw",
+      "ms": null,
+      "tag": null,
+      "text": "Booting device: ready"
+    }
+  },
+  {
+    "id": "R02",
+    "finding": "SSE 流结束但缺少 done 时 Promise 不结束",
+    "confirmed": true,
+    "actual": "pending-after-stream-end"
+  },
+  {
+    "id": "R03",
+    "finding": "SSE 流结束但缺少 done 时 Promise 不结束",
+    "confirmed": true,
+    "actual": "pending-after-stream-end"
+  },
+  {
+    "id": "R04",
+    "finding": "断线重连计时器在 stop 后仍创建新 WebSocket",
+    "confirmed": true,
+    "actual": {
+      "socketCount": 2
+    }
+  },
+  {
+    "id": "R05",
+    "finding": "黄山派预览重新生成语义界面，用户布局尺寸修改不进入原生渲染源码",
+    "confirmed": true,
+    "actual": {
+      "generatedSourceIdentical": true
+    }
+  },
+  {
+    "id": "R09",
+    "finding": "中文目录下 MCP 入口比较未编码路径，进程正常退出但没有响应",
+    "confirmed": true,
+    "actual": {
+      "exitCode": 0,
+      "stdout": ""
+    }
+  },
+  {
+    "id": "R06",
+    "finding": "标准 MCP initialize 请求返回 tool-not-found",
+    "confirmed": true,
+    "actual": {
+      "status": "error",
+      "code": "tool-not-found",
+      "message": "Unknown tool: initialize"
+    }
+  },
+  {
+    "id": "R07",
+    "finding": "构建命令不显式启用 sysbuild，依赖外部 west 全局配置",
+    "confirmed": true,
+    "actual": [
+      "build",
+      "-b",
+      "xiao_ble",
+      ".",
+      "-d",
+      "build"
+    ]
+  },
+  {
+    "id": "R08",
+    "finding": "黄山派构建响应产物摘要在构建结束前计算，返回旧产物哈希",
+    "confirmed": true,
+    "actual": {
+      "reported": "259e8f0a0c3ec4e94df6b990e36f76a33224b8623f3dcde609c972729b3ba0d5",
+      "actual": "97e67a5645969953f1a4cfe2ea75649864ff99789189cdd3f6db03e59f8a8ebf",
+      "status": "success"
+    }
+  }
+]

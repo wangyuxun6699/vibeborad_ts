@@ -1,0 +1,5 @@
+
+> vibeboard@0.1.0 test:nordic-workspace-ui
+> node scripts/test-nordic-workspace-ui.mjs
+
+nordic workspace UI tests passed

@@ -1,0 +1,5 @@
+
+> vibeboard@0.1.0 test:acceptance-ui-bridge
+> node scripts/test-acceptance-ui-bridge.mjs
+
+acceptance UI bridge tests passed

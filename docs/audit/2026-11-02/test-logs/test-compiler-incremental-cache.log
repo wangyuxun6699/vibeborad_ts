@@ -1,0 +1,5 @@
+
+> vibeboard@0.1.0 test:compiler-incremental-cache
+> node scripts/test-compiler-incremental-cache.mjs
+
+compiler incremental cache tests passed

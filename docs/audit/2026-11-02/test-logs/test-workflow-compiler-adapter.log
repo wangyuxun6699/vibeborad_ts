@@ -1,0 +1,5 @@
+
+> vibeboard@0.1.0 test:workflow-compiler-adapter
+> node scripts/test-workflow-compiler-adapter.mjs
+
+workflow compiler adapter tests passed

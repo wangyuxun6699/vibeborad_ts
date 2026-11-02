@@ -1,0 +1,5 @@
+
+> vibeboard@0.1.0 test:remote-ota-backend
+> node scripts/test-remote-ota-backend.mjs
+
+remote ota backend tests passed

@@ -1,0 +1,5 @@
+
+> vibeboard@0.1.0 test:mcp-panel-ui
+> node scripts/test-mcp-panel-ui.mjs
+
+MCP panel UI tests passed.

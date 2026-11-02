@@ -1,0 +1,5 @@
+
+> vibeboard@0.1.0 test:mcp-usb-flash
+> node scripts/test-mcp-usb-flash.mjs
+
+MCP USB flash tests passed.

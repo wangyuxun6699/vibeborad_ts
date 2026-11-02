@@ -1,0 +1,5 @@
+
+> vibeboard@0.1.0 test:nordic-app-template
+> node scripts/test-nordic-app-template.mjs
+
+nordic app template tests passed

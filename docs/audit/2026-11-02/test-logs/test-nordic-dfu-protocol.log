@@ -1,0 +1,5 @@
+
+> vibeboard@0.1.0 test:nordic-dfu-protocol
+> node scripts/test-nordic-dfu-protocol.mjs
+
+nordic dfu protocol tests passed

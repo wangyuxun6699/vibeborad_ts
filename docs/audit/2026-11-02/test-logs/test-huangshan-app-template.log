@@ -1,0 +1,5 @@
+
+> vibeboard@0.1.0 test:huangshan-app-template
+> node scripts/test-huangshan-app-template.mjs
+
+huangshan app template tests passed

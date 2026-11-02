@@ -1,0 +1,5 @@
+
+> vibeboard@0.1.0 test:huangshan-build-artifacts
+> node scripts/test-huangshan-build-artifacts.mjs
+
+huangshan build artifact tests passed

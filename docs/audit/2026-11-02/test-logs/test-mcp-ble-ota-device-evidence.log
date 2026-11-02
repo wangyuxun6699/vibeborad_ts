@@ -1,0 +1,5 @@
+
+> vibeboard@0.1.0 test:mcp-ble-ota-device-evidence
+> node scripts/test-mcp-ble-ota-device-evidence.mjs
+
+MCP BLE OTA and device evidence tests passed.

@@ -1,0 +1,5 @@
+
+> vibeboard@0.1.0 test:huangshan-build-evidence
+> node scripts/test-huangshan-build-adapter-log-parser.mjs
+
+huangshan build adapter log parser tests passed

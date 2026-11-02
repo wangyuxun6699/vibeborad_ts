@@ -1,0 +1,5 @@
+
+> vibeboard@0.1.0 test:mcp-compile-project
+> node scripts/test-mcp-compile-project.mjs
+
+MCP compile project tests passed.

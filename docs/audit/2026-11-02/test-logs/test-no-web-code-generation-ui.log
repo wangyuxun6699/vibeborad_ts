@@ -1,0 +1,5 @@
+
+> vibeboard@0.1.0 test:no-web-code-generation-ui
+> node scripts/test-no-web-code-generation-ui.mjs
+
+No web code generation UI tests passed.

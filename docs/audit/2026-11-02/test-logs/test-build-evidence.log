@@ -1,0 +1,5 @@
+
+> vibeboard@0.1.0 test:build-evidence
+> node scripts/test-build-evidence.mjs
+
+build evidence tests passed

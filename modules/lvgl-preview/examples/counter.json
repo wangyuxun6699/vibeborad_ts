@@ -1,0 +1,14 @@
+{
+  "projectFiles": {
+    "main/app_ui.c": "#include \"app_ui.h\"\nstatic lv_obj_t *counter_label;\nstatic int count = 0;\nstatic void increment(lv_event_t *event) {\n    (void)event;\n    count++;\n    lv_label_set_text_fmt(counter_label, \"Count: %d\", count);\n}\nvoid app_ui_create(lv_obj_t *root) {\n    lv_obj_set_style_bg_color(root, lv_color_hex(0x102032), 0);\n    lv_obj_t *title = lv_label_create(root);\n    lv_label_set_text(title, \"LVGL extracted module\");\n    lv_obj_set_style_text_color(title, lv_color_hex(0xFFFFFF), 0);\n    lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 24);\n    counter_label = lv_label_create(root);\n    lv_label_set_text(counter_label, \"Count: 0\");\n    lv_obj_set_style_text_color(counter_label, lv_color_hex(0x78DCFF), 0);\n    lv_obj_align(counter_label, LV_ALIGN_TOP_MID, 0, 75);\n    lv_obj_t *button = lv_btn_create(root);\n    lv_obj_set_size(button, 140, 56);\n    lv_obj_align(button, LV_ALIGN_TOP_MID, 0, 130);\n    lv_obj_add_event_cb(button, increment, LV_EVENT_CLICKED, NULL);\n    lv_obj_t *label = lv_label_create(button);\n    lv_label_set_text(label, \"Tap +1\");\n    lv_obj_center(label);\n}\n",
+    "main/app_ui.h": "#pragma once\n#include \"lvgl.h\"\nvoid app_ui_create(lv_obj_t *root);\n"
+  },
+  "selectedSkills": [
+    "lvgl"
+  ],
+  "viewport": {
+    "width": 320,
+    "height": 240
+  },
+  "interactions": []
+}

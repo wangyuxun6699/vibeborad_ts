@@ -1,0 +1,4 @@
+
+> vibeboard@0.1.0 test:mcp-server-capabilities
+> node scripts/test-mcp-server-capabilities.mjs
+

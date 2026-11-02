@@ -1,0 +1,5 @@
+
+> vibeboard@0.1.0 test:compile-package
+> node scripts/test-compile-package.mjs
+
+compile package tests passed

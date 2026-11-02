@@ -1,0 +1,5 @@
+
+> vibeboard@0.1.0 test:mcp-wifi-ota
+> node scripts/test-mcp-wifi-ota.mjs
+
+MCP WiFi OTA tests passed.

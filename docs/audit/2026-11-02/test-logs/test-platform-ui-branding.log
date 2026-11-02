@@ -1,0 +1,5 @@
+
+> vibeboard@0.1.0 test:platform-ui-branding
+> node scripts/test-platform-ui-branding.mjs
+
+platform ui branding checks passed

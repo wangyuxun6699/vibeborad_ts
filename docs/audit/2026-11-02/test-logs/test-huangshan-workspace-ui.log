@@ -1,0 +1,5 @@
+
+> vibeboard@0.1.0 test:huangshan-workspace-ui
+> node scripts/test-huangshan-workspace-ui-guards.mjs
+
+huangshan workspace UI guard tests passed

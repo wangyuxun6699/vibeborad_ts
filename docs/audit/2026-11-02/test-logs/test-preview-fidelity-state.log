@@ -1,0 +1,5 @@
+
+> vibeboard@0.1.0 test:preview-fidelity-state
+> node scripts/test-preview-fidelity-state.mjs
+
+preview fidelity state tests passed

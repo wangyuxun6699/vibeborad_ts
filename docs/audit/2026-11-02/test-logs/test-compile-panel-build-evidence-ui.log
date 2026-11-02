@@ -1,0 +1,5 @@
+
+> vibeboard@0.1.0 test:compile-panel-build-evidence-ui
+> node scripts/test-compile-panel-build-evidence-ui.mjs
+
+compile panel build evidence UI guard passed

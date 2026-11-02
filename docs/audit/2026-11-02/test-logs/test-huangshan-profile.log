@@ -1,0 +1,5 @@
+
+> vibeboard@0.1.0 test:huangshan-profile
+> node scripts/test-huangshan-capability-profile.mjs
+
+huangshan capability profile tests passed

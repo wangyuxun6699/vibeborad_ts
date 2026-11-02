@@ -1,0 +1,5 @@
+
+> vibeboard@0.1.0 test:program-intent
+> node scripts/test-program-intent.mjs
+
+program intent tests passed

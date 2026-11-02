@@ -1,0 +1,5 @@
+
+> vibeboard@0.1.0 test:lvgl-sim-service
+> node scripts/test-lvgl-sim-service.mjs
+
+lvgl sim service tests passed

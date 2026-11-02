@@ -1,0 +1,5 @@
+
+> vibeboard@0.1.0 test:huangshan-app-capsule
+> node scripts/test-huangshan-app-capsule.mjs
+
+huangshan app capsule tests passed
