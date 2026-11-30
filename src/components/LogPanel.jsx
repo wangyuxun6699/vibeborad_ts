@@ -9,12 +9,14 @@ import {
   USB_FLASH_FINISHED_EVENT,
   USB_LOG_RELEASE_REQUEST_EVENT,
   USB_LOG_RELEASED_EVENT,
+  setMonitoredUsbPort,
   webSerialUnavailableReason,
 } from '../utils/usbFlash'
 import { createDeviceEvidence } from '../domain/evidence/deviceEvidence'
 import './LogPanel.css'
 
 const MAX_LINES = 1000
+const SERIAL_BAUD_RATES = [9600, 19200, 38400, 57600, 74880, 115200, 230400, 460800, 921600]
 const SERIAL_AUTO_POLL_MS = 2000
 const SERIAL_AUTO_ERROR_COOLDOWN_MS = 8000
 
@@ -45,9 +47,12 @@ export default function LogPanel({ onAnalyze, onDeviceEvidence }) {
   const [serialHint, setSerialHint] = useState('')
   const [copyState,  setCopyState]  = useState('idle')
   const [usbBusy, setUsbBusy] = useState(false)
+  const [baudRate, setBaudRate] = useState(115200)
 
   const streamRef  = useRef(null)
   const pendingSerialRef = useRef(null)
+  const preferredSerialPort = useRef(null)
+  const streamClosing = useRef(null)
   const bottomRef  = useRef(null)
   const listRef    = useRef(null)
   const sourceRef  = useRef(source)
@@ -95,12 +100,18 @@ export default function LogPanel({ onAnalyze, onDeviceEvidence }) {
 
     try {
       const pending = createSerialLogStream(addLine, status => {
-        if (status === 'disconnected') streamRef.current = null
+        if (status === 'disconnected') {
+          streamRef.current = null
+          setMonitoredUsbPort(null)
+          setSerialHint('串口已断开。')
+        }
         setConnStatus(status)
-      }, { port })
+      }, { port, baudRate })
       pendingSerialRef.current = pending
       const stream = await pending
       streamRef.current = stream
+      preferredSerialPort.current = stream.port
+      setMonitoredUsbPort(stream.port)
       setSerialHint(`${automatic ? '自动连接' : '已连接'} ${describeSerialPort(stream.port)}`)
       autoSerialBlockedRef.current = false
       localStorage.removeItem(SERIAL_AUTO_CONNECT_KEY)
@@ -108,18 +119,33 @@ export default function LogPanel({ onAnalyze, onDeviceEvidence }) {
       streamRef.current = null
       autoSerialCooldownUntilRef.current = Date.now() + SERIAL_AUTO_ERROR_COOLDOWN_MS
       setConnStatus(e.name === 'NotFoundError' ? 'idle' : 'error')
-      if (e.name !== 'NotFoundError') addLine(`[错误] ${e.message}`, 'serial')
+      if (e.name !== 'NotFoundError') {
+        setSerialHint('请关闭占用此串口的 VS Code 监视器或其他串口工具。')
+        addLine(`[错误] ${e.message}`, 'serial')
+      }
     } finally {
       pendingSerialRef.current = null
     }
-  }, [addLine])
+  }, [addLine, baudRate])
+
+  function stopStream() {
+    const stream = streamRef.current
+    if (!stream) return
+    streamRef.current = null
+    if (stream.port) setMonitoredUsbPort(null)
+    const closing = Promise.resolve(stream.stop()).catch(() => {})
+    streamClosing.current = closing
+    void closing.then(() => {
+      if (streamClosing.current === closing) streamClosing.current = null
+    })
+  }
 
   function connect() {
     if (source === 'serial') {
       void connectSerialPort()
       return
     }
-    streamRef.current?.stop()
+    stopStream()
     setLines([])
     setConnStatus('connecting')
 
@@ -134,15 +160,14 @@ export default function LogPanel({ onAnalyze, onDeviceEvidence }) {
 
   function selectSource(nextSource) {
     if (source === nextSource) return
-    streamRef.current?.stop()
-    streamRef.current = null
+    stopStream()
+    sourceRef.current = nextSource
     setConnStatus('idle')
     setSource(nextSource)
   }
 
   function disconnect() {
-    streamRef.current?.stop()
-    streamRef.current = null
+    stopStream()
     if (sourceRef.current === 'serial') {
       autoSerialBlockedRef.current = true
       localStorage.setItem(SERIAL_AUTO_CONNECT_KEY, 'blocked')
@@ -176,15 +201,18 @@ export default function LogPanel({ onAnalyze, onDeviceEvidence }) {
 
   useEffect(() => {
     async function handleReleaseRequest(event) {
-      const requestId = event?.detail?.requestId
+      const { requestId, signal } = event.detail
       autoSerialPausedForFlashRef.current = true
       setUsbBusy(true)
+      await streamClosing.current
       if (pendingSerialRef.current) await pendingSerialRef.current.catch(() => {})
+      if (signal.aborted) return
 
       let released = false
       if (sourceRef.current === 'serial' && streamRef.current) {
         const stream = streamRef.current
         streamRef.current = null
+        setMonitoredUsbPort(null)
         try { await stream.stop() } catch {}
         setConnStatus('idle')
         setSerialHint('USB 烧录中，串口日志已临时断开')
@@ -196,11 +224,13 @@ export default function LogPanel({ onAnalyze, onDeviceEvidence }) {
       }))
     }
 
-    function handleFlashFinished() {
+    function handleFlashFinished(event) {
       autoSerialPausedForFlashRef.current = false
+      autoSerialCooldownUntilRef.current = 0
       setUsbBusy(false)
-      if (!autoSerialBlockedRef.current) {
-        setSerialHint('')
+      if (!autoSerialBlockedRef.current && sourceRef.current === 'serial') {
+        if (event.detail?.port) preferredSerialPort.current = event.detail.port
+        setSerialHint('等待烧录端口重新连接。')
       }
     }
 
@@ -222,13 +252,15 @@ export default function LogPanel({ onAnalyze, onDeviceEvidence }) {
       if (cancelled || probing || sourceRef.current !== 'serial' || autoSerialBlockedRef.current) return
       if (autoSerialPausedForFlashRef.current) return
       if (Date.now() < autoSerialCooldownUntilRef.current) return
-      if (streamRef.current || ['connecting', 'connected'].includes(statusRef.current)) return
+      if (streamRef.current || streamClosing.current || ['connecting', 'connected'].includes(statusRef.current)) return
 
       probing = true
       try {
-        const ports = await getPairedSerialDebugPorts()
-        if (!cancelled && ports.length > 0 && sourceRef.current === 'serial' && !autoSerialBlockedRef.current && !streamRef.current) {
-          await connectSerialPort(ports[0], { automatic: true })
+        const preferred = preferredSerialPort.current
+        const ports = preferred ? await navigator.serial.getPorts() : await getPairedSerialDebugPorts()
+        const port = preferred ? ports.find(item => item === preferred) : ports.length === 1 ? ports[0] : null
+        if (!cancelled && port && sourceRef.current === 'serial' && !autoSerialBlockedRef.current && !streamRef.current) {
+          await connectSerialPort(port, { automatic: true })
         }
       } catch {
         /* WebSerial can reject while permissions are changing; try again later. */
@@ -247,8 +279,12 @@ export default function LogPanel({ onAnalyze, onDeviceEvidence }) {
 
   /* Cleanup on unmount */
   useEffect(() => () => {
+    setMonitoredUsbPort(null)
     streamRef.current?.stop()
-    pendingSerialRef.current?.then(stream => stream.stop()).catch(() => {})
+    pendingSerialRef.current?.then(stream => {
+      setMonitoredUsbPort(null)
+      return stream.stop()
+    }).catch(() => {})
   }, [])
 
   /* Filtered lines */
@@ -327,7 +363,13 @@ export default function LogPanel({ onAnalyze, onDeviceEvidence }) {
         )}
 
         {source === 'serial' && (
-          <span className="serial-hint" title={serialHint}>{serialHint || '115200 baud'}</span>
+          <>
+            <select className="log-baud" aria-label="串口波特率" value={baudRate} onChange={event => setBaudRate(Number(event.target.value))}
+              disabled={usbBusy || connStatus === 'connecting' || connStatus === 'connected'}>
+              {SERIAL_BAUD_RATES.map(rate => <option key={rate} value={rate}>{rate} baud</option>)}
+            </select>
+            {serialHint && <span className="serial-hint" title={serialHint}>{serialHint}</span>}
+          </>
         )}
 
         <span className="log-connection-state" role="status"><span className={`conn-dot ${statusDot}`} />{statusLabel}</span>

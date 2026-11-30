@@ -5,7 +5,7 @@ WORKDIR /app
 
 # Install deps (including devDependencies for build)
 COPY package*.json ./
-RUN npm install --include=dev
+RUN npm ci --include=dev --no-audit --no-fund
 
 # Copy source and build
 COPY . .
@@ -20,6 +20,6 @@ COPY --from=builder /app/dist /usr/share/nginx/html
 # nginx config: SPA routing + gzip + security headers
 COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf
 
-EXPOSE 80
+EXPOSE 4100
 
 CMD ["nginx", "-g", "daemon off;"]

@@ -1,14 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createDeliveryDeviceEvidence } from '../domain/evidence/deviceEvidence'
 import { readLocalEspIdfBuild } from '../utils/localEspIdfBuild'
-import {
-  flashAppOnlyOverUsb,
-  notifyUsbFlashFinished,
-  releaseUsbLogPortForFlash,
-  requestUsbFlashPort,
-  waitForUsbPortSettle,
-  webSerialUnavailableReason,
-} from '../utils/usbFlash'
+import { flashEsp32OverUsb, webSerialUnavailableReason } from '../utils/usbFlash'
 import './BoardDebugPanel.css'
 
 const SERVICE_LABELS = {
@@ -85,15 +78,14 @@ export default function BoardDebugPanel({ board, hidden, onOpenCompile, onDevice
     setLogs([])
     setProgress(0)
     const onLog = line => setLogs(previous => [...previous, line])
-    let port
+    let portSelected = false
     try {
-      port = await requestUsbFlashPort()
-      setMessage('正在连接 ESP32-S3 下载模式。')
-      await releaseUsbLogPortForFlash({ onLog })
-      await waitForUsbPortSettle()
-      await flashAppOnlyOverUsb({
+      await flashEsp32OverUsb({
         firmware,
-        port,
+        onPortSelected: () => {
+          portSelected = true
+          setMessage('正在连接 ESP32-S3 下载模式。')
+        },
         onLog,
         onProgress: value => {
           setProgress(value)
@@ -102,14 +94,14 @@ export default function BoardDebugPanel({ board, hidden, onOpenCompile, onDevice
       })
       setProgress(100)
       setOperation('done')
-      setMessage('USB 烧录完成，板卡已复位。可在串口终端查看启动日志。')
+      setMessage('USB 烧录完成。串口终端将尝试重新连接，可按板上的 RESET 键查看启动日志。')
       onDeviceEvidence?.(createDeliveryDeviceEvidence({
         transport: 'usb',
         message: '本地 ESP-IDF 产物已烧录，板卡已复位',
         deliveryResult: { status: 'success', firmwareSize: firmware.size, progress: 100 },
       }))
     } catch (error) {
-      const cancelled = error.name === 'NotFoundError' && !port
+      const cancelled = error.name === 'NotFoundError' && !portSelected
       setOperation(cancelled ? 'idle' : 'error')
       setMessage(cancelled ? '未选择 USB 串口，可再次连接。' : error.message)
       if (!cancelled) {
@@ -118,8 +110,6 @@ export default function BoardDebugPanel({ board, hidden, onOpenCompile, onDevice
           deliveryResult: { status: 'failure', firmwareSize: firmware.size, error: error.message },
         }))
       }
-    } finally {
-      if (port) notifyUsbFlashFinished()
     }
   }
 
@@ -146,7 +136,9 @@ export default function BoardDebugPanel({ board, hidden, onOpenCompile, onDevice
             <span aria-hidden="true">↻</span>
           </button>
         </div>
-        <p>{service === 'offline' ? '启动编译服务后可编译当前工程和官方例程。也可以导入本地固件直接调试。' : '编译当前工程或官方例程，下载固件，或通过 USB、Wi-Fi、BLE 更新设备。'}</p>
+        {service === 'offline' ? (
+          <p>编译服务不可达。运行 <code>docker compose up --build -d --wait</code>，或导入已有的 ESP-IDF 固件。</p>
+        ) : <p>编译当前工程或官方例程，下载固件，或通过 USB、Wi-Fi、BLE 更新设备。</p>}
         <div className="board-debug-actions">
           <button type="button" className="board-debug-primary" onClick={() => onOpenCompile('project')} disabled={busy}>打开编译与烧录 <span aria-hidden="true">↗</span></button>
           <button type="button" onClick={() => onOpenCompile('official')} disabled={busy}>官方例程</button>

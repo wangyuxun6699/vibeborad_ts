@@ -105,6 +105,8 @@ async function compileSse({ endpoint, payload, onStatus, onLog }) {
         blob.flashFiles = Array.isArray(msg.flashFiles)
           ? msg.flashFiles.map(({ bin, ...file }) => ({ ...file, blob: firmwareBlob(bin) }))
           : null
+        blob.flashSettings = msg.flashSettings || null
+        blob.flashError = msg.flashError || null
         blob.buildEvidence = createBuildEvidence({
           status: WORKFLOW_STATUS.SUCCESS,
           command: msg.command || '',

@@ -60,6 +60,7 @@
 /* Connection bar */
 .log-conn-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   padding: 6px 10px;
@@ -98,6 +99,16 @@
   outline: none;
 }
 .log-ip-input:focus { border-color: var(--accent); }
+
+.log-baud {
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text-secondary);
+  font: 11px var(--font-mono);
+  min-height: 29px;
+  padding-inline: 6px;
+}
 
 .serial-hint {
   flex: 1;

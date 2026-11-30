@@ -84,40 +84,40 @@ export async function createSerialLogStream(onLine, onStatus, options = {}) {
     throw new Error('浏览器不支持 WebSerial（请用 Chrome/Edge，并使用 HTTPS 或 localhost）')
   }
 
-  const port = options.port || await navigator.serial.requestPort({ filters: SERIAL_DEBUG_FILTERS })
+  const port = options.port || await navigator.serial.requestPort()
+  await port.open({ baudRate: options.baudRate ?? 115200 })
 
-  await port.open({ baudRate: 115200 })
+  const decoder = new TextDecoder()
+  const reader = port.readable.getReader()
   onStatus('connected')
-
-  const decoder = new TextDecoderStream()
-  const reader  = decoder.readable.getReader()
-  const readableClosed = port.readable.pipeTo(decoder.writable).catch(() => {})
 
   let buffer = ''
   let stopped = false
 
-  // Read loop in background
-  ;(async () => {
+  const reading = (async () => {
     try {
       while (true) {
         const { value, done } = await reader.read()
         if (done) break
-        buffer += value
-        const lines = buffer.split('\n')
-        buffer = lines.pop()           // keep incomplete line
+        buffer += decoder.decode(value, { stream: true })
+        const lines = buffer.split(/\r?\n/)
+        buffer = lines.pop()
         for (const line of lines) {
           if (line.trim()) onLine(line, 'serial')
         }
+        if (buffer.length > 16_384) {
+          onLine(buffer, 'serial')
+          buffer = ''
+        }
       }
-    } catch {
-      /* port closed */
+    } catch (error) {
+      if (!stopped) onLine(`[串口] ${error.message}`, 'serial')
     } finally {
-      try { reader.releaseLock() } catch {}
-      if (!stopped) {
-        await readableClosed
-        try { await port.close() } catch {}
-        onStatus('disconnected')
-      }
+      buffer += decoder.decode()
+      if (buffer.trim()) onLine(buffer, 'serial')
+      reader.releaseLock()
+      await port.close().catch(() => {})
+      if (!stopped) onStatus('disconnected')
     }
   })()
 
@@ -125,8 +125,7 @@ export async function createSerialLogStream(onLine, onStatus, options = {}) {
     async stop() {
       stopped = true
       try { await reader.cancel() } catch {}
-      try { await readableClosed } catch {}
-      try { await port.close() } catch {}
+      await reading
     },
     port,
   }
@@ -137,8 +136,9 @@ export async function createSerialLogStream(onLine, onStatus, options = {}) {
 const LOG_RE = /^([IWEDV])\s+\((\d+)\)\s+([\w\-]+):\s+(.*)$/
 
 export function parseLine(raw) {
-  const m = raw.match(LOG_RE)
-  if (!m) return { level: 'raw', ms: null, tag: null, text: raw, raw }
+  const text = raw.replace(/\x1b\[[0-9;]*m/g, '')
+  const m = text.match(LOG_RE)
+  if (!m) return { level: 'raw', ms: null, tag: null, text, raw }
   return {
     level: m[1],   // I W E D V
     ms:    parseInt(m[2]),

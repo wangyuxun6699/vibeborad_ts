@@ -1,10 +1,17 @@
 import { ESPLoader, Transport } from 'esptool-js'
-import { SERIAL_DEBUG_FILTERS } from './logStream'
+import { getEspIdfFlashCapacity } from './localEspIdfBuild'
 
 export const USB_FLASH_APP_OFFSET = 0x10000
 export const USB_LOG_RELEASE_REQUEST_EVENT = 'vibeboard:usb-log-release-request'
 export const USB_LOG_RELEASED_EVENT = 'vibeboard:usb-log-released'
 export const USB_FLASH_FINISHED_EVENT = 'vibeboard:usb-flash-finished'
+
+let monitoredUsbPort = null
+let usbFlashActive = false
+
+export function setMonitoredUsbPort(port) {
+  monitoredUsbPort = port
+}
 
 export function isWebSerialSupported() {
   return typeof navigator !== 'undefined' && !!navigator.serial && window.isSecureContext
@@ -20,57 +27,71 @@ export function webSerialUnavailableReason() {
   return ''
 }
 
-export async function requestUsbFlashPort() {
+async function requestUsbFlashPort() {
   if (!isWebSerialSupported()) throw new Error(webSerialUnavailableReason())
-  return navigator.serial.requestPort({ filters: SERIAL_DEBUG_FILTERS })
+  return monitoredUsbPort || navigator.serial.requestPort()
 }
 
-export async function releaseUsbLogPortForFlash({ timeoutMs = 1800, onLog } = {}) {
-  if (typeof window === 'undefined') return false
+function releaseUsbLogPortForFlash(onLog) {
+  const requestId = crypto.randomUUID()
+  const controller = new AbortController()
 
-  const requestId = `${Date.now()}-${Math.random().toString(16).slice(2)}`
-
-  return new Promise(resolve => {
-    let settled = false
-    const finish = released => {
-      if (settled) return
-      settled = true
+  return new Promise((resolve, reject) => {
+    const handleReleased = event => {
+      if (event.detail?.requestId !== requestId) return
       window.clearTimeout(timer)
       window.removeEventListener(USB_LOG_RELEASED_EVENT, handleReleased)
-      if (released) onLog?.('已临时断开 USB 串口日志，释放端口给烧录器')
-      resolve(released)
+      if (event.detail.error) {
+        reject(new Error(event.detail.error))
+        return
+      }
+      if (event.detail.released) onLog?.('已暂停串口监视，开始 USB 烧录。')
+      resolve()
     }
-    const handleReleased = event => {
-      if (event?.detail?.requestId !== requestId) return
-      finish(Boolean(event.detail.released))
-    }
-    const timer = window.setTimeout(() => finish(false), timeoutMs)
+    const timer = window.setTimeout(() => {
+      window.removeEventListener(USB_LOG_RELEASED_EVENT, handleReleased)
+      controller.abort()
+      reject(new Error('等待串口释放超时，请关闭串口选择窗口后重试。'))
+    }, 3000)
 
     window.addEventListener(USB_LOG_RELEASED_EVENT, handleReleased)
     window.dispatchEvent(new CustomEvent(USB_LOG_RELEASE_REQUEST_EVENT, {
-      detail: { requestId },
+      detail: { requestId, signal: controller.signal },
     }))
   })
 }
 
-export function notifyUsbFlashFinished() {
-  if (typeof window === 'undefined') return
-  window.dispatchEvent(new CustomEvent(USB_FLASH_FINISHED_EVENT))
-}
-
-export function waitForUsbPortSettle(ms = 250) {
-  return new Promise(resolve => setTimeout(resolve, ms))
-}
-
-export async function flashAppOnlyOverUsb({ firmware, port: providedPort = null, onLog, onProgress }) {
-  if (!isWebSerialSupported()) {
-    throw new Error(webSerialUnavailableReason())
+export async function flashEsp32OverUsb({ firmware, port, onPortSelected, onLog, onProgress }) {
+  if (usbFlashActive) throw new Error('已有 USB 烧录任务，请等待当前任务结束。')
+  if (!firmware) throw new Error('请先选择或编译固件。')
+  if (firmware.flashError) throw new Error(firmware.flashError)
+  usbFlashActive = true
+  let selectedPort
+  try {
+    selectedPort = port || await requestUsbFlashPort()
+    onPortSelected?.()
+    await releaseUsbLogPortForFlash(onLog)
+    await new Promise(resolve => setTimeout(resolve, 250))
+    await writeEsp32Flash({ firmware, port: selectedPort, onLog, onProgress })
+  } finally {
+    usbFlashActive = false
+    if (selectedPort) {
+      window.dispatchEvent(new CustomEvent(USB_FLASH_FINISHED_EVENT, { detail: { port: selectedPort } }))
+    }
   }
-  if (!firmware) throw new Error('没有可烧录的固件，请先编译成功。')
+}
 
-  const port = providedPort || await requestUsbFlashPort()
+async function writeEsp32Flash({ firmware, port, onLog, onProgress }) {
   const flashFiles = await resolveFlashFiles(firmware)
-  if (!flashFiles.length) throw new Error('没有有效的烧录镜像。')
+  const flashSettings = firmware.flashSettings || { flashMode: 'dio', flashFreq: '80m', flashSize: '16MB' }
+  const capacity = getEspIdfFlashCapacity(flashSettings)
+  for (const [index, file] of flashFiles.entries()) {
+    const end = file.address + file.data.byteLength
+    if (!file.data.byteLength || !Number.isSafeInteger(file.address) || file.address < 0 || file.address % 4096 ||
+        end > capacity || end > (flashFiles[index + 1]?.address ?? Infinity)) {
+      throw new Error('烧录分段无效或与其他分段重叠：' + file.name)
+    }
+  }
 
   const terminal = {
     clean() {},
@@ -104,7 +125,7 @@ export async function flashAppOnlyOverUsb({ firmware, port: providedPort = null,
 
     await loader.writeFlash({
       fileArray: flashFiles.map(file => ({ data: file.data, address: file.address })),
-      ...(firmware.flashSettings || { flashMode: 'dio', flashFreq: '80m', flashSize: '16MB' }),
+      ...flashSettings,
       eraseAll: false,
       compress: true,
       reportProgress: (fileIndex, written, total) => {
@@ -134,9 +155,7 @@ async function resolveFlashFiles(firmware) {
         data: new Uint8Array(await file.blob.arrayBuffer()),
       })
     }
-    return files
-      .filter(file => Number.isFinite(file.address) && file.data.byteLength > 0)
-      .sort((a, b) => a.address - b.address)
+    return files.sort((a, b) => a.address - b.address)
   }
 
   const data = new Uint8Array(await firmware.arrayBuffer())

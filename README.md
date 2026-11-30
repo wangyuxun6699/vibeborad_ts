@@ -1,5 +1,21 @@
 # VibeBoard：模块整理与重构交接
 
+## 用 Docker 在本机调试 ESP32-S3
+
+打开 Docker Desktop，切到 Linux 容器。在本仓库目录运行：
+
+```powershell
+docker compose up --build -d --wait
+```
+
+用 Chrome 或 Edge 打开 [http://localhost:5173](http://localhost:5173)。插上 SZPI ESP32-S3，点击「连接串口」选择开发板的 COM 口。默认波特率是 **115200**。
+
+- **检查现有固件**。连接后按板上的 RESET，看启动和运行日志。
+- **编译并烧录**。打开「编译与烧录」，编译默认的串口测试工程，再点「USB 直刷」。烧录完成后终端会尝试重新连接该串口，默认工程每两秒打印一条 `Board running`。
+- **调试已有工程**。在「本地固件」选择 ESP-IDF 生成的 `build` 目录。网页读取其中的 `flasher_args.json`，按清单写入各个分区。
+
+容器包含 ESP-IDF 5.4.4。网页由本机浏览器访问板卡，操作时请关闭占用同一个 COM 口的串口监视器。首次构建会下载容器镜像和项目依赖。端口和镜像可通过 `.env.docker` 覆盖，示例见 [`.env.docker.example`](.env.docker.example)。停止服务可运行 `docker compose down`。更多命令和排查方式见 [本地开发指南](docs/guides/local-development.md)。
+
 > 更新：2026-11-02。旧网页不再作为后续产品保留；本仓库进入能力拆分、问题整理与重构阶段。
 >
 > 当前已经完成仓库审计和 LVGL 独立提取，尚未删除旧网页及 Agent 业务代码，也没有完成三平台整体代码重组。本文区分现有实现、验证结果和后续计划。

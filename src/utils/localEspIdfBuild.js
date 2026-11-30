@@ -4,6 +4,14 @@ const FLASH_VALUES = {
   flash_size: ['keep', '1MB', '2MB', '4MB', '8MB', '16MB', '32MB', '64MB', '128MB'],
 }
 
+export function getEspIdfFlashCapacity(flashSettings) {
+  const { flashMode, flashFreq, flashSize } = flashSettings
+  if (!FLASH_VALUES.flash_mode.includes(flashMode) || !FLASH_VALUES.flash_freq.includes(flashFreq) || !FLASH_VALUES.flash_size.includes(flashSize)) {
+    throw new Error('浏览器烧录不支持此清单的 Flash 模式、频率或容量。')
+  }
+  return flashSize === 'keep' ? Infinity : parseInt(flashSize, 10) * 1024 ** 2
+}
+
 export async function readLocalEspIdfBuild(files) {
   const selected = Array.from(files)
   const manifestFile = selected.find(file => /^[^/]+\/flasher_args\.json$/.test(file.webkitRelativePath))
@@ -46,10 +54,12 @@ export async function readLocalEspIdfBuild(files) {
   }).sort((a, b) => a.offset - b.offset)
 
   const settings = manifest.flash_settings || {}
-  for (const [key, values] of Object.entries(FLASH_VALUES)) {
-    if (!values.includes(settings[key])) throw new Error(`浏览器烧录不支持清单中的 ${key}。`)
+  const flashSettings = {
+    flashMode: settings.flash_mode,
+    flashFreq: settings.flash_freq,
+    flashSize: settings.flash_size,
   }
-  const capacity = settings.flash_size === 'keep' ? Infinity : parseInt(settings.flash_size, 10) * 1024 ** 2
+  const capacity = getEspIdfFlashCapacity(flashSettings)
   for (const [index, file] of flashFiles.entries()) {
     const end = file.offset + file.blob.size
     if (end > capacity || end > (flashFiles[index + 1]?.offset ?? Infinity)) {
@@ -62,10 +72,6 @@ export async function readLocalEspIdfBuild(files) {
     firmwareFilename: manifest.app.file,
     size: flashFiles.reduce((total, file) => total + file.blob.size, 0),
     flashFiles,
-    flashSettings: {
-      flashMode: settings.flash_mode,
-      flashFreq: settings.flash_freq,
-      flashSize: settings.flash_size,
-    },
+    flashSettings,
   }
 }

@@ -6,6 +6,7 @@ dist/
 .remote-ota-state/
 __pycache__/
 .env
+.env.docker
 *.log
 .DS_Store
 
