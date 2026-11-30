@@ -22,6 +22,17 @@ If the compiler is unavailable, run `docker compose logs --tail=100 compiler` an
 
 `docker compose down` stops the console and preserves the named build and OTA volumes. The local stack provides the SZPI ESP32-S3 compiler. The host MCP process can use the compiler on its default port, `8760`.
 
+### Huangshan Pi and Nordic starter examples
+
+Select **黄山派** or **Nordic** to open the board workbench. **工程与高级工具** opens the project editor, advanced flashing options, and diagnostics.
+
+- **Huangshan Pi** ships the SiFli WebAssembly flasher and precompiled Hello World, onboard RGB LED and Xiaozhi v1.4.0 firmware for `sf32lb52-lchspi-ulp`. Connect the board through its USB-to-UART port, select an example, then click **USB 烧录** and choose the CH340 port on first use. The browser remembers granted serial ports. Hello World prints to UART at 1,000,000 baud. For custom source builds, set `SIFLI_SDK_PATH` and start `npm run huangshan:service`. After a successful build, the browser receives the build's firmware and flashes over the same USB connection. [SiFli flasher source assets](https://github.com/OpenSiFli/SiFli-Wiki/tree/b6b29b8ef65ef9bbc63f78b24a7407b95a891346/source/_static/sftool) · [Xiaozhi release](https://github.com/78/xiaozhi-sf32/releases/tag/v1.4.0)
+- **Nordic** offers LED blink, serial output, and BLE advertising. Select the precise board model. Start the configured backend with `npm run nordic:service` to compile Zephyr examples. For XIAO, double-press RESET and copy the UF2 to the board's bootloader drive. The XIAO workbench also provides an official CircuitPython UF2 and `code.py` downloads for each example. The nRF52840 DK uses the HEX artifact and its J-Link debugger. [Nordic service setup](nordic.md) · [Seeed XIAO Zephyr guide](https://wiki.seeedstudio.com/XIAO-nRF52840-Zephyr-RTOS/)
+
+On Docker Desktop, the local web container forwards these two service routes to ports `8771` and `8772` on the host. To run the bundled Huangshan examples by themselves, start `docker compose up --build --no-deps -d web`. The browser uses the USB port on the user's computer, including when the web image is deployed to an HTTPS server. No container USB mapping is required.
+
+The two small Huangshan examples use SiFli SDK v2.5.2 and the `sf32lb52-lchspi-ulp` build target. The firmware manifests retain the addresses from the SDK's `sftool_param.json` and add sizes and SHA-256 hashes checked by the browser and the Docker build. [Hello World source](https://github.com/OpenSiFli/SiFli-SDK/tree/v2.5.2/example/get-started/hello_world/rtt) · [RGB LED source](https://github.com/OpenSiFli/SiFli-SDK/tree/v2.5.2/example/rt_device/rgb_led)
+
 ### Recover from an ESP-IDF image pull failure
 
 If BuildKit reports `magic number mismatch` while downloading the ESP-IDF base image, prefetch the 5.4.4 image from the Docker Hub registry on your development machine and give it the name used by Compose. Then retry the local build. The official image provides the ESP-IDF cross-compiler and build tools. [Espressif Docker image guide](https://docs.espressif.com/projects/esp-idf/en/v5.4.4/esp32s3/api-guides/tools/idf-docker-image.html)

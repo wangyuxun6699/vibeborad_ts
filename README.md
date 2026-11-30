@@ -16,6 +16,8 @@ docker compose up --build -d --wait
 
 容器包含 ESP-IDF 5.4.4。网页由本机浏览器访问板卡，操作时请关闭占用同一个 COM 口的串口监视器。首次构建会下载容器镜像和项目依赖。端口和镜像可通过 `.env.docker` 覆盖，示例见 [`.env.docker.example`](.env.docker.example)。停止服务可运行 `docker compose down`。更多命令和排查方式见 [本地开发指南](docs/guides/local-development.md)。
 
+黄山派烧录器和三个内置例程也随 Web 镜像发布。只使用内置例程可运行 `docker compose up --build --no-deps -d web`。用 Chrome 或 Edge 打开页面，在「黄山派」选择 Hello World、板载 RGB 彩灯或小智语音，点击「USB 烧录」。首次选择板卡的 CH340 串口。USB 连接由使用者电脑上的浏览器处理。
+
 > 更新：2026-11-02。旧网页不再作为后续产品保留；本仓库进入能力拆分、问题整理与重构阶段。
 >
 > 当前已经完成仓库审计和 LVGL 独立提取，尚未删除旧网页及 Agent 业务代码，也没有完成三平台整体代码重组。本文区分现有实现、验证结果和后续计划。

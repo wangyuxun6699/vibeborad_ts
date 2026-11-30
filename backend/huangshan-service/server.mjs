@@ -1,11 +1,12 @@
 import http from 'node:http'
-import { spawn } from 'node:child_process'
-import { createHash } from 'node:crypto'
-import { createReadStream, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
+import { execFileSync, spawn } from 'node:child_process'
+import { createHash, randomUUID } from 'node:crypto'
+import { createReadStream, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
+import { delimiter, dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { renderHuangshanLvglPreview } from './lvglRender.mjs'
+import { HUANGSHAN_QUICK_EXAMPLES } from '../../src/domain/huangshan/quickExamples.js'
 
 const DEFAULT_WORKSPACE = '/Users/wq/huangshan-pi-workspace/huangshan-pi-sf32-dev'
 const DEFAULT_SDK = '/Users/wq/huangshan-pi-workspace/sifli-sdk'
@@ -19,6 +20,16 @@ const HUANGSHAN_FLASH_ARTIFACTS = [
 ]
 const HUANGSHAN_READBACK_CHUNK_SIZE = 256 * 1024
 const HUANGSHAN_READBACK_MAX_ATTEMPTS = 3
+const EXAMPLE_BOARD = 'sf32lb52-lchspi-ulp'
+const DEFAULT_FLASH_FILES = [
+  { path: 'bootloader/bootloader.bin', address: '0x12010000' },
+  { path: 'main.bin', address: '0x12020000' },
+  { path: 'ftab/ftab.bin', address: '0x12000000' },
+]
+const exampleBuilds = new Map()
+const busyExampleIds = new Set()
+const flashingPorts = new Set()
+let workspaceFirmware
 
 function json(res, status, payload) {
   res.writeHead(status, corsHeaders({ 'Content-Type': 'application/json' }))
@@ -64,11 +75,12 @@ function firstExistingPath(candidates) {
   return candidates.find(candidate => candidate && existsSync(candidate)) || candidates.find(Boolean)
 }
 
-function resolveSftoolPath({ env = process.env } = {}) {
+function resolveSftoolPath({ env = process.env, platform = process.platform } = {}) {
   if (env.SIFLI_SFTOOL_PATH) return env.SIFLI_SFTOOL_PATH
+  const executable = platform === 'win32' ? 'sftool.exe' : 'sftool'
   return firstExistingPath([
-    join(homedir(), '.sifli/tools/sftool/0.1.16/sftool'),
-    'sftool',
+    join(homedir(), '.sifli/tools/sftool/0.1.16', executable),
+    ...(env.PATH || env.Path || '').split(delimiter).filter(Boolean).map(dir => join(dir, executable)),
   ])
 }
 
@@ -95,6 +107,17 @@ function resolveWorkspace({ env = process.env, platform = process.platform } = {
 }
 
 function listHuangshanSerialPorts({ platform = process.platform, devices } = {}) {
+  if (platform === 'win32') {
+    try {
+      const names = devices || execFileSync('powershell.exe', [
+        '-NoProfile', '-NonInteractive', '-Command',
+        `Get-CimInstance Win32_PnPEntity -Filter "PNPClass = 'Ports' AND ConfigManagerErrorCode = 0" | ForEach-Object { if ($_.PNPDeviceID -like 'USB*' -and $_.Name -match '\\((COM[0-9]+)\\)') { $Matches[1] } }`,
+      ], { encoding: 'utf8', timeout: 5000, windowsHide: true }).split(/\r?\n/)
+      return [...new Set(names.filter(name => /^COM[1-9]\d*$/i.test(name)))].map(path => ({ path, recommended: false }))
+    } catch {
+      return []
+    }
+  }
   const names = devices || (() => {
     if (platform === 'darwin') {
       return readdirSync('/dev')
@@ -115,8 +138,9 @@ function listHuangshanSerialPorts({ platform = process.platform, devices } = {})
     .map(path => ({ path, recommended: /usbserial|ttyUSB0|ttyACM0/i.test(path) }))
 }
 
-function assertSafeSerialPort(port) {
-  if (typeof port !== 'string' || !/^\/dev\/(?:cu\.[A-Za-z0-9._-]+|ttyUSB\d+|ttyACM\d+)$/.test(port)) {
+function assertSafeSerialPort(port, { allowWindows = false } = {}) {
+  if (typeof port !== 'string' || (!/^\/dev\/(?:cu\.[A-Za-z0-9._-]+|ttyUSB\d+|ttyACM\d+)$/.test(port) &&
+      !(allowWindows && /^COM[1-9]\d*$/i.test(port)))) {
     throw new Error(`Unsafe serial port: ${port || ''}`)
   }
 }
@@ -193,8 +217,8 @@ function createFileSha256(path) {
   return createHash('sha256').update(readFileSync(path)).digest('hex')
 }
 
-function createHuangshanFlashCommand({ port, buildDir }) {
-  assertSafeSerialPort(port)
+function createHuangshanFlashCommand({ port, buildDir, files = DEFAULT_FLASH_FILES, platform = process.platform }) {
+  assertSafeSerialPort(port, { allowWindows: platform === 'win32' })
   return {
     command: 'sftool',
     args: [
@@ -205,9 +229,7 @@ function createHuangshanFlashCommand({ port, buildDir }) {
       '-m',
       'nor',
       'write_flash',
-      'bootloader/bootloader.bin@0x12010000',
-      'main.bin@0x12020000',
-      'ftab/ftab.bin@0x12000000',
+      ...files.map(file => `${file.path}@${file.address}`),
     ],
     cwd: buildDir,
   }
@@ -289,7 +311,7 @@ function createBridgeStatus({ checks }) {
 function healthPayload({ env = process.env, platform = process.platform, devices } = {}) {
   const paths = resolveWorkspace({ env, platform })
   const serialPorts = listHuangshanSerialPorts({ platform, devices })
-  const sftoolPath = resolveSftoolPath({ env })
+  const sftoolPath = resolveSftoolPath({ env, platform })
   const checks = {
     buildScript: existsSync(paths.buildScript),
     sdkExport: existsSync(paths.sdkExport),
@@ -305,6 +327,10 @@ function healthPayload({ env = process.env, platform = process.platform, devices
     bridge: createBridgeStatus({ checks }),
     checks,
     serialPorts,
+    examples: HUANGSHAN_QUICK_EXAMPLES.map(example => ({
+      id: example.id,
+      available: checks.sdkExport && existsSync(join(quickExampleProject(example, paths, env), 'SConstruct')),
+    })),
     tools: {
       sftool: {
         path: sftoolPath,
@@ -374,7 +400,7 @@ function runMonitor(res, { port, baud }) {
   })
 }
 
-function runChildAsSse(res, child, { startedAt, command, successPayload = {} }) {
+function runChildAsSse(res, child, { startedAt, command, successPayload = {}, onComplete }) {
   child.stdout.on('data', chunk => {
     for (const line of String(chunk).split(/\r?\n/)) {
       if (line) sse(res, { log: line })
@@ -385,25 +411,148 @@ function runChildAsSse(res, child, { startedAt, command, successPayload = {} }) 
       if (line) sse(res, { log: line })
     }
   })
-  child.on('close', code => {
-    if (code === 0) {
+  let spawnError
+  child.on('error', error => { spawnError = error })
+  child.once('close', code => {
+    const completion = { done: true, command, elapsedMs: Date.now() - startedAt }
+    try {
+      if (spawnError) throw spawnError
+      if (code !== 0) throw new Error(`${command} failed with exit code ${code}`)
       sse(res, {
-        done: true,
+        ...completion,
         status: 'success',
-        command,
-        elapsedMs: Date.now() - startedAt,
-        ...successPayload,
+        ...(typeof successPayload === 'function' ? successPayload() : successPayload),
       })
-    } else {
-      sse(res, {
-        done: true,
-        status: 'failure',
-        error: `${command} failed with exit code ${code}`,
-        command,
-        elapsedMs: Date.now() - startedAt,
-      })
+    } catch (error) {
+      sse(res, { ...completion, status: 'failure', error: error.message })
+    } finally {
+      onComplete?.()
+      res.end()
     }
-    res.end()
+  })
+}
+
+function quickExampleProject(example, paths, env = process.env) {
+  if (example.sdkProject) return join(paths.sdk, example.sdkProject)
+  const vendorRoot = resolve(env.HUANGSHAN_EXAMPLES_PATH || firstExistingPath([
+    join(REPO_PARENT, 'lckfb-hspi-ulp_example'),
+    join(homedir(), 'huangshan-pi-workspace', 'lckfb-hspi-ulp_example'),
+  ]))
+  return join(vendorRoot, example.vendorProject)
+}
+
+function collectFlashImages(buildDir) {
+  const manifestPath = join(buildDir, 'sftool_param.json')
+  const manifest = existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, 'utf8')) : null
+  if (manifest?.chip && String(manifest.chip).toUpperCase() !== 'SF32LB52' ||
+      manifest?.memory && String(manifest.memory).toUpperCase() !== 'NOR') {
+    throw new Error('烧录清单与黄山派 SF32LB52 NOR 不符。')
+  }
+  const files = manifest?.write_flash?.files ?? DEFAULT_FLASH_FILES
+  if (!Array.isArray(files) || !files.length || files.length > 32) throw new Error('烧录文件清单无效。')
+  const root = realpathSync(buildDir)
+  return files.map(({ path, address }) => {
+    const name = String(path).replaceAll('\\', '/')
+    const offset = Number(address)
+    if (!/^(?:[\w.-]+\/)*[\w.-]+\.bin$/i.test(name) || name.split('/').includes('..') ||
+        !Number.isInteger(offset) || offset < 0x12000000 || offset >= 0x13000000 || offset % 4096) {
+      throw new Error('烧录清单包含无效文件名或地址。')
+    }
+    const absolutePath = realpathSync(join(root, name))
+    const stat = statSync(absolutePath)
+    if (relative(root, absolutePath).startsWith('..') || !stat.isFile() || !stat.size || offset + stat.size > 0x13000000) {
+      throw new Error(`烧录文件 ${name} 无效。`)
+    }
+    return { name, address: offset, size: stat.size, sha256: createFileSha256(absolutePath), absolutePath }
+  })
+}
+
+function createFirmware(buildDir) {
+  return { buildId: randomUUID(), buildDir, images: collectFlashImages(buildDir) }
+}
+
+function firmwareDelivery({ buildId, images }) {
+  return { buildId, firmware: images.map(({ absolutePath, ...artifact }) => artifact) }
+}
+
+function serveFirmwareImage(res, { buildId, index }) {
+  const build = [workspaceFirmware, ...exampleBuilds.values()].find(item => item?.buildId === buildId)
+  const image = build?.images[index]
+  if (!image) return json(res, 404, { error: '未找到该版本固件，请重新编译。' })
+  try {
+    const stat = statSync(image.absolutePath)
+    if (stat.size !== image.size) throw new Error('固件大小已变更。')
+    const data = readFileSync(image.absolutePath)
+    if (data.length !== image.size || createHash('sha256').update(data).digest('hex') !== image.sha256) throw new Error('固件已变更。')
+    res.writeHead(200, corsHeaders({ 'Content-Type': 'application/octet-stream', 'Content-Length': data.length, 'Cache-Control': 'no-store' }))
+    res.end(data)
+  } catch (error) {
+    json(res, 409, { error: error.message })
+  }
+}
+
+function runQuickExampleBuild(res, { exampleId }) {
+  const example = HUANGSHAN_QUICK_EXAMPLES.find(item => item.id === exampleId)
+  if (!example) throw new Error('未知的黄山派例程。')
+  if (busyExampleIds.has(exampleId)) throw new Error('该例程正在编译，请稍候。')
+  const paths = resolveWorkspace()
+  const project = quickExampleProject(example, paths)
+  if (!existsSync(paths.sdkExport) || !existsSync(join(project, 'SConstruct'))) {
+    throw new Error(example.sdkProject ? '请配置 SiFli SDK 后编译此例程。' : '请配置 SiFli SDK 和 OpenSiFli 黄山派例程仓库。')
+  }
+
+  const buildDir = join(project, `build_${EXAMPLE_BOARD}_hcpu`)
+  const windows = paths.platform === 'win32'
+  const shell = windows ? 'powershell.exe' : 'bash'
+  const args = windows
+    ? ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command',
+      `$ErrorActionPreference = 'Stop'; Set-Location -LiteralPath $env:SIFLI_SDK_PATH; . $env:VIBEBOARD_SDK_EXPORT; Set-Location -LiteralPath $env:VIBEBOARD_EXAMPLE_DIR; scons --board=${EXAMPLE_BOARD} -j4; exit $LASTEXITCODE`]
+    : ['-c', `cd "$SIFLI_SDK_PATH" && . "$VIBEBOARD_SDK_EXPORT" && cd "$VIBEBOARD_EXAMPLE_DIR" && exec scons --board=${EXAMPLE_BOARD} -j4`]
+  exampleBuilds.delete(exampleId)
+  busyExampleIds.add(exampleId)
+  const child = spawn(shell, args, {
+    windowsHide: true,
+    cwd: project,
+    env: { ...process.env, SIFLI_SDK_PATH: paths.sdk, VIBEBOARD_SDK_EXPORT: paths.sdkExport, VIBEBOARD_EXAMPLE_DIR: project },
+  })
+  runChildAsSse(res, child, {
+    startedAt: Date.now(),
+    command: `scons --board=${EXAMPLE_BOARD} -j4`,
+    successPayload: () => {
+      const firmware = createFirmware(buildDir)
+      exampleBuilds.set(exampleId, firmware)
+      const delivery = firmwareDelivery(firmware)
+      return { ...delivery, artifactSummary: { artifacts: delivery.firmware } }
+    },
+    onComplete: () => busyExampleIds.delete(exampleId),
+  })
+}
+
+function runQuickExampleFlash(res, { exampleId, buildId, port }) {
+  const build = exampleBuilds.get(exampleId)
+  if (!build || build.buildId !== buildId || busyExampleIds.has(exampleId)) throw new Error('请重新编译当前选中的例程。')
+  if (!listHuangshanSerialPorts().some(item => item.path === port)) throw new Error('所选设备串口不可用，请刷新并重新选择。')
+  if (flashingPorts.has(port)) throw new Error('所选串口正在烧录。')
+  const current = collectFlashImages(build.buildDir)
+  if (current.length !== build.images.length || current.some((artifact, index) => {
+    const previous = build.images[index]
+    return artifact.name !== previous.name || artifact.address !== previous.address || artifact.sha256 !== previous.sha256
+  })) {
+    throw new Error('烧录产物已变更，请重新编译当前例程。')
+  }
+  const sftool = resolveSftoolPath()
+  if (!existsSync(sftool)) throw new Error('未找到 SiFli sftool。')
+  const flash = createHuangshanFlashCommand({
+    port, buildDir: build.buildDir,
+    files: build.images.map(image => ({ path: image.name, address: `0x${image.address.toString(16)}` })),
+  })
+  flashingPorts.add(port)
+  busyExampleIds.add(exampleId)
+  const child = spawn(sftool, flash.args, { cwd: flash.cwd, windowsHide: true })
+  runChildAsSse(res, child, {
+    startedAt: Date.now(),
+    command: [flash.command, ...flash.args].join(' '),
+    onComplete: () => { flashingPorts.delete(port); busyExampleIds.delete(exampleId) },
   })
 }
 
@@ -451,6 +600,7 @@ function runBuild(res, { files } = {}) {
 
   const startedAt = Date.now()
   const build = createHuangshanBuildCommand(paths)
+  workspaceFirmware = undefined
   const child = spawn(build.command, build.args, {
     cwd: build.cwd,
     env: {
@@ -462,9 +612,14 @@ function runBuild(res, { files } = {}) {
   runChildAsSse(res, child, {
     startedAt,
     command: build.label,
-    successPayload: {
-      artifactSummary: createHuangshanArtifactSummary(paths),
-      workspaceFiles: fileResult,
+    successPayload: () => {
+      const artifactSummary = createHuangshanArtifactSummary(paths)
+      try {
+        workspaceFirmware = createFirmware(artifactSummary.buildDir)
+        return { artifactSummary, workspaceFiles: fileResult, ...firmwareDelivery(workspaceFirmware) }
+      } catch (error) {
+        return { artifactSummary, workspaceFiles: fileResult, firmwareError: error.message }
+      }
     },
   })
 }
@@ -675,6 +830,8 @@ function createServer() {
       json(res, 200, { ports: listHuangshanSerialPorts() })
       return
     }
+    const image = req.method === 'GET' && /^\/huangshan\/firmware\/([\da-f-]{36})\/(\d{1,2})$/.exec(req.url)
+    if (image) return serveFirmwareImage(res, { buildId: image[1], index: Number(image[2]) })
     if (req.method === 'POST' && req.url === '/huangshan/build') {
       res.writeHead(200, corsHeaders({
         'Content-Type': 'text/event-stream',
@@ -682,7 +839,7 @@ function createServer() {
         Connection: 'keep-alive',
       }))
       readJson(req)
-        .then(body => runBuild(res, { files: body.files }))
+        .then(body => body.exampleId ? runQuickExampleBuild(res, body) : runBuild(res, { files: body.files }))
         .catch(error => {
           sse(res, { done: true, status: 'failure', error: error.message })
           res.end()
@@ -696,7 +853,7 @@ function createServer() {
         Connection: 'keep-alive',
       }))
       readJson(req)
-        .then(body => runFlash(res, { port: body.port }))
+        .then(body => body.exampleId ? runQuickExampleFlash(res, body) : runFlash(res, { port: body.port }))
         .catch(error => {
           sse(res, { done: true, status: 'failure', error: error.message })
           res.end()

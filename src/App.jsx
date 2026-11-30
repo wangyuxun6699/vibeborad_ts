@@ -21,7 +21,6 @@ import { normalizeApplicationFiles } from './domain/compilePackage/compilePackag
 import { DIGITAL_TWIN_MANIFEST_KEY } from './domain/digitalTwin/uiManifest'
 import { createDeviceRepairContext } from './domain/evidence/deviceEvidence'
 import { evaluateAcceptanceChecks } from './domain/workflow/acceptanceChecks'
-import { NORDIC_BOARD_ID } from './domain/nordic/boardProfile'
 import { stablePreviewFingerprint } from './utils/preview'
 import bspHeader from '../backend/compiler-service/template/components/esp32_s3_szp/esp32_s3_szp.h?raw'
 import bspSource from '../backend/compiler-service/template/components/esp32_s3_szp/esp32_s3_szp.c?raw'
@@ -266,7 +265,6 @@ export default function App() {
   }), [latestCompileArtifact, latestDeviceEvidence, latestManifest])
 
   const hasConfig = settings.apiKey && settings.baseUrl && settings.model
-  const currentPlatformBoardId = workspaceMode === 'nordic' ? NORDIC_BOARD_ID : boardId
   const showDeviceWorkbench = workspaceMode === 'esp-idf' && espView === 'device'
 
   return (
@@ -292,12 +290,12 @@ export default function App() {
               Nordic
             </button>
           </div>
-          {workspaceMode !== 'huangshan' && (
+          {workspaceMode === 'esp-idf' && (
             <div className="board-selector">
               <select
                 className="board-select-input"
                 aria-label="目标板卡"
-                value={currentPlatformBoardId}
+                value={boardId}
                 onChange={e => handlePlatformBoardChange(e.target.value)}
               >
                 {listPlatformBoards().map(b => (

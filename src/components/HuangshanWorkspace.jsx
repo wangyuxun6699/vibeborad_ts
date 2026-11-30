@@ -10,12 +10,17 @@ import {
 import { createHuangshanSemanticPreview } from '../domain/huangshan/semanticPreview'
 import { createHuangshanTruthReport } from '../domain/huangshan/truthReport'
 import { createEvidencePackage, createEvidenceReportMarkdown } from '../domain/evidence/evidencePackage'
+import { BoardWorkspaceTabs } from './BoardQuickStart'
+import HuangshanQuickStart from './HuangshanQuickStart'
+import { useHuangshanUsbPort } from '../hooks/useHuangshanUsbPort'
+import { flashHuangshanOverUsb } from '../utils/huangshanUsbFlash'
 import {
   buildHuangshanWorkspace,
   flashHuangshanWorkspace,
   loadHuangshanHealth,
   loadHuangshanSerialPorts,
   monitorHuangshanSerial,
+  readHuangshanBuildFirmware,
   renderHuangshanLvglPreview,
   verifyHuangshanReadback,
 } from '../utils/huangshanCompiler'
@@ -108,6 +113,8 @@ function createHuangshanBridgeStatus(health, baseUrl) {
 }
 
 export default function HuangshanWorkspace({ settings, onOpenSettings }) {
+  const usb = useHuangshanUsbPort()
+  const [advanced, setAdvanced] = useState(false)
   const [appDisplayName, setAppDisplayName] = useState('传感器仪表盘')
   const [description, setDescription] = useState('显示黄山派真实传感器和 ADC 读数。')
   const [builderConfig, setBuilderConfig] = useState(() => normalizeHuangshanBuilderConfig(createDefaultHuangshanBuilderConfig({
@@ -188,8 +195,8 @@ export default function HuangshanWorkspace({ settings, onOpenSettings }) {
   }, [huangshanServiceBaseUrl])
 
   useEffect(() => {
-    refreshHuangshanService()
-  }, [refreshHuangshanService])
+    if (advanced) refreshHuangshanService()
+  }, [advanced, refreshHuangshanService])
 
   function resetGeneratedState() {
     setBuildEvidence(null)
@@ -304,21 +311,30 @@ export default function HuangshanWorkspace({ settings, onOpenSettings }) {
   }
 
   async function handleFlash() {
+    const useBrowser = Boolean(buildEvidence?.buildId && !usb.unavailable)
     setFlashState('flashing')
     setBuildLog([])
-    setStatus(`正在烧录 ${selectedPort}...`)
+    setStatus(useBrowser && !usb.port ? '请选择黄山派的 CH340 串口。' : '正在烧录黄山派…')
+    const onLog = line => setBuildLog(prev => [...prev, line])
     try {
-      await flashHuangshanWorkspace({
-        port: selectedPort,
-        baseUrl: huangshanServiceBaseUrl,
-        onStatus: setStatus,
-        onLog: line => setBuildLog(prev => [...prev, line]),
-      })
+      if (useBrowser) {
+        const port = usb.port || await usb.selectPort()
+        const images = await readHuangshanBuildFirmware(buildEvidence, huangshanServiceBaseUrl)
+        await flashHuangshanOverUsb({ port, images, onLog })
+      } else {
+        await flashHuangshanWorkspace({
+          port: selectedPort,
+          baseUrl: huangshanServiceBaseUrl,
+          onStatus: setStatus,
+          onLog,
+        })
+      }
       setFlashState('ok')
-      setStatus('烧录成功')
+      setStatus(useBrowser ? '固件已写入并校验，已发送复位指令。' : '烧录成功')
     } catch (error) {
-      setFlashState('error')
-      setStatus(error.message || '烧录失败')
+      const cancelled = error.name === 'NotFoundError'
+      setFlashState(cancelled ? 'idle' : 'error')
+      setStatus(cancelled ? '未选择 USB 串口。' : error.message || '烧录失败')
     }
   }
 
@@ -405,7 +421,7 @@ export default function HuangshanWorkspace({ settings, onOpenSettings }) {
 
   const filePaths = Object.keys(files)
   const activeContent = files[activeFile] || ''
-  const canFlash = buildEvidence?.status === 'success' && selectedPort && flashState !== 'flashing'
+  const canFlash = buildEvidence?.status === 'success' && (buildEvidence.buildId && !usb.unavailable || selectedPort) && flashState !== 'flashing'
   const canVerifyReadback = buildEvidence?.status === 'success' && selectedPort && verifyState !== 'verifying' && Boolean(huangshanServiceBaseUrl)
   const canMonitor = selectedPort && monitorState !== 'monitoring'
   const logState = flashState === 'error' || monitorState === 'error' ? 'error' : buildState
@@ -416,7 +432,7 @@ export default function HuangshanWorkspace({ settings, onOpenSettings }) {
     verifiedCount: truthReport.verifiedCount,
   })
 
-  return (
+  const advancedWorkspace = advanced ? (
     <div className="huangshan-workspace">
       <aside className="huangshan-status-sidebar">
         <div className="huangshan-heading">状态</div>
@@ -710,6 +726,15 @@ export default function HuangshanWorkspace({ settings, onOpenSettings }) {
           </div>
         )}
       </section>
+    </div>
+  ) : null
+
+  return (
+    <div className="board-platform-workspace">
+      <BoardWorkspaceTabs advanced={advanced} onChange={setAdvanced} />
+      {advanced ? <div className="board-platform-advanced">{advancedWorkspace}</div> : (
+        <HuangshanQuickStart usb={usb} />
+      )}
     </div>
   )
 }

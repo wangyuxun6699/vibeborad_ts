@@ -10,6 +10,9 @@ RUN npm ci --include=dev --no-audit --no-fund
 # Copy source and build
 COPY . .
 RUN npm run build
+# Verify the packaged firmware and browser flasher before publishing the web image.
+RUN node scripts/test-huangshan-web-flash.mjs dist && \
+    find dist/assets -name 'sftool_web_bg-*.wasm' -size +0c | grep -q .
 
 # ---- Serve stage ----
 FROM nginx:alpine
