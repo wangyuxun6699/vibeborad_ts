@@ -1,4 +1,5 @@
 import { ESPLoader, Transport } from 'esptool-js'
+import { SERIAL_DEBUG_FILTERS } from './logStream'
 
 export const USB_FLASH_APP_OFFSET = 0x10000
 export const USB_LOG_RELEASE_REQUEST_EVENT = 'vibeboard:usb-log-release-request'
@@ -10,13 +11,18 @@ export function isWebSerialSupported() {
 }
 
 export function webSerialUnavailableReason() {
+  if (typeof window !== 'undefined' && !window.isSecureContext) {
+    return 'USB 连接需要 HTTPS 或 localhost。'
+  }
   if (typeof navigator === 'undefined' || !navigator.serial) {
     return '当前浏览器不支持 Web Serial，请使用 Chrome 或 Edge 桌面版。'
   }
-  if (!window.isSecureContext) {
-    return 'USB 直刷需要 HTTPS 或 localhost 安全上下文。'
-  }
   return ''
+}
+
+export async function requestUsbFlashPort() {
+  if (!isWebSerialSupported()) throw new Error(webSerialUnavailableReason())
+  return navigator.serial.requestPort({ filters: SERIAL_DEBUG_FILTERS })
 }
 
 export async function releaseUsbLogPortForFlash({ timeoutMs = 1800, onLog } = {}) {
@@ -62,13 +68,9 @@ export async function flashAppOnlyOverUsb({ firmware, port: providedPort = null,
   }
   if (!firmware) throw new Error('没有可烧录的固件，请先编译成功。')
 
-  const port = providedPort || await navigator.serial.requestPort({
-    filters: [
-      { usbVendorId: 0x303a },
-      { usbVendorId: 0x10c4 },
-      { usbVendorId: 0x1a86 },
-    ],
-  })
+  const port = providedPort || await requestUsbFlashPort()
+  const flashFiles = await resolveFlashFiles(firmware)
+  if (!flashFiles.length) throw new Error('没有有效的烧录镜像。')
 
   const terminal = {
     clean() {},
@@ -88,8 +90,10 @@ export async function flashAppOnlyOverUsb({ firmware, port: providedPort = null,
     onLog?.('连接 ESP32 ROM bootloader...')
     const chipName = await loader.main('default_reset')
     onLog?.(`已连接：${chipName}`)
+    if (loader.chip.CHIP_NAME !== 'ESP32-S3') {
+      throw new Error(`检测到 ${chipName}，当前工作台仅烧录 ESP32-S3。`)
+    }
 
-    const flashFiles = await resolveFlashFiles(firmware)
     const totalBytes = flashFiles.reduce((sum, file) => sum + file.data.byteLength, 0)
     let completedBytes = 0
 
@@ -100,9 +104,7 @@ export async function flashAppOnlyOverUsb({ firmware, port: providedPort = null,
 
     await loader.writeFlash({
       fileArray: flashFiles.map(file => ({ data: file.data, address: file.address })),
-      flashMode: 'dio',
-      flashFreq: '80m',
-      flashSize: '16MB',
+      ...(firmware.flashSettings || { flashMode: 'dio', flashFreq: '80m', flashSize: '16MB' }),
       eraseAll: false,
       compress: true,
       reportProgress: (fileIndex, written, total) => {

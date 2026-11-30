@@ -9,6 +9,7 @@
 export function createWsLogStream(ip, onLine, onStatus) {
   let ws = null
   let stopped = false
+  let reconnectTimer
 
   function connect() {
     onStatus('connecting')
@@ -17,10 +18,10 @@ export function createWsLogStream(ip, onLine, onStatus) {
     ws.onopen  = () => onStatus('connected')
     ws.onclose = () => {
       onStatus('disconnected')
-      if (!stopped) setTimeout(connect, 3000) // auto-reconnect
+      if (!stopped) reconnectTimer = setTimeout(connect, 3000)
     }
     ws.onerror = () => onStatus('error')
-    ws.onmessage = (e) => onLine(e.data, 'wifi')
+    ws.onmessage = (e) => { if (typeof e.data === 'string') onLine(e.data, 'wifi') }
   }
 
   connect()
@@ -28,7 +29,11 @@ export function createWsLogStream(ip, onLine, onStatus) {
   return {
     stop() {
       stopped = true
-      ws?.close()
+      clearTimeout(reconnectTimer)
+      if (ws) {
+        ws.onopen = ws.onclose = ws.onerror = ws.onmessage = null
+        ws.close()
+      }
     },
   }
 }
@@ -108,7 +113,11 @@ export async function createSerialLogStream(onLine, onStatus, options = {}) {
       /* port closed */
     } finally {
       try { reader.releaseLock() } catch {}
-      if (!stopped) onStatus('disconnected')
+      if (!stopped) {
+        await readableClosed
+        try { await port.close() } catch {}
+        onStatus('disconnected')
+      }
     }
   })()
 
@@ -129,7 +138,7 @@ const LOG_RE = /^([IWEDV])\s+\((\d+)\)\s+([\w\-]+):\s+(.*)$/
 
 export function parseLine(raw) {
   const m = raw.match(LOG_RE)
-  if (!m) return { level: 'raw', ms: null, tag: null, text: raw }
+  if (!m) return { level: 'raw', ms: null, tag: null, text: raw, raw }
   return {
     level: m[1],   // I W E D V
     ms:    parseInt(m[2]),

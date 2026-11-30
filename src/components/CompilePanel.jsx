@@ -8,6 +8,7 @@ import {
   isWebSerialSupported,
   notifyUsbFlashFinished,
   releaseUsbLogPortForFlash,
+  requestUsbFlashPort,
   waitForUsbPortSettle,
   webSerialUnavailableReason,
 } from '../utils/usbFlash'
@@ -114,6 +115,7 @@ export default function CompilePanel({
   boardId,
   projectId,
   manifest = null,
+  initialMode = 'project',
   initialFirmware = null,
   initialBuildEvidence = null,
   initialBuildStatus = '',
@@ -124,12 +126,12 @@ export default function CompilePanel({
   onRepairBuildFailure,
   onDeviceEvidence,
 }) {
-  const [compileMode, setCompileMode] = useState('project')
+  const [compileMode, setCompileMode] = useState(initialMode)
   const [officialExampleId, setOfficialExampleId] = useState(OFFICIAL_EXAMPLES[0]?.id || '')
   const [serverExamples, setServerExamples] = useState([])
-  const [otaWifiSsid, setOtaWifiSsid] = useState('1-306')
-  const [otaWifiPassword, setOtaWifiPassword] = useState('szyt1008')
-  const [agentServerUrl, setAgentServerUrl] = useState(() => window.location.origin)
+  const [otaWifiSsid, setOtaWifiSsid] = useState('')
+  const [otaWifiPassword, setOtaWifiPassword] = useState('')
+  const [agentServerUrl, setAgentServerUrl] = useState(() => /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname) ? '' : window.location.origin)
   const [agentDeviceId, setAgentDeviceId] = useState('szpi-s3-ota-receiver')
   const [agentDeviceToken, setAgentDeviceToken] = useState('vibeboard-ota-receiver')
   const [buildState, setBuildState] = useState('idle')
@@ -431,6 +433,7 @@ export default function CompilePanel({
     setErrorLog('')
     setStatus('正在释放 USB 串口日志连接...')
     try {
+      const selectedPort = port || await requestUsbFlashPort()
       await releaseUsbLogPortForFlash({
         onLog: line => {
           setBuildLog(prev => [...prev, `[usb] ${line}`])
@@ -438,10 +441,10 @@ export default function CompilePanel({
         },
       })
       await waitForUsbPortSettle()
-      setStatus(automatic ? '检测到已授权 ESP32-S3 USB 串口，开始自动烧录...' : '请选择 ESP32-S3 USB 串口设备...')
+      setStatus('正在连接 ESP32-S3 下载模式...')
       await flashAppOnlyOverUsb({
         firmware,
-        port,
+        port: selectedPort,
         onProgress: pct => {
           setUsbProgress(pct)
           setStatus(`USB 烧录中... ${pct}%`)

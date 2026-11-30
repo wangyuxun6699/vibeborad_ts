@@ -9,6 +9,7 @@ import {
   USB_FLASH_FINISHED_EVENT,
   USB_LOG_RELEASE_REQUEST_EVENT,
   USB_LOG_RELEASED_EVENT,
+  webSerialUnavailableReason,
 } from '../utils/usbFlash'
 import { createDeviceEvidence } from '../domain/evidence/deviceEvidence'
 import './LogPanel.css'
@@ -37,14 +38,16 @@ export default function LogPanel({ onAnalyze, onDeviceEvidence }) {
   const [lines,      setLines]      = useState([])
   const [filter,     setFilter]     = useState('')    // level filter E/W/I/D/V/all
   const [search,     setSearch]     = useState('')
-  const [source,     setSource]     = useState('wifi') // 'wifi' | 'serial'
+  const [source,     setSource]     = useState('serial') // 'wifi' | 'serial'
   const [wifiIp,     setWifiIp]     = useState(loadOtaIp)
   const [connStatus, setConnStatus] = useState('idle') // idle|connecting|connected|disconnected|error
   const [autoScroll, setAutoScroll] = useState(true)
   const [serialHint, setSerialHint] = useState('')
   const [copyState,  setCopyState]  = useState('idle')
+  const [usbBusy, setUsbBusy] = useState(false)
 
   const streamRef  = useRef(null)
+  const pendingSerialRef = useRef(null)
   const bottomRef  = useRef(null)
   const listRef    = useRef(null)
   const sourceRef  = useRef(source)
@@ -67,70 +70,74 @@ export default function LogPanel({ onAnalyze, onDeviceEvidence }) {
 
   const addLine = useCallback((raw, src) => {
     const parsed = parseLine(raw.trimEnd())
-    setLines(prev => {
-      const next = [...prev, { ...parsed, src, id: Date.now() + Math.random() }]
-      const trimmed = next.length > MAX_LINES ? next.slice(-MAX_LINES) : next
-      const deviceEvidence = createDeviceEvidence({
-        source: src,
-        status: 'observed',
-        lines: trimmed.map(line => line.raw),
-      })
-      onDeviceEvidence?.(deviceEvidence)
-      return trimmed
-    })
-  }, [onDeviceEvidence])
+    const entry = { ...parsed, src, id: Date.now() + Math.random() }
+    setLines(prev => [...prev.slice(-(MAX_LINES - 1)), entry])
+  }, [])
+
+  useEffect(() => {
+    if (!lines.length) return
+    onDeviceEvidence?.(createDeviceEvidence({
+      source: lines.at(-1).src,
+      status: connStatus === 'error' ? 'failure' : 'observed',
+      lines: lines.map(line => line.raw),
+    }))
+  }, [lines, connStatus, onDeviceEvidence])
 
   useEffect(() => { sourceRef.current = source }, [source])
   useEffect(() => { statusRef.current = connStatus }, [connStatus])
 
-  function updateStatus(s) {
-    if (s === 'disconnected') {
-      streamRef.current = null
-    }
-    setConnStatus(s)
-  }
-
   const connectSerialPort = useCallback(async (port, { automatic = false } = {}) => {
-    streamRef.current?.stop()
+    if (pendingSerialRef.current || autoSerialPausedForFlashRef.current) return
     setSource('serial')
     setLines(prev => automatic ? prev : [])
     setConnStatus('connecting')
-    setSerialHint(`${automatic ? '自动连接' : '连接'} ${describeSerialPort(port)}`)
+    setSerialHint('')
 
     try {
-      streamRef.current = await createSerialLogStream(addLine, updateStatus, { port })
+      const pending = createSerialLogStream(addLine, status => {
+        if (status === 'disconnected') streamRef.current = null
+        setConnStatus(status)
+      }, { port })
+      pendingSerialRef.current = pending
+      const stream = await pending
+      streamRef.current = stream
+      setSerialHint(`${automatic ? '自动连接' : '已连接'} ${describeSerialPort(stream.port)}`)
       autoSerialBlockedRef.current = false
       localStorage.removeItem(SERIAL_AUTO_CONNECT_KEY)
     } catch (e) {
       streamRef.current = null
       autoSerialCooldownUntilRef.current = Date.now() + SERIAL_AUTO_ERROR_COOLDOWN_MS
-      setConnStatus('error')
-      addLine(`[错误] ${e.message}`, 'serial')
+      setConnStatus(e.name === 'NotFoundError' ? 'idle' : 'error')
+      if (e.name !== 'NotFoundError') addLine(`[错误] ${e.message}`, 'serial')
+    } finally {
+      pendingSerialRef.current = null
     }
   }, [addLine])
 
-  async function connect() {
+  function connect() {
+    if (source === 'serial') {
+      void connectSerialPort()
+      return
+    }
     streamRef.current?.stop()
     setLines([])
     setConnStatus('connecting')
 
     try {
-      if (source === 'wifi') {
-        streamRef.current = createWsLogStream(wifiIp, addLine, updateStatus)
-      } else {
-        autoSerialBlockedRef.current = false
-        localStorage.removeItem(SERIAL_AUTO_CONNECT_KEY)
-        setSerialHint('')
-        streamRef.current = await createSerialLogStream(addLine, updateStatus)
-      }
+      streamRef.current = createWsLogStream(wifiIp.trim(), addLine, setConnStatus)
     } catch (e) {
       streamRef.current = null
-      if (source === 'serial') {
-        autoSerialCooldownUntilRef.current = Date.now() + SERIAL_AUTO_ERROR_COOLDOWN_MS
-      }
       setConnStatus('error')
       addLine(`[错误] ${e.message}`, source)
     }
+  }
+
+  function selectSource(nextSource) {
+    if (source === nextSource) return
+    streamRef.current?.stop()
+    streamRef.current = null
+    setConnStatus('idle')
+    setSource(nextSource)
   }
 
   function disconnect() {
@@ -171,6 +178,8 @@ export default function LogPanel({ onAnalyze, onDeviceEvidence }) {
     async function handleReleaseRequest(event) {
       const requestId = event?.detail?.requestId
       autoSerialPausedForFlashRef.current = true
+      setUsbBusy(true)
+      if (pendingSerialRef.current) await pendingSerialRef.current.catch(() => {})
 
       let released = false
       if (sourceRef.current === 'serial' && streamRef.current) {
@@ -189,6 +198,7 @@ export default function LogPanel({ onAnalyze, onDeviceEvidence }) {
 
     function handleFlashFinished() {
       autoSerialPausedForFlashRef.current = false
+      setUsbBusy(false)
       if (!autoSerialBlockedRef.current) {
         setSerialHint('')
       }
@@ -209,7 +219,7 @@ export default function LogPanel({ onAnalyze, onDeviceEvidence }) {
     let probing = false
 
     async function probe() {
-      if (cancelled || probing || autoSerialBlockedRef.current) return
+      if (cancelled || probing || sourceRef.current !== 'serial' || autoSerialBlockedRef.current) return
       if (autoSerialPausedForFlashRef.current) return
       if (Date.now() < autoSerialCooldownUntilRef.current) return
       if (streamRef.current || ['connecting', 'connected'].includes(statusRef.current)) return
@@ -217,7 +227,7 @@ export default function LogPanel({ onAnalyze, onDeviceEvidence }) {
       probing = true
       try {
         const ports = await getPairedSerialDebugPorts()
-        if (!cancelled && ports.length > 0 && !autoSerialBlockedRef.current && !streamRef.current) {
+        if (!cancelled && ports.length > 0 && sourceRef.current === 'serial' && !autoSerialBlockedRef.current && !streamRef.current) {
           await connectSerialPort(ports[0], { automatic: true })
         }
       } catch {
@@ -236,7 +246,10 @@ export default function LogPanel({ onAnalyze, onDeviceEvidence }) {
   }, [connectSerialPort])
 
   /* Cleanup on unmount */
-  useEffect(() => () => streamRef.current?.stop(), [])
+  useEffect(() => () => {
+    streamRef.current?.stop()
+    pendingSerialRef.current?.then(stream => stream.stop()).catch(() => {})
+  }, [])
 
   /* Filtered lines */
   const visible = lines.filter(l => {
@@ -252,6 +265,8 @@ export default function LogPanel({ onAnalyze, onDeviceEvidence }) {
     disconnected: 'offline',
     error:        'error',
   }[connStatus]
+  const statusLabel = { idle: '未连接', connecting: '连接中', connected: '已连接', disconnected: '已断开', error: '连接失败' }[connStatus]
+  const serialReason = source === 'serial' ? webSerialUnavailableReason() : ''
 
   const counts = { E: 0, W: 0 }
   lines.forEach(l => { if (l.level === 'E') counts.E++; if (l.level === 'W') counts.W++ })
@@ -261,8 +276,8 @@ export default function LogPanel({ onAnalyze, onDeviceEvidence }) {
       {/* Header */}
       <div className="log-header">
         <div className="log-title">
-          <span className="log-icon">📟</span>
-          <span>设备日志</span>
+          <span className="log-icon" aria-hidden="true">›_</span>
+          <span>设备终端</span>
           {counts.E > 0 && <span className="badge error">{counts.E} ERR</span>}
           {counts.W > 0 && <span className="badge warn">{counts.W} WARN</span>}
         </div>
@@ -272,10 +287,11 @@ export default function LogPanel({ onAnalyze, onDeviceEvidence }) {
             onClick={copyLogLines}
             disabled={lines.length === 0}
             title={copyState === 'ok' ? '已复制' : copyState === 'error' ? '复制失败' : '复制串口内容'}
+            aria-label="复制日志"
           >
             {copyState === 'ok' ? '✓' : '⧉'}
           </button>
-          <button className="icon-btn" onClick={() => setLines([])} title="清空日志">🗑</button>
+          <button className="icon-btn" onClick={() => setLines([])} title="清空日志" aria-label="清空日志" disabled={!lines.length}>×</button>
           {onAnalyze && lines.length > 0 && (
             <button className="icon-btn analyze-btn"
               onClick={() => {
@@ -297,31 +313,32 @@ export default function LogPanel({ onAnalyze, onDeviceEvidence }) {
       {/* Connection bar */}
       <div className="log-conn-bar">
         <div className="source-tabs">
-          <button className={`src-tab ${source === 'wifi' ? 'active' : ''}`}
-            onClick={() => setSource('wifi')}>WiFi</button>
           <button className={`src-tab ${source === 'serial' ? 'active' : ''}`}
-            onClick={() => setSource('serial')}>USB 串口</button>
+            disabled={connStatus === 'connecting'} aria-pressed={source === 'serial'} onClick={() => selectSource('serial')}>USB 串口</button>
+          <button className={`src-tab ${source === 'wifi' ? 'active' : ''}`}
+            disabled={connStatus === 'connecting'} aria-pressed={source === 'wifi'} onClick={() => selectSource('wifi')}>Wi-Fi</button>
         </div>
 
         {source === 'wifi' && (
           <input className="log-ip-input" value={wifiIp}
             onChange={e => setWifiIp(e.target.value)}
+            aria-label="板卡 IP 地址"
             placeholder="192.168.1.88" />
         )}
 
-        {source === 'serial' && serialHint && (
-          <span className="serial-hint" title={serialHint}>{serialHint}</span>
+        {source === 'serial' && (
+          <span className="serial-hint" title={serialHint}>{serialHint || '115200 baud'}</span>
         )}
 
-        <div className={`conn-dot ${statusDot}`} title={connStatus} />
+        <span className="log-connection-state" role="status"><span className={`conn-dot ${statusDot}`} />{statusLabel}</span>
 
         {connStatus === 'connected' ? (
           <button className="log-conn-btn stop" onClick={disconnect}>断开</button>
         ) : (
           <button className="log-conn-btn"
             onClick={connect}
-            disabled={source === 'wifi' && !wifiIp}>
-            连接
+            disabled={connStatus === 'connecting' || (source === 'wifi' ? !wifiIp.trim() : usbBusy || Boolean(serialReason))}>
+            {source === 'serial' ? '连接串口' : '连接日志'}
           </button>
         )}
       </div>
@@ -337,16 +354,16 @@ export default function LogPanel({ onAnalyze, onDeviceEvidence }) {
         ))}
         <input className="log-search" value={search}
           onChange={e => setSearch(e.target.value)}
-          placeholder="搜索..." />
+          aria-label="搜索设备日志" placeholder="搜索设备日志" />
       </div>
 
       {/* Log lines */}
       <div className="log-lines" ref={listRef} onScroll={handleScroll}>
-        {visible.length === 0 && connStatus !== 'connected' && (
+        {visible.length === 0 && (
           <div className="log-empty">
-            <div>📡</div>
-            <p>连接设备后开始接收日志</p>
-            <p className="log-empty-sub">支持 WiFi WebSocket 和 USB 串口</p>
+            <div className="log-empty-prompt" aria-hidden="true">›_</div>
+            <p>{lines.length ? '没有匹配的日志' : connStatus === 'connected' ? '等待设备输出' : '等待连接设备'}</p>
+            {!lines.length && <p className="log-empty-sub">{serialReason || (source === 'serial' ? (connStatus === 'connected' ? '可按板上的 RESET 键查看启动日志。' : '插入开发板，点击「连接串口」并选择端口。') : '输入运行 WebSocket 日志服务的板卡 IP。')}</p>}
           </div>
         )}
         {visible.map(l => (
