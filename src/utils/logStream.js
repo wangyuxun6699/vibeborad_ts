@@ -45,6 +45,11 @@ export const SERIAL_DEBUG_FILTERS = [
   { usbVendorId: 0x1a86 }, // CH34x USB-UART bridges
 ]
 export const SERIAL_AUTO_CONNECT_KEY = 'vibeboard-log-serial-auto-connect'
+export const DEFAULT_SERIAL_BAUD_RATE = 115200
+
+const ANSI_COLOR_RE = /\x1b\[[0-9;]*m/g
+const DAMAGED_SERIAL_TEXT_RE = /[\uFFFD\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/
+const LOG_RE = /([IWEDV])[ \t]+\((\d+)\)[ \t]+([\w-]+):[ \t]*(.*)$/
 
 export function isSerialAutoConnectBlocked() {
   if (typeof localStorage === 'undefined') return false
@@ -85,7 +90,7 @@ export async function createSerialLogStream(onLine, onStatus, options = {}) {
   }
 
   const port = options.port || await navigator.serial.requestPort()
-  await port.open({ baudRate: options.baudRate ?? 115200 })
+  await port.open({ baudRate: options.baudRate ?? DEFAULT_SERIAL_BAUD_RATE })
 
   const decoder = new TextDecoder()
   const reader = port.readable.getReader()
@@ -93,6 +98,23 @@ export async function createSerialLogStream(onLine, onStatus, options = {}) {
 
   let buffer = ''
   let stopped = false
+  let reportedDamage = false
+
+  function emitLine(line) {
+    if (!line.trim()) return
+    const text = line.replace(ANSI_COLOR_RE, '')
+    if (!DAMAGED_SERIAL_TEXT_RE.test(text)) {
+      onLine(line, 'serial')
+      return
+    }
+
+    if (!reportedDamage) {
+      reportedDamage = true
+      onLine('[串口] 收到受损数据，已跳过无法解码的片段。', 'serial')
+    }
+    const record = LOG_RE.exec(text)
+    if (record && !DAMAGED_SERIAL_TEXT_RE.test(record[0])) onLine(record[0], 'serial')
+  }
 
   const reading = (async () => {
     try {
@@ -102,11 +124,9 @@ export async function createSerialLogStream(onLine, onStatus, options = {}) {
         buffer += decoder.decode(value, { stream: true })
         const lines = buffer.split(/\r?\n/)
         buffer = lines.pop()
-        for (const line of lines) {
-          if (line.trim()) onLine(line, 'serial')
-        }
+        for (const line of lines) emitLine(line)
         if (buffer.length > 16_384) {
-          onLine(buffer, 'serial')
+          emitLine(buffer)
           buffer = ''
         }
       }
@@ -114,7 +134,7 @@ export async function createSerialLogStream(onLine, onStatus, options = {}) {
       if (!stopped) onLine(`[串口] ${error.message}`, 'serial')
     } finally {
       buffer += decoder.decode()
-      if (buffer.trim()) onLine(buffer, 'serial')
+      emitLine(buffer)
       reader.releaseLock()
       await port.close().catch(() => {})
       if (!stopped) onStatus('disconnected')
@@ -133,14 +153,10 @@ export async function createSerialLogStream(onLine, onStatus, options = {}) {
 
 /* ── Log line parser ───────────────────────────────────────── */
 // ESP-IDF log format: I (1234) tag: message
-const LOG_RE = /([IWEDV])\s+\((\d+)\)\s+([\w-]+):\s*(.*)$/
-
 export function parseLine(raw) {
-  const text = raw.replace(/\x1b\[[0-9;]*m/g, '')
-  const m = text.match(LOG_RE)
-  // A serial connection can start with undecodable bytes before a complete log entry.
-  const prefix = m ? text.slice(0, m.index) : ''
-  if (!m || (prefix && !prefix.includes('\uFFFD'))) {
+  const text = raw.replace(ANSI_COLOR_RE, '')
+  const m = LOG_RE.exec(text)
+  if (!m || m.index !== 0) {
     return { level: 'raw', ms: null, tag: null, text, raw }
   }
   return {

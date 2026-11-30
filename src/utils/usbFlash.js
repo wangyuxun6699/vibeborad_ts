@@ -1,5 +1,6 @@
 import { ESPLoader, Transport } from 'esptool-js'
 import { getEspIdfFlashCapacity } from './localEspIdfBuild'
+import { DEFAULT_SERIAL_BAUD_RATE } from './logStream'
 
 export const USB_FLASH_APP_OFFSET = 0x10000
 export const USB_LOG_RELEASE_REQUEST_EVENT = 'vibeboard:usb-log-release-request'
@@ -138,11 +139,20 @@ async function writeEsp32Flash({ firmware, port, onLog, onProgress }) {
       },
     })
 
-    onLog?.('烧录完成，正在复位设备...')
-    await loader.after('hard_reset')
+    // The ROM and default app console start at 115200 as soon as RTS releases reset.
+    onLog?.('固件已写入，正在恢复串口波特率并复位设备...')
+    try {
+      await transport.disconnect()
+      await transport.connect(DEFAULT_SERIAL_BAUD_RATE)
+      await transport.setDTR(false)
+      await loader.after('hard_reset')
+    } catch (error) {
+      throw new Error(`固件已写入，复位失败：${error.message}`, { cause: error })
+    }
   } finally {
     try { await transport.disconnect() } catch {}
   }
+  onLog?.('已发送 RTS 复位，USB 烧录结束。')
 }
 
 async function resolveFlashFiles(firmware) {
