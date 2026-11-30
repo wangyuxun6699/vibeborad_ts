@@ -1,0 +1,13 @@
+[Unit]
+Description=VibeBoard RV1126B hardware API
+After=local-fs.target
+
+[Service]
+ExecStart=/usr/bin/python3 /userdata/vibeboard/runtime/server.py
+Restart=on-failure
+RestartSec=2
+UMask=0077
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -25,6 +25,7 @@
     "test:agent-adapter": "node scripts/test-agent-adapter.mjs",
     "test:code-generation": "node scripts/test-code-generation.mjs",
     "test:generation-pipeline": "node scripts/test-generation-pipeline.mjs",
+    "test:aura-update": "python3 -B scripts/test-aura-update.py",
     "test:board-platform": "node scripts/test-board-platform.mjs",
     "test:python-runner": "node scripts/test-run-python-test-runner.mjs",
     "test:compiler-security": "node scripts/run-python-test.mjs backend/compiler-service/test_security.py",

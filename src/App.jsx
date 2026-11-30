@@ -5,6 +5,8 @@ import SettingsModal from './components/SettingsModal'
 import CompilePanel from './components/CompilePanel'
 import ProjectEditor from './components/ProjectEditor'
 import HuangshanWorkspace from './components/HuangshanWorkspace'
+import AuraWorkspace from './components/AuraWorkspace'
+import { auraBoard } from './domain/rv1126b/boardProfile'
 import NordicWorkspace from './components/NordicWorkspace'
 import McpPanel from './components/McpPanel'
 import { BOARDS, DEFAULT_BOARD_ID, getBoardList, getBoard } from './context/boards'
@@ -105,7 +107,8 @@ export default function App() {
   const [settings, setSettings] = useState(loadSettings)
   const [showSettings, setShowSettings] = useState(false)
   const [showCompile, setShowCompile] = useState(false)
-  const [workspaceMode, setWorkspaceMode] = useState('esp-idf')
+  const [workspaceMode, setWorkspaceMode] = useState(() =>
+    new URLSearchParams(window.location.search).get('board') === auraBoard.id ? 'aura' : 'esp-idf')
   const [rightTab, setRightTab] = useState('log')
   const [pendingLogAnalysis, setPendingLogAnalysis] = useState(null)
   const [pendingBuildRepair, setPendingBuildRepair] = useState(null)
@@ -144,6 +147,10 @@ export default function App() {
   // as the primary selection path while keeping both renderers intact.
   function handlePlatformBoardChange(id) {
     const platformBoard = getPlatformBoard(id)
+    if (platformBoard?.toolchain === TOOLCHAINS.LINUX_KIOSK) {
+      setWorkspaceMode('aura')
+      return
+    }
     if (platformBoard?.toolchain === TOOLCHAINS.SIFLI_SCONS) {
       setWorkspaceMode('huangshan')
       return
@@ -248,7 +255,7 @@ export default function App() {
   }), [latestCompileArtifact, latestDeviceEvidence, latestManifest])
 
   const hasConfig = settings.apiKey && settings.baseUrl && settings.model
-  const currentPlatformBoardId = workspaceMode === 'nordic' ? NORDIC_BOARD_ID : boardId
+  const currentPlatformBoardId = ({ nordic: NORDIC_BOARD_ID, aura: auraBoard.id })[workspaceMode] || boardId
 
   return (
     <div className="app">
@@ -275,6 +282,9 @@ export default function App() {
             </button>
             <button className={workspaceMode === 'nordic' ? 'active' : ''} onClick={() => setWorkspaceMode('nordic')}>
               Nordic
+            </button>
+            <button className={workspaceMode === 'aura' ? 'active' : ''} onClick={() => setWorkspaceMode('aura')}>
+              RV1126B
             </button>
           </div>
           {workspaceMode !== 'huangshan' && (
@@ -307,7 +317,9 @@ export default function App() {
         </div>
       </header>
 
-      {workspaceMode === 'huangshan' ? (
+      {workspaceMode === 'aura' ? (
+        <AuraWorkspace />
+      ) : workspaceMode === 'huangshan' ? (
         <div className="app-body huangshan-body">
           <HuangshanWorkspace settings={settings} onOpenSettings={() => setShowSettings(true)} />
         </div>
@@ -446,6 +458,7 @@ export default function App() {
 }
 
 function formatToolchainLabel(toolchain) {
+  if (toolchain === TOOLCHAINS.LINUX_KIOSK) return 'Linux'
   if (toolchain === TOOLCHAINS.ESP_IDF) return 'ESP-IDF'
   if (toolchain === TOOLCHAINS.SIFLI_SCONS) return 'SiFli'
   if (toolchain === TOOLCHAINS.NCS_ZEPHYR) return 'Nordic'
