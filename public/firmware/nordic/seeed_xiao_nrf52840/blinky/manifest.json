@@ -1,0 +1,10 @@
+{
+  "boardTarget": "xiao_ble",
+  "exampleId": "blinky",
+  "zephyrVersion": "3.7.1",
+  "zephyrCommit": "9f824289b28d7aea2eee74f62787c385a5005453",
+  "familyId": "0xada52840",
+  "appStart": "0x27000",
+  "size": 74240,
+  "sha256": "d0d822952b74d2810248cd97117be1238f65486776b60973e912e5df608505cd"
+}

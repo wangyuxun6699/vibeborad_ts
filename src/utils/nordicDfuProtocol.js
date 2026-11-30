@@ -15,8 +15,8 @@ const OP_WRITE = 2
 const textEncoder = new TextEncoder()
 const textDecoder = new TextDecoder()
 
-export function crc16Itu(bytes) {
-  let crc = 0
+export function crc16Itu(bytes, initial = 0) {
+  let crc = initial
   for (const byte of bytes) {
     crc ^= byte << 8
     for (let bit = 0; bit < 8; bit += 1) {

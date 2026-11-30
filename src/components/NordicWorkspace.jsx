@@ -343,7 +343,8 @@ export default function NordicWorkspace({ settings, onOpenSettings }) {
     <div className="board-platform-workspace">
       <BoardWorkspaceTabs advanced={advanced} onChange={setAdvanced} />
       {advanced ? <div className="board-platform-advanced">{advancedWorkspace}</div> : (
-        <NordicQuickStart board={selectedBoard} boards={boards} onBoardChange={handleBoardChange} />
+        <NordicQuickStart board={selectedBoard.boardTarget.startsWith('xiao_ble') ? selectedBoard : boards[0]}
+          boards={boards.filter(board => board.boardTarget.startsWith('xiao_ble'))} onBoardChange={handleBoardChange} />
       )}
     </div>
   )

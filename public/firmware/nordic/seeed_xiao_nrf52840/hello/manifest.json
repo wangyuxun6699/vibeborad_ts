@@ -1,0 +1,10 @@
+{
+  "boardTarget": "xiao_ble",
+  "exampleId": "hello",
+  "zephyrVersion": "3.7.1",
+  "zephyrCommit": "9f824289b28d7aea2eee74f62787c385a5005453",
+  "familyId": "0xada52840",
+  "appStart": "0x27000",
+  "size": 75264,
+  "sha256": "d2cb93c318708e2e60541612e1b13cac5dbbd4327849884291803985ad6d66ab"
+}

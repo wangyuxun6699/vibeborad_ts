@@ -1,0 +1,10 @@
+{
+  "boardTarget": "xiao_ble/nrf52840/sense",
+  "exampleId": "blinky",
+  "zephyrVersion": "3.7.1",
+  "zephyrCommit": "9f824289b28d7aea2eee74f62787c385a5005453",
+  "familyId": "0xada52840",
+  "appStart": "0x27000",
+  "size": 76288,
+  "sha256": "766c275f734599dd110491200968faf0bf8ce4fe23399e371aeb5b00af4cd4e6"
+}

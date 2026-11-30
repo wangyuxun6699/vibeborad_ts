@@ -11,7 +11,9 @@ RUN npm ci --include=dev --no-audit --no-fund
 COPY . .
 RUN npm run build
 # Verify the packaged firmware and browser flasher before publishing the web image.
-RUN node scripts/test-huangshan-web-flash.mjs dist && \
+RUN node scripts/test-esp-idf-bundled-example.mjs dist && \
+    node scripts/test-huangshan-web-flash.mjs dist && \
+    node scripts/test-nordic-web-flash.mjs dist && \
     find dist/assets -name 'sftool_web_bg-*.wasm' -size +0c | grep -q .
 
 # ---- Serve stage ----
