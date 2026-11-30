@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createDeliveryDeviceEvidence } from '../domain/evidence/deviceEvidence'
-import { readLocalEspIdfBuild } from '../utils/localEspIdfBuild'
+import { readBundledEspIdfBuild, readLocalEspIdfBuild } from '../utils/localEspIdfBuild'
 import { flashEsp32OverUsb, webSerialUnavailableReason } from '../utils/usbFlash'
 import './BoardDebugPanel.css'
 
@@ -30,6 +30,7 @@ export default function BoardDebugPanel({ board, hidden, onOpenCompile, onDevice
   const [progress, setProgress] = useState(0)
   const serialUnavailable = webSerialUnavailableReason()
   const busy = operation === 'loading' || operation === 'flashing'
+  const bundled = board.id === 'szpi_esp32s3'
 
   useEffect(() => {
     if (hidden) return
@@ -71,7 +72,7 @@ export default function BoardDebugPanel({ board, hidden, onOpenCompile, onDevice
   }
 
   async function flashLocalBuild() {
-    if (!firmware || busy) return
+    if ((!firmware && !bundled) || busy) return
 
     setOperation('flashing')
     setMessage('请选择 ESP32-S3 的 USB 串口。')
@@ -79,9 +80,11 @@ export default function BoardDebugPanel({ board, hidden, onOpenCompile, onDevice
     setProgress(0)
     const onLog = line => setLogs(previous => [...previous, line])
     let portSelected = false
+    let activeFirmware = firmware
     try {
       await flashEsp32OverUsb({
         firmware,
+        loadFirmware: async () => { activeFirmware = await readBundledEspIdfBuild(); return activeFirmware },
         onPortSelected: () => {
           portSelected = true
           setMessage('正在连接 ESP32-S3 下载模式。')
@@ -97,8 +100,8 @@ export default function BoardDebugPanel({ board, hidden, onOpenCompile, onDevice
       setMessage('USB 烧录完成。串口终端将尝试重新连接，可按板上的 RESET 键查看启动日志。')
       onDeviceEvidence?.(createDeliveryDeviceEvidence({
         transport: 'usb',
-        message: '本地 ESP-IDF 产物已烧录，板卡已复位',
-        deliveryResult: { status: 'success', firmwareSize: firmware.size, progress: 100 },
+        message: 'ESP-IDF 固件已烧录，板卡已复位',
+        deliveryResult: { status: 'success', firmwareSize: activeFirmware.size, progress: 100 },
       }))
     } catch (error) {
       const cancelled = error.name === 'NotFoundError' && !portSelected
@@ -107,7 +110,7 @@ export default function BoardDebugPanel({ board, hidden, onOpenCompile, onDevice
       if (!cancelled) {
         onDeviceEvidence?.(createDeliveryDeviceEvidence({
           transport: 'usb',
-          deliveryResult: { status: 'failure', firmwareSize: firmware.size, error: error.message },
+          deliveryResult: { status: 'failure', firmwareSize: activeFirmware?.size, error: error.message },
         }))
       }
     }
@@ -128,6 +131,31 @@ export default function BoardDebugPanel({ board, hidden, onOpenCompile, onDevice
         </div>
       </div>
 
+      <section className="board-debug-card" aria-labelledby="board-debug-local-title">
+        <div className="board-debug-card-head">
+          <h2 id="board-debug-local-title">烧录固件</h2>
+          <span className="board-debug-label">USB</span>
+        </div>
+        <p>{bundled && !firmware ? '当前固件为内置串口测试例程，启动后每两秒输出 Board running。' : <>选择 <code>idf.py build</code> 生成的 <code>build</code> 文件夹，按烧录清单写入板卡。</>}</p>
+        <div className="board-debug-actions">
+          <input hidden type="file" ref={folderInput} webkitdirectory="" multiple onChange={selectBuild} aria-label="ESP-IDF build 文件夹" />
+          <button type="button" onClick={() => folderInput.current.click()} disabled={busy}>打开固件文件夹</button>
+          {bundled && firmware && <button type="button" disabled={busy} onClick={() => { setFirmware(null); setMessage(''); setLogs([]); setOperation('idle') }}>使用内置例程</button>}
+          {(firmware || bundled) && <button type="button" className="board-debug-primary" onClick={flashLocalBuild} disabled={busy || Boolean(serialUnavailable)}>USB 烧录</button>}
+        </div>
+        {serialUnavailable && <p className="board-debug-notice">{serialUnavailable}</p>}
+        {operation === 'loading' && <p role="status">正在读取烧录清单…</p>}
+        {firmware && (
+          <details className="board-debug-files">
+            <summary><strong>{firmware.firmwareFilename}</strong><span>{firmware.flashFiles.length} 个镜像 · {(firmware.size / 1024).toFixed(1)} KiB</span></summary>
+            <ul>{firmware.flashFiles.map(file => <li key={file.offset}><code>0x{file.offset.toString(16)}</code>{file.path}</li>)}</ul>
+          </details>
+        )}
+        {operation === 'flashing' && <progress value={progress} max="100" aria-label="USB 烧录进度" />}
+        {message && <p className="board-debug-notice" data-state={operation} role={operation === 'error' ? 'alert' : 'status'}>{message}</p>}
+        {logs.length > 0 && <details className="board-debug-files"><summary>查看烧录日志</summary><pre>{logs.join('\n')}</pre></details>}
+      </section>
+
       <section className="board-debug-card" aria-labelledby="board-debug-build-title">
         <div className="board-debug-card-head">
           <h2 id="board-debug-build-title">编译与烧录</h2>
@@ -143,30 +171,6 @@ export default function BoardDebugPanel({ board, hidden, onOpenCompile, onDevice
           <button type="button" className="board-debug-primary" onClick={() => onOpenCompile('project')} disabled={busy}>打开编译与烧录 <span aria-hidden="true">↗</span></button>
           <button type="button" onClick={() => onOpenCompile('official')} disabled={busy}>官方例程</button>
         </div>
-      </section>
-
-      <section className="board-debug-card" aria-labelledby="board-debug-local-title">
-        <div className="board-debug-card-head">
-          <h2 id="board-debug-local-title">本地固件</h2>
-          <span className="board-debug-label">USB</span>
-        </div>
-        <p>选择 <code>idf.py build</code> 生成的 <code>build</code> 文件夹，按其中的烧录清单写入板卡。</p>
-        <div className="board-debug-actions">
-          <input hidden type="file" ref={folderInput} webkitdirectory="" multiple onChange={selectBuild} aria-label="ESP-IDF build 文件夹" />
-          <button type="button" onClick={() => folderInput.current.click()} disabled={busy}>{firmware ? '更换 build 文件夹' : '选择 build 文件夹'}</button>
-          {firmware && <button type="button" className="board-debug-primary" onClick={flashLocalBuild} disabled={busy || Boolean(serialUnavailable)}>USB 烧录</button>}
-        </div>
-        {serialUnavailable && <p className="board-debug-notice">{serialUnavailable}</p>}
-        {operation === 'loading' && <p role="status">正在读取烧录清单…</p>}
-        {firmware && (
-          <details className="board-debug-files">
-            <summary><strong>{firmware.firmwareFilename}</strong><span>{firmware.flashFiles.length} 个镜像 · {(firmware.size / 1024).toFixed(1)} KiB</span></summary>
-            <ul>{firmware.flashFiles.map(file => <li key={file.offset}><code>0x{file.offset.toString(16)}</code>{file.path}</li>)}</ul>
-          </details>
-        )}
-        {operation === 'flashing' && <progress value={progress} max="100" aria-label="USB 烧录进度" />}
-        {message && <p className="board-debug-notice" data-state={operation} role={operation === 'error' ? 'alert' : 'status'}>{message}</p>}
-        {logs.length > 0 && <details className="board-debug-files"><summary>查看烧录日志</summary><pre>{logs.join('\n')}</pre></details>}
       </section>
 
       <details className="board-debug-interfaces">

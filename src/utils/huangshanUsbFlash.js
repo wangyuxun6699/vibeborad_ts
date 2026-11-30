@@ -38,6 +38,32 @@ export async function readHuangshanBundledFirmware(exampleId) {
   }))
 }
 
+export async function readHuangshanFirmwareFolder(files) {
+  const entries = new Map(files.map(file => [file.webkitRelativePath, file]))
+  const manifests = files.filter(file => /^(?:sftool_param|manifest)\.json$/i.test(file.name))
+  if (manifests.length !== 1 || manifests[0].size > 64 * 1024) throw new Error('请选择包含一个 sftool_param.json 烧录清单的黄山派编译目录。')
+  const manifestFile = manifests[0]
+  const folder = manifestFile.webkitRelativePath.slice(0, -(manifestFile.name.length + 1))
+  const manifest = JSON.parse(await manifestFile.text())
+  const target = HUANGSHAN_BOARD_PROFILE.targetBoard
+  const directory = folder.split('/').at(-1)
+  const boardMatches = manifest.board ? manifest.board === target : directory === target || directory === `build_${target}_hcpu`
+  const images = manifest.write_flash?.files
+  if (!boardMatches || String(manifest.chip).toUpperCase() !== 'SF32LB52' || String(manifest.memory).toUpperCase() !== 'NOR' ||
+      !Array.isArray(images) || !images.length || images.length > 32) {
+    throw new Error('烧录清单与黄山派 ULP 板型不符。请选择为 sf32lb52-lchspi-ulp 编译的目录。')
+  }
+  let total = 0
+  const selected = images.map(image => {
+    const name = String(image.path).replaceAll('\\', '/')
+    const file = /^(?:[\w.-]+\/)*[\w.-]+\.bin$/i.test(name) && !name.split('/').includes('..') && entries.get(`${folder}/${name}`)
+    if (!file || !file.size || (total += file.size) > FLASH_END - FLASH_BASE) throw new Error(`缺少正确的烧录文件：${name}`)
+    return { name, address: Number(image.address), file }
+  })
+  const result = await Promise.all(selected.map(async ({ name, address, file }) => ({ name, address, data: new Uint8Array(await file.arrayBuffer()) })))
+  return { name: directory, images: validateHuangshanImages(result) }
+}
+
 export async function fetchHuangshanBinary(url, file) {
   const response = await fetch(url)
   if (!response.ok) {

@@ -62,18 +62,20 @@ function releaseUsbLogPortForFlash(onLog) {
   })
 }
 
-export async function flashEsp32OverUsb({ firmware, port, onPortSelected, onLog, onProgress }) {
+export async function flashEsp32OverUsb({ firmware, loadFirmware, port, onPortSelected, onLog, onProgress }) {
   if (usbFlashActive) throw new Error('已有 USB 烧录任务，请等待当前任务结束。')
-  if (!firmware) throw new Error('请先选择或编译固件。')
-  if (firmware.flashError) throw new Error(firmware.flashError)
+  if (!firmware && !loadFirmware) throw new Error('请先选择或编译固件。')
+  if (firmware?.flashError) throw new Error(firmware.flashError)
   usbFlashActive = true
   let selectedPort
   try {
     selectedPort = port || await requestUsbFlashPort()
     onPortSelected?.()
+    const image = firmware || await loadFirmware()
+    if (image.flashError) throw new Error(image.flashError)
     await releaseUsbLogPortForFlash(onLog)
     await new Promise(resolve => setTimeout(resolve, 250))
-    await writeEsp32Flash({ firmware, port: selectedPort, onLog, onProgress })
+    await writeEsp32Flash({ firmware: image, port: selectedPort, onLog, onProgress })
   } finally {
     usbFlashActive = false
     if (selectedPort) {

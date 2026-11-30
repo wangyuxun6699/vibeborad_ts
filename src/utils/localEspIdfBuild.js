@@ -4,6 +4,26 @@ const FLASH_VALUES = {
   flash_size: ['keep', '1MB', '2MB', '4MB', '8MB', '16MB', '32MB', '64MB', '128MB'],
 }
 
+export async function readBundledEspIdfBuild() {
+  const base = `${import.meta.env.BASE_URL}firmware/esp-idf/szpi-serial-demo/`
+  const response = await fetch(`${base}integrity.json`)
+  if (!response.ok) throw new Error('无法读取内置 ESP-IDF 例程，请刷新页面后重试。')
+  const manifest = await response.json()
+  if (manifest.boardId !== 'szpi_esp32s3' || !Array.isArray(manifest.files)) throw new Error('内置 ESP-IDF 固件板型不符。')
+  const files = await Promise.all(manifest.files.map(async ({ name, size, sha256 }) => {
+    if (!/^(?:[\w.-]+\/)*[\w.-]+\.(?:bin|json)$/i.test(name) || name.split('/').includes('..')) throw new Error('内置例程包含无效的固件路径。')
+    const file = await fetch(`${base}${name}`)
+    if (!file.ok) throw new Error(`缺少内置例程固件 ${name}。`)
+    const bytes = await file.arrayBuffer()
+    const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))
+    if (bytes.byteLength !== size || Array.from(hash, byte => byte.toString(16).padStart(2, '0')).join('') !== sha256) {
+      throw new Error(`内置例程固件 ${name} 校验失败。`)
+    }
+    return Object.assign(new Blob([bytes]), { webkitRelativePath: `szpi-serial-demo/${name}` })
+  }))
+  return readLocalEspIdfBuild(files)
+}
+
 export function getEspIdfFlashCapacity(flashSettings) {
   const { flashMode, flashFreq, flashSize } = flashSettings
   if (!FLASH_VALUES.flash_mode.includes(flashMode) || !FLASH_VALUES.flash_freq.includes(flashFreq) || !FLASH_VALUES.flash_size.includes(flashSize)) {

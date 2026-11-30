@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { HUANGSHAN_BUNDLED_EXAMPLES } from '../src/domain/huangshan/quickExamples.js'
-import { flashHuangshanOverUsb, isHuangshanUsbPort, validateHuangshanImages } from '../src/utils/huangshanUsbFlash.js'
+import { flashHuangshanOverUsb, isHuangshanUsbPort, readHuangshanFirmwareFolder, validateHuangshanImages } from '../src/utils/huangshanUsbFlash.js'
 import { init } from '../src/vendor/sifli/sftoolWeb.js'
 
 const assetRoot = process.argv[2] || fileURLToPath(new URL('../public', import.meta.url))
@@ -25,6 +25,13 @@ for (const example of HUANGSHAN_BUNDLED_EXAMPLES) {
 }
 assert.equal(examples.size, 3)
 assert.equal(examples.get('xiaozhi').length, 6)
+const localRoot = resolve(assetRoot, 'firmware/huangshan-hello-sdk-v2.5.2')
+const localFiles = ['manifest.json', 'main.bin', 'ftab.bin', 'bootloader.bin'].map(name => {
+  const data = readFileSync(resolve(localRoot, name))
+  return Object.assign(new Blob([data]), { name, webkitRelativePath: `build/${name}` })
+})
+assert.equal((await readHuangshanFirmwareFolder(localFiles)).images.length, 3)
+await assert.rejects(readHuangshanFirmwareFolder(localFiles.filter(file => file.name !== 'main.bin')), /缺少正确的烧录文件/)
 for (const [id, marker] of [['hello', 'Hello world!'], ['rgb', 'start display color!']]) {
   assert.ok(examples.get(id).some(image => image.data.includes(Buffer.from(marker))), `${id} firmware is missing its startup message`)
 }
