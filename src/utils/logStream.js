@@ -133,12 +133,16 @@ export async function createSerialLogStream(onLine, onStatus, options = {}) {
 
 /* ── Log line parser ───────────────────────────────────────── */
 // ESP-IDF log format: I (1234) tag: message
-const LOG_RE = /^([IWEDV])\s+\((\d+)\)\s+([\w\-]+):\s+(.*)$/
+const LOG_RE = /([IWEDV])\s+\((\d+)\)\s+([\w-]+):\s*(.*)$/
 
 export function parseLine(raw) {
   const text = raw.replace(/\x1b\[[0-9;]*m/g, '')
   const m = text.match(LOG_RE)
-  if (!m) return { level: 'raw', ms: null, tag: null, text, raw }
+  // A serial connection can start with undecodable bytes before a complete log entry.
+  const prefix = m ? text.slice(0, m.index) : ''
+  if (!m || (prefix && !prefix.includes('\uFFFD'))) {
+    return { level: 'raw', ms: null, tag: null, text, raw }
+  }
   return {
     level: m[1],   // I W E D V
     ms:    parseInt(m[2]),
