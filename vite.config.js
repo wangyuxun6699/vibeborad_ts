@@ -3,8 +3,10 @@ import react from '@vitejs/plugin-react'
 
 import { auraStorePlugin } from './scripts/aura-store.mjs'
 
+import { localEditorPlugin } from './scripts/local-editor.mjs'
+
 export default defineConfig({
-  plugins: [react(), auraStorePlugin()],
+  plugins: [react(), auraStorePlugin(), localEditorPlugin()],
   server: {
     proxy: {
       '/compile':     'http://127.0.0.1:8760',

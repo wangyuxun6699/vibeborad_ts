@@ -433,6 +433,7 @@ export default function DigitalTwinPreview({ files, selectedSkills = [], board, 
     selectedSkills,
     manifest: lvglManifest,
   }), [files, lvglManifest, selectedSkills])
+  const [showInfo, setShowInfo] = useState(false)
   const [wifiState, setWifiState] = useState({ page: 'scan' })
   const [mp3State, setMp3State] = useState({ trackIndex: 0, playing: false, volume: 72 })
   const [logs, setLogs] = useState(['digital twin ready'])
@@ -594,12 +595,13 @@ export default function DigitalTwinPreview({ files, selectedSkills = [], board, 
   )
 
   return (
-    <section className="digital-twin">
+    <section className="digital-twin" data-show-info={showInfo}>
       <div className="dt-topbar">
         <div>
-          <div className="dt-kicker">Digital Twin · {uiManifest ? 'Semantic Preview' : 'Scene Mock'}</div>
+          <div className="dt-kicker">设备预览 · {uiManifest ? '界面预览' : '场景模拟'}</div>
           <div className="dt-title-row">{uiManifest?.title || SCENE_LABELS[analysis.scene] || '未知场景'}</div>
         </div>
+        <button className="dt-info-toggle" aria-pressed={showInfo} onClick={() => setShowInfo(!showInfo)}>{showInfo ? '显示设备' : '预览详情'}</button>
         <div className="dt-board-chip">{board?.chip || 'ESP32-S3'} · 320x240</div>
       </div>
       <div className="dt-body">

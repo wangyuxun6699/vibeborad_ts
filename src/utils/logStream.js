@@ -129,7 +129,7 @@ const LOG_RE = /^([IWEDV])\s+\((\d+)\)\s+([\w\-]+):\s+(.*)$/
 
 export function parseLine(raw) {
   const m = raw.match(LOG_RE)
-  if (!m) return { level: 'raw', ms: null, tag: null, text: raw }
+  if (!m) return { level: 'raw', ms: null, tag: null, text: raw, raw }
   return {
     level: m[1],   // I W E D V
     ms:    parseInt(m[2]),

@@ -5,17 +5,35 @@ import './AuraWorkspace.css'
 const base = import.meta.env.BASE_URL
 const updater = 'python3 /userdata/vibeboard/runtime/update_app.py'
 export default function AuraWorkspace() {
-  const [selected, setSelected] = useState(catalog[0]?.id)
-  const release = catalog.find(entry => entry.id === selected)
+  const [query, setQuery] = useState('')
+  const text = query.toLowerCase().trim()
+  const results = catalog.filter(app => [app.name, app.description, app.boardId, 'Luckfox Aura RV1126B'].join(' ').toLowerCase().includes(text))
   return (
     <main className="aura-workspace">
-      <header><h1>Luckfox Aura 应用商店</h1><p>RV1126B · Linux · 640 × 480 触摸屏</p></header>
-      {catalog.length > 1 && <select aria-label="选择应用" value={selected} onChange={e => setSelected(e.target.value)}>
-        {catalog.map(entry => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
-      </select>}
-      {release ? <AppRelease key={selected} release={release} /> : <p>暂无已发布应用。</p>}
+      <div className="aura-inner">
+        <header className="aura-heading"><h1>应用商店</h1><p>为 Luckfox Aura 查找应用、试玩并安装到设备。</p></header>
+        <div className="aura-catalog-tools">
+          <h2>兼容应用 <span>{results.length}</span></h2>
+          <input type="search" aria-label="搜索应用" placeholder="搜索应用或开发板" value={query} onChange={e => setQuery(e.target.value)} />
+        </div>
+        {results.map(release => <AppRelease key={release.id} release={release} />)}
+        {!results.length && <div className="aura-empty"><p>{query ? '没有匹配的应用' : '暂无已发布应用'}</p>
+          {query && <button onClick={() => setQuery('')}>清除搜索</button>}</div>}
+      </div>
     </main>
   )
+}
+
+function Command({ value }) {
+  const [message, setMessage] = useState('')
+  async function copy() {
+    try { await navigator.clipboard.writeText(value); setMessage('已复制') }
+    catch { setMessage('请选择下方命令并复制') }
+  }
+  return <div className="aura-command">
+    <div><button onClick={copy}>复制命令</button><span role="status">{message}</span></div>
+    <pre tabIndex={0}>{value}</pre>
+  </div>
 }
 
 function AppRelease({ release }) {
@@ -50,7 +68,11 @@ function AppRelease({ release }) {
         <div className="aura-details">
           <h2>{release.name}</h2>
           <p>{release.description}</p>
-          <p>v{release.version} · {release.viewport.join(" × ")}</p>
+          <dl className="aura-specs">
+            <div><dt>适用设备</dt><dd>Luckfox Aura · RV1126B</dd></div>
+            <div><dt>应用版本</dt><dd>v{release.version}</dd></div>
+            <div><dt>应用画布</dt><dd>{release.viewport.join(' × ')}</dd></div>
+          </dl>
           <div className="aura-actions">
             <button onClick={() => setPreview(!preview)}>{preview ? '结束试玩' : '试玩应用'}</button>
             <a href={packageUrl.href} download={release.sha256 + '.json'}>下载应用包</a>
@@ -58,16 +80,16 @@ function AppRelease({ release }) {
           {preview && <p>{release.controls}</p>}
         </div>
       </article>
-      <section><h2>安装到 Aura</h2>
+      <details className="aura-disclosure"><summary>安装到 Aura <small>{online ? 'HTTPS 应用升级' : '离线应用包'}</small></summary>
         <p>{online ? '在已安装 VibeBoard 运行时的 Aura 终端以 aura 用户执行以下命令，通过 HTTPS 拉取此版本。'
           : '下载应用包并复制到 Aura 的 /tmp 目录，保留下载文件名。在已安装 VibeBoard 运行时的板上以 aura 用户执行以下命令。HTTPS 发布站支持直接从板端拉取。'}</p>
-        <pre>{updater + ' install ' + source + ' --sha256 ' + release.sha256}</pre>
-      </section>
-      <section><h2>设备回报</h2><p>在 Aura 上导出状态，再选择该文件查看此版本的加载结果。</p>
-        <pre>{updater} status &gt; aura-status.json</pre>
+        <Command value={updater + ' install ' + source + ' --sha256 ' + release.sha256} />
+      </details>
+      <details className="aura-disclosure"><summary>设备回报 <small>核对已加载版本</small></summary><p>在 Aura 上导出状态，再选择该文件查看此版本的加载结果。</p>
+        <Command value={updater + ' status > aura-status.json'} />
         <label>选择回报文件 <input type="file" accept=".json,application/json" onChange={readStatus} /></label>
         <p role="status">{receipt}</p>
-      </section>
+      </details>
     </>
   )
 }

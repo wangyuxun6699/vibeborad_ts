@@ -9,7 +9,7 @@ import AuraWorkspace from './components/AuraWorkspace'
 import { auraBoard } from './domain/rv1126b/boardProfile'
 import NordicWorkspace from './components/NordicWorkspace'
 import McpPanel from './components/McpPanel'
-import { BOARDS, DEFAULT_BOARD_ID, getBoardList, getBoard } from './context/boards'
+import { BOARDS, DEFAULT_BOARD_ID, getBoard } from './context/boards'
 import { listPlatformBoards, getPlatformBoard } from './context/boardPlatform'
 import { TOOLCHAINS } from './context/boardContract'
 import { providerKeyForBaseUrl } from './utils/aiApi'
@@ -22,7 +22,6 @@ import { normalizeApplicationFiles } from './domain/compilePackage/compilePackag
 import { DIGITAL_TWIN_MANIFEST_KEY } from './domain/digitalTwin/uiManifest'
 import { createDeviceRepairContext } from './domain/evidence/deviceEvidence'
 import { evaluateAcceptanceChecks } from './domain/workflow/acceptanceChecks'
-import { NORDIC_BOARD_ID } from './domain/nordic/boardProfile'
 import { stablePreviewFingerprint } from './utils/preview'
 import bspHeader from '../backend/compiler-service/template/components/esp32_s3_szp/esp32_s3_szp.h?raw'
 import bspSource from '../backend/compiler-service/template/components/esp32_s3_szp/esp32_s3_szp.c?raw'
@@ -69,7 +68,8 @@ function getDefaultFiles(boardId) {
 function getMainSourcePath() { return 'main/main.c' }
 
 function loadInitialBoardId() {
-  return localStorage.getItem(BOARD_STORAGE_KEY) || DEFAULT_BOARD_ID
+  const saved = localStorage.getItem(BOARD_STORAGE_KEY)
+  return BOARDS[saved] ? saved : DEFAULT_BOARD_ID
 }
 
 const BSP_REFERENCE_FILES = {
@@ -103,12 +103,23 @@ function newCompileSessionId() {
   return `project-${Date.now()}-${Math.random().toString(16).slice(2)}`
 }
 
+function readBoardRoute() {
+  const id = new URLSearchParams(window.location.search).get('board')
+  return getPlatformBoard(id) ? id : loadInitialBoardId()
+}
+
 export default function App() {
   const [settings, setSettings] = useState(loadSettings)
   const [showSettings, setShowSettings] = useState(false)
   const [showCompile, setShowCompile] = useState(false)
-  const [workspaceMode, setWorkspaceMode] = useState(() =>
-    new URLSearchParams(window.location.search).get('board') === auraBoard.id ? 'aura' : 'esp-idf')
+  const [route, setRoute] = useState(readBoardRoute)
+  const [workspaceId, setWorkspaceId] = useState(() => route === auraBoard.id ? loadInitialBoardId() : route)
+  const [workspaceVisited, setWorkspaceVisited] = useState(route !== auraBoard.id)
+  const [mobilePane, setMobilePane] = useState('editor')
+  const storeOpen = route === auraBoard.id
+  const platform = getPlatformBoard(workspaceId)
+  const workspaceMode = platform.toolchain === TOOLCHAINS.NCS_ZEPHYR ? 'nordic'
+    : platform.toolchain === TOOLCHAINS.SIFLI_SCONS ? 'huangshan' : 'esp-idf'
   const [rightTab, setRightTab] = useState('log')
   const [pendingLogAnalysis, setPendingLogAnalysis] = useState(null)
   const [pendingBuildRepair, setPendingBuildRepair] = useState(null)
@@ -134,33 +145,30 @@ export default function App() {
     setSettings(next)
     saveSettings(next)
   }
-  function handleBoardChange(id) {
-    setBoardId(id)
-    setCompileSessionId(newCompileSessionId())
-    setLatestCompileArtifact(null)
-    localStorage.setItem(BOARD_STORAGE_KEY, id)
-  }
+  useEffect(() => {
+    function syncRoute() { setRoute(readBoardRoute()) }
+    window.addEventListener('popstate', syncRoute)
+    return () => window.removeEventListener('popstate', syncRoute)
+  }, [])
 
-  // Unified picker: a board's toolchain decides which workspace renders.
-  // SiFli/SCons boards (Huangshan) route to the Huangshan workspace; ESP-IDF
-  // boards stay in the main editor. This replaces the standalone mode toggle
-  // as the primary selection path while keeping both renderers intact.
-  function handlePlatformBoardChange(id) {
-    const platformBoard = getPlatformBoard(id)
-    if (platformBoard?.toolchain === TOOLCHAINS.LINUX_KIOSK) {
-      setWorkspaceMode('aura')
-      return
+  useEffect(() => {
+    if (route === auraBoard.id) return
+    setWorkspaceVisited(true)
+    setWorkspaceId(route)
+    if (getBoard(route) && route !== boardId) {
+      setBoardId(route)
+      setCompileSessionId(newCompileSessionId())
+      setLatestCompileArtifact(null)
+      localStorage.setItem(BOARD_STORAGE_KEY, route)
     }
-    if (platformBoard?.toolchain === TOOLCHAINS.SIFLI_SCONS) {
-      setWorkspaceMode('huangshan')
-      return
-    }
-    if (platformBoard?.toolchain === TOOLCHAINS.NCS_ZEPHYR) {
-      setWorkspaceMode('nordic')
-      return
-    }
-    setWorkspaceMode('esp-idf')
-    handleBoardChange(id)
+  }, [route, boardId])
+
+  function navigate(id) {
+    if (id === route) return
+    const url = new URL(window.location.href)
+    url.searchParams.set('board', id)
+    window.history.pushState(null, '', url)
+    setRoute(id)
   }
 
   function handleSkillsChange(nextOrUpdater) {
@@ -254,72 +262,34 @@ export default function App() {
     deviceEvidence: latestDeviceEvidence,
   }), [latestCompileArtifact, latestDeviceEvidence, latestManifest])
 
-  const hasConfig = settings.apiKey && settings.baseUrl && settings.model
-  const currentPlatformBoardId = ({ nordic: NORDIC_BOARD_ID, aura: auraBoard.id })[workspaceMode] || boardId
-
   return (
     <div className="app">
       <header className="app-header">
-        <div className="header-left">
-          <div className="logo">
-            <span className="logo-mark" aria-hidden="true"><span></span><span></span><span></span></span>
-            <span className="logo-copy">
-              <span className="logo-text">VibeBoard Micro</span>
-              <span className="product-subtitle">AI Hardware Workbench</span>
-            </span>
-          </div>
-          <div className="divider" />
-          <div className="workflow-strip" aria-label="Micro workflow">
-            本地改码 / 编译 / 烧录 / 预览 / 设备证据
-          </div>
-          <div className="divider" />
-          <div className="workspace-switcher">
-            <button className={workspaceMode === 'esp-idf' ? 'active' : ''} onClick={() => setWorkspaceMode('esp-idf')}>
-              ESP-IDF
-            </button>
-            <button className={workspaceMode === 'huangshan' ? 'active' : ''} onClick={() => setWorkspaceMode('huangshan')}>
-              Huangshan
-            </button>
-            <button className={workspaceMode === 'nordic' ? 'active' : ''} onClick={() => setWorkspaceMode('nordic')}>
-              Nordic
-            </button>
-            <button className={workspaceMode === 'aura' ? 'active' : ''} onClick={() => setWorkspaceMode('aura')}>
-              RV1126B
-            </button>
-          </div>
-          {workspaceMode !== 'huangshan' && (
-            <div className="board-selector">
-              <select
-                className="board-select-input"
-                value={currentPlatformBoardId}
-                onChange={e => handlePlatformBoardChange(e.target.value)}
-              >
-                {listPlatformBoards().map(b => (
-                  <option key={b.id} value={b.id}>
-                    [{formatToolchainLabel(b.toolchain)}] {b.name} ({b.chip})
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-        </div>
-        <div className="header-right">
-          <div className="model-info">
-            {hasConfig ? (
-              <><span className="model-dot online" /><span className="model-name">{settings.model}</span></>
-            ) : (
-              <><span className="model-dot offline" /><span className="model-name muted">未配置 API</span></>
-            )}
-          </div>
-          <button className={`settings-btn ${!hasConfig ? 'pulse' : ''}`} onClick={() => setShowSettings(true)}>
-            接口配置
-          </button>
+        <div className="header-inner">
+          <div className="logo"><span className="logo-mark" aria-hidden="true">V</span>VibeBoard Micro</div>
+          <nav className="workspace-switcher" aria-label="主导航">
+            <button aria-current={!storeOpen ? 'page' : undefined} onClick={() => navigate(workspaceId)}>硬件工作台</button>
+            <button aria-current={storeOpen ? 'page' : undefined} onClick={() => navigate(auraBoard.id)}>应用商店</button>
+          </nav>
+          <button className="settings-btn" onClick={() => setShowSettings(true)}>接口配置</button>
         </div>
       </header>
 
-      {workspaceMode === 'aura' ? (
-        <AuraWorkspace />
-      ) : workspaceMode === 'huangshan' ? (
+      {storeOpen && <AuraWorkspace />}
+      {workspaceVisited && <main className="workspace-page" hidden={storeOpen}>
+        <div className="workspace-heading">
+          <div><h1>硬件工作台</h1><p>{platform.framework} · {platform.chip}</p></div>
+          <label className="board-selector">开发板
+            <select className="board-select-input" value={workspaceId} onChange={e => navigate(e.target.value)}>
+              {listPlatformBoards().map(b => <option key={b.id} value={b.id}>{b.name} · {formatToolchainLabel(b.toolchain)}</option>)}
+            </select>
+          </label>
+        </div>
+        {workspaceMode === 'esp-idf' && <div className="pane-switch" aria-label="工作区面板">
+          <button aria-pressed={mobilePane === 'editor'} onClick={() => setMobilePane('editor')}>工程与预览</button>
+          <button aria-pressed={mobilePane === 'device'} onClick={() => setMobilePane('device')}>设备与 MCP</button>
+        </div>}
+      {workspaceMode === 'huangshan' ? (
         <div className="app-body huangshan-body">
           <HuangshanWorkspace settings={settings} onOpenSettings={() => setShowSettings(true)} />
         </div>
@@ -328,7 +298,7 @@ export default function App() {
           <NordicWorkspace settings={settings} onOpenSettings={() => setShowSettings(true)} />
         </div>
       ) : (
-        <div className="app-body">
+        <div className="app-body esp-body" data-pane={mobilePane}>
           <div className="editor-pane">
             <ProjectEditor
               files={projectFiles}
@@ -411,6 +381,8 @@ export default function App() {
           </div>
         </div>
       )}
+
+      </main>}
 
       {showSettings && (
         <SettingsModal
