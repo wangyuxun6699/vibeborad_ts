@@ -53,7 +53,6 @@ export default function LogPanel({ onAnalyze, onDeviceEvidence }) {
   const pendingSerialRef = useRef(null)
   const preferredSerialPort = useRef(null)
   const streamClosing = useRef(null)
-  const bottomRef  = useRef(null)
   const listRef    = useRef(null)
   const sourceRef  = useRef(source)
   const statusRef  = useRef(connStatus)
@@ -63,7 +62,8 @@ export default function LogPanel({ onAnalyze, onDeviceEvidence }) {
 
   /* Auto-scroll */
   useEffect(() => {
-    if (autoScroll) bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+    const viewport = listRef.current
+    if (autoScroll && viewport) viewport.scrollTop = viewport.scrollHeight
   }, [lines, autoScroll])
 
   /* Detect manual scroll up → disable auto-scroll */
@@ -418,14 +418,10 @@ export default function LogPanel({ onAnalyze, onDeviceEvidence }) {
             </span>
           </div>
         ))}
-        <div ref={bottomRef} />
       </div>
 
       {!autoScroll && (
-        <button className="scroll-to-bottom" onClick={() => {
-          setAutoScroll(true)
-          bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
-        }}>
+        <button className="scroll-to-bottom" onClick={() => setAutoScroll(true)}>
           ↓ 滚动到底部
         </button>
       )}

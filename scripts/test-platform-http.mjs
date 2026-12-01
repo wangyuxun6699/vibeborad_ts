@@ -233,8 +233,15 @@ test('development proxy routes the platform and legacy APIs to distinct services
       assert.equal(result.status, 200)
       await page.getByText('设备已确认启动', {exact: true}).waitFor()
       assert.equal(libraryReads, 0)
+      await page.setViewportSize({ width: 390, height: 844 })
       await page.getByRole('link', {name: '硬件工作台'}).click()
       await page.getByRole('button', {name: 'USB 烧录', exact: true}).waitFor()
+      const workbench = page.locator('.device-workbench')
+      assert.equal(await workbench.evaluate(async element => {
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+        return element.scrollTop
+      }), 0, 'Opening device logs must leave the workbench at the top')
+      await page.setViewportSize({ width: 1280, height: 900 })
       await page.getByRole('button', {name: '工程与预览', exact: true}).click()
       await page.getByRole('button', {name: /esp32_s3_szp\.h/}).click()
       await page.getByText('板级库只读 · 编译时由后台模板自动加入').waitFor()
