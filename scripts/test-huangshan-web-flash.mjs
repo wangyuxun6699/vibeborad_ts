@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { HUANGSHAN_BUNDLED_EXAMPLES } from '../src/domain/huangshan/quickExamples.js'
+import { HUANGSHAN_BUNDLED_EXAMPLES } from '../modules/huangshan-examples/index.js'
 import { flashHuangshanOverUsb, isHuangshanUsbPort, readHuangshanFirmwareFolder, validateHuangshanImages } from '../src/utils/huangshanUsbFlash.js'
 import { init } from '../src/vendor/sifli/sftoolWeb.js'
 

@@ -119,7 +119,7 @@ export default function BoardDebugPanel({ board, hidden, onOpenCompile, onDevice
   return (
     <section className="board-debug" hidden={hidden} aria-labelledby="board-debug-title">
       <div className="board-debug-heading">
-        <h1 id="board-debug-title">板卡调试工作台</h1>
+        <h2 id="board-debug-title">板卡调试工作台</h2>
         <p>烧录固件，在串口终端查看开发板的启动信息与运行日志。</p>
       </div>
 
@@ -133,7 +133,7 @@ export default function BoardDebugPanel({ board, hidden, onOpenCompile, onDevice
 
       <section className="board-debug-card" aria-labelledby="board-debug-local-title">
         <div className="board-debug-card-head">
-          <h2 id="board-debug-local-title">烧录固件</h2>
+          <h3 id="board-debug-local-title">烧录固件</h3>
           <span className="board-debug-label">USB</span>
         </div>
         <p>{bundled && !firmware ? '当前固件为内置串口测试例程，启动后每两秒输出 Board running。' : <>选择 <code>idf.py build</code> 生成的 <code>build</code> 文件夹，按烧录清单写入板卡。</>}</p>
@@ -158,7 +158,7 @@ export default function BoardDebugPanel({ board, hidden, onOpenCompile, onDevice
 
       <section className="board-debug-card" aria-labelledby="board-debug-build-title">
         <div className="board-debug-card-head">
-          <h2 id="board-debug-build-title">编译与烧录</h2>
+          <h3 id="board-debug-build-title">编译与烧录</h3>
           <button type="button" className="board-debug-health" data-state={service} onClick={() => setRefresh(value => value + 1)} title="重新检查 GET /health" disabled={service === 'checking'}>
             <span aria-live="polite">{SERVICE_LABELS[service]}</span>
             <span aria-hidden="true">↻</span>

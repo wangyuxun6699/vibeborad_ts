@@ -33,7 +33,7 @@ docker compose ps
 Invoke-RestMethod http://localhost:5173/health
 ```
 
-用 Chrome 或 Edge 打开 [本地工作台](http://localhost:5173/)。`docker compose ps` 应显示 `web` 正在运行。启动完整环境后，`compiler` 应显示 `healthy`，通过网页端口请求 `/health` 应返回 `status: ok`。仅启动网页时，可以请求上面的首页检查 `web`。
+用 Chrome 或 Edge 打开 [本地工作台](http://localhost:5173/?view=workbench)。首页的「硬件工作台」链接也可进入同一页面。`docker compose ps` 应显示 `web` 正在运行。启动完整环境后，`compiler` 应显示 `healthy`，通过网页端口请求 `/health` 应返回 `status: ok`。仅启动网页时，可以请求首页检查 `web`。
 
 | 服务 | 本地地址 | 用途 |
 | --- | --- | --- |
@@ -42,7 +42,7 @@ Invoke-RestMethod http://localhost:5173/health
 
 ### 3. 用一条 USB 数据线烧录
 
-插上开发板，在网页顶部选择平台。使用内置例程可直接点「USB 烧录」。使用自己的固件时，先点「打开固件文件夹」并选中下表中的**编译输出目录**，看到固件加载成功后再烧录。手中只有源码目录时，请先编译。固件如果是压缩包，请先解压并保留目录结构。
+插上开发板，在「硬件工作台」的开发板列表中选择板型。使用内置例程可直接点「USB 烧录」。使用自己的固件时，先点「打开固件文件夹」并选中下表中的**编译输出目录**，看到固件加载成功后再烧录。手中只有源码目录时，请先编译。固件如果是压缩包，请先解压并保留目录结构。
 
 | 平台 | 烧录操作 | 本地固件文件夹要求 | 上板验收 |
 | --- | --- | --- | --- |
@@ -127,6 +127,12 @@ docker compose up --build -d --wait
 开发前端时可在宿主机用 Node.js 和 npm 运行 `npm ci`、`npm run dev`，再打开终端显示的地址。若希望沿用 `5173`，先停止 Docker 中的 `web` 服务。Vite 会把编译请求代理到本机默认端口 `8760`、`8771` 和 `8772`。
 
 后续迁移时，在本机或非生产构建机构建与服务器架构匹配的两个镜像，预载到服务器后使用同一份 Compose 配置和 `deploy/nginx.local.conf`。使用 `docker compose up --no-build --pull never -d --wait` 启动。默认端口仅绑定服务器回环地址，可通过 HTTPS 反向代理访问，开发板仍然接在运行浏览器的电脑上。[本地开发与服务器迁移指南](docs/guides/local-development.md) · [三平台入门烧录协作约定](cowork.md)
+
+## 应用商店与公网后端
+
+首页通过同源 `/api/v1/` 连接可独立部署的 Node.js 平台。公开目录、授权设备、创建安装、领取任务和启动回报共用一个可配置的 HTTPS 端口，PostgreSQL 保存任务。Docker 部署可以在 `.env.docker` 设置 `PLATFORM_PUBLIC_API_URL`。在只启动网页的环境中，「硬件工作台」和「Aura 本地体验」可直接使用，在线目录需要启动平台 API。[平台部署、凭据和读写示例](deploy/platform/README.md)
+
+「Aura 本地体验」提供 Luckfox Aura 的 Pocket Arcade 试玩、应用包下载、应用级 OTA 和 kiosk 加载回报。[板端安装与适配说明](hardware/rv1126b/README.md)
 
 ## 重构交接记录
 

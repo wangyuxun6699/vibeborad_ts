@@ -1,4 +1,4 @@
-import { listCapabilities } from '../../backend/mcp-server/tools/capabilities.mjs'
+import { listCapabilities } from '../../modules/mcp-capabilities/index.mjs'
 import './McpPanel.css'
 
 const TOOL_SUMMARIES = {

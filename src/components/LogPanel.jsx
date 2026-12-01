@@ -53,7 +53,6 @@ export default function LogPanel({ onAnalyze, onDeviceEvidence }) {
   const pendingSerialRef = useRef(null)
   const preferredSerialPort = useRef(null)
   const streamClosing = useRef(null)
-  const bottomRef  = useRef(null)
   const listRef    = useRef(null)
   const sourceRef  = useRef(source)
   const statusRef  = useRef(connStatus)
@@ -63,7 +62,8 @@ export default function LogPanel({ onAnalyze, onDeviceEvidence }) {
 
   /* Auto-scroll */
   useEffect(() => {
-    if (autoScroll) bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+    const viewport = listRef.current
+    if (autoScroll && viewport) viewport.scrollTop = viewport.scrollHeight
   }, [lines, autoScroll])
 
   /* Detect manual scroll up → disable auto-scroll */
@@ -312,8 +312,8 @@ export default function LogPanel({ onAnalyze, onDeviceEvidence }) {
       {/* Header */}
       <div className="log-header">
         <div className="log-title">
-          <span className="log-icon" aria-hidden="true">›_</span>
-          <span>设备终端</span>
+          <span>设备日志</span>
+          <span className={`log-state ${statusDot}`} role="status">{statusLabel}</span>
           {counts.E > 0 && <span className="badge error">{counts.E} ERR</span>}
           {counts.W > 0 && <span className="badge warn">{counts.W} WARN</span>}
         </div>
@@ -327,7 +327,7 @@ export default function LogPanel({ onAnalyze, onDeviceEvidence }) {
           >
             {copyState === 'ok' ? '✓' : '⧉'}
           </button>
-          <button className="icon-btn" onClick={() => setLines([])} title="清空日志" aria-label="清空日志" disabled={!lines.length}>×</button>
+          <button className="icon-btn" onClick={() => setLines([])} disabled={!lines.length}>清空日志</button>
           {onAnalyze && lines.length > 0 && (
             <button className="icon-btn analyze-btn"
               onClick={() => {
@@ -372,8 +372,6 @@ export default function LogPanel({ onAnalyze, onDeviceEvidence }) {
           </>
         )}
 
-        <span className="log-connection-state" role="status"><span className={`conn-dot ${statusDot}`} />{statusLabel}</span>
-
         {connStatus === 'connected' ? (
           <button className="log-conn-btn stop" onClick={disconnect}>断开</button>
         ) : (
@@ -403,7 +401,7 @@ export default function LogPanel({ onAnalyze, onDeviceEvidence }) {
       <div className="log-lines" ref={listRef} onScroll={handleScroll}>
         {visible.length === 0 && (
           <div className="log-empty">
-            <div className="log-empty-prompt" aria-hidden="true">›_</div>
+            <span className="log-signal" aria-hidden="true">⌁</span>
             <p>{lines.length ? '没有匹配的日志' : connStatus === 'connected' ? '等待设备输出' : '等待连接设备'}</p>
             {!lines.length && <p className="log-empty-sub">{serialReason || (source === 'serial' ? (connStatus === 'connected' ? '可按板上的 RESET 键查看启动日志。' : '插入开发板，点击「连接串口」并选择端口。') : '输入运行 WebSocket 日志服务的板卡 IP。')}</p>}
           </div>
@@ -420,14 +418,10 @@ export default function LogPanel({ onAnalyze, onDeviceEvidence }) {
             </span>
           </div>
         ))}
-        <div ref={bottomRef} />
       </div>
 
       {!autoScroll && (
-        <button className="scroll-to-bottom" onClick={() => {
-          setAutoScroll(true)
-          bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
-        }}>
+        <button className="scroll-to-bottom" onClick={() => setAutoScroll(true)}>
           ↓ 滚动到底部
         </button>
       )}

@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join, posix } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { createHuangshanSemanticPreview } from '../../src/domain/huangshan/semanticPreview.js'
+import { createHuangshanSemanticPreview } from '../../modules/lvgl-preview/huangshan-semantic.js'
 
 const DEFAULT_VIEWPORT = { width: 390, height: 450 }
 const RENDERER_NAME = 'real-lvgl-v8-headless'

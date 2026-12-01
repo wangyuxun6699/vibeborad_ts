@@ -1,0 +1,9 @@
+{
+  "id": "vb-pocket-arcade",
+  "version": "1.0.0",
+  "name": "Pocket Arcade",
+  "description": "在口袋街机里切换像素赛车、太空闪避和钓鱼。",
+  "controls": "点击左右两侧选游戏或移动，点击中央开始或执行动作。",
+  "boardId": "rv1126b-aura",
+  "viewport": [480, 360]
+}

@@ -9,6 +9,7 @@
 // the *board-facing* surface first, which is the safe, high-leverage step.
 // A later change can route compile() by board.toolchain through one interface.
 
+import { auraBoard } from '../domain/rv1126b/boardProfile'
 import { BOARDS } from './boards'
 import { validateBoardContract } from './boardContract'
 import { adaptEspIdfBoard, adaptHuangshanBoard, adaptNordicBoard } from './boardAdapters'
@@ -25,7 +26,7 @@ function buildRegistry() {
   entries.push(adaptHuangshanBoard())
 
   // Nordic nRF Connect SDK (Zephyr + west).
-  entries.push(adaptNordicBoard())
+  entries.push(adaptNordicBoard(), auraBoard)
 
   const registry = {}
   for (const board of entries) {
@@ -45,7 +46,7 @@ const PLATFORM_BOARDS = buildRegistry()
 
 /** Get a unified board by id, or null. */
 export function getPlatformBoard(id) {
-  return PLATFORM_BOARDS[id] || null
+  return Object.hasOwn(PLATFORM_BOARDS, id) ? PLATFORM_BOARDS[id] : null
 }
 
 /** All unified board ids. */

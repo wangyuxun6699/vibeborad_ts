@@ -1,0 +1,17 @@
+[Unit]
+Description=VibeBoard Aura Chromium kiosk
+Requires=vibeboard-xorg.service vibeboard-api.service
+After=vibeboard-xorg.service vibeboard-api.service
+PartOf=vibeboard-xorg.service
+
+[Service]
+User=aura
+Group=aura
+Environment=HOME=/home/aura
+ExecStart=/usr/bin/dbus-run-session -- /bin/sh /userdata/vibeboard/app/start-kiosk.sh
+Restart=always
+RestartSec=3
+TimeoutStopSec=8
+
+[Install]
+WantedBy=multi-user.target
