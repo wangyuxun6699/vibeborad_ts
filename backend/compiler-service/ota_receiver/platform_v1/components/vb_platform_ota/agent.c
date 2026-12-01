@@ -3,6 +3,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "esp_app_desc.h"
+#include "esp_mac.h"
 #include "esp_ota_ops.h"
 #include "esp_system.h"
 #include "esp_task_wdt.h"
@@ -58,10 +60,35 @@ static bool credentials(vb_credentials_t *c)
     return ok;
 }
 
+static bool fleet_device(const vb_credentials_t *c)
+{
+    return !strncmp(c->bearer, "vbd_", 4);
+}
+
+static int claim(const vb_credentials_t *c, cJSON **reply)
+{
+    if (!fleet_device(c)) return vb_api_post(c, "/api/v1/device/jobs/claim", "{}", reply);
+    uint8_t mac[6];
+    if (esp_read_mac(mac, ESP_MAC_WIFI_STA) != ESP_OK) return 0;
+    char hwid[13];
+    snprintf(hwid, sizeof(hwid), "%02x%02x%02x%02x%02x%02x", mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
+    cJSON *body = cJSON_CreateObject();
+    if (!body) return 0;
+    bool fields = cJSON_AddStringToObject(body, "boardId", agent.board) &&
+                  cJSON_AddStringToObject(body, "hardwareId", hwid) &&
+                  cJSON_AddStringToObject(body, "version", esp_app_get_description()->version);
+    char *json = fields ? cJSON_PrintUnformatted(body) : NULL;
+    int status = json ? vb_api_post(c, "/api/v1/fleet/board/check", json, reply) : 0;
+    cJSON_free(json);
+    cJSON_Delete(body);
+    return status;
+}
+
 static int report(const vb_credentials_t *credentials, const receipt_t *r, const char *state)
 {
     char path[200];
-    snprintf(path, sizeof(path), "/api/v1/device/jobs/%s/report", r->install_id);
+    snprintf(path, sizeof(path), fleet_device(credentials)
+        ? "/api/v1/fleet/board/update/%s" : "/api/v1/device/jobs/%s/report", r->install_id);
     cJSON *message = cJSON_CreateObject();
     if (!message) return 0;
     bool ok = cJSON_AddStringToObject(message, "status", state) != NULL;
@@ -89,7 +116,7 @@ static bool collect_result(nvs_handle_t nvs, const vb_credentials_t *c, receipt_
         // A previous terminal report may already have committed before power loss.
         // Discard this receipt only when the authenticated server no longer offers this job.
         cJSON *reply = NULL;
-        if (vb_api_post(c, "/api/v1/device/jobs/claim", "{}", &reply) == 200) {
+        if (claim(c, &reply) == 200) {
             cJSON *current = cJSON_GetObjectItemCaseSensitive(reply, "job");
             const char *other = string_field(current, "installId");
             if (cJSON_IsNull(current) || (vb_safe_id(other) && strcmp(other, r->install_id))) status = 200;
@@ -202,7 +229,7 @@ static void worker(void *arg)
                 if (collect_result(nvs, &c, &receipt)) memset(&receipt, 0, sizeof(receipt));
             } else {
                 cJSON *reply = NULL;
-                if (vb_api_post(&c, "/api/v1/device/jobs/claim", "{}", &reply) == 200) {
+                if (claim(&c, &reply) == 200) {
                     cJSON *job = cJSON_GetObjectItemCaseSensitive(reply, "job");
                     if (cJSON_IsObject(job)) install(nvs, &c, job, &receipt);
                 }
@@ -215,7 +242,7 @@ static void worker(void *arg)
 
 esp_err_t vb_platform_ota_start(const char *board_id, bool (*health)(void))
 {
-    if (!board_id || strcmp(board_id, "szpi_esp32s3") || !health) return ESP_ERR_INVALID_ARG;
+    if (!board_id || !vb_safe_id(board_id) || !health) return ESP_ERR_INVALID_ARG;
     if (agent.task) return ESP_ERR_INVALID_STATE;
     agent.board = board_id;
     agent.health = health;

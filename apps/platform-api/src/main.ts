@@ -5,6 +5,7 @@ import { createWriteLimiter, parseWriteLimit } from './adapters/write-limit.ts'
 import { createPlatform } from './application/platform.ts'
 import type { PlatformRedis } from './adapters/redis.ts'
 import { createPlatformServer } from './http/server.ts'
+import { createFleetHandler } from './http/fleet.ts'
 
 const env = process.env
 const launch = await readProvisioning(env.PLATFORM_CONFIG_FILE)
@@ -15,9 +16,10 @@ if (mode === 'postgres' && !env.DATABASE_URL) throw new Error('DATABASE_URL is r
 const port = Number(env.PLATFORM_API_PORT ?? 8080)
 if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('Invalid PLATFORM_API_PORT.')
 const writeLimit = parseWriteLimit(env.PLATFORM_WRITE_LIMIT_PER_MINUTE)
-const store = mode === 'memory'
-  ? (await import('./adapters/memory.ts')).createMemoryStore(seed)
-  : await (await import('./adapters/postgres.ts')).createPostgresStore(env.DATABASE_URL!, seed)
+const postgres = mode === 'postgres'
+  ? await (await import('./adapters/postgres.ts')).createPostgresStore(env.DATABASE_URL!, seed)
+  : undefined
+const store = postgres ?? (await import('./adapters/memory.ts')).createMemoryStore(seed)
 let cache: PlatformRedis | undefined
 if (env.REDIS_URL) {
   try {
@@ -27,7 +29,8 @@ if (env.REDIS_URL) {
   }
 }
 const platform = createPlatform({ store, clock: () => new Date().toISOString(), newId: randomUUID, cache, supportsRelease: supportsPublishedRelease })
-const server = createPlatformServer(platform, createAuthenticator(launch.credentials), createWriteLimiter(writeLimit, cache?.countWrites))
+const fleet = postgres && env.PLATFORM_FLEET_ORIGIN ? createFleetHandler(postgres.fleet, env.PLATFORM_FLEET_ORIGIN) : undefined
+const server = createPlatformServer(platform, createAuthenticator(launch.credentials), createWriteLimiter(writeLimit, cache?.countWrites), fleet)
 const host = env.PLATFORM_API_HOST ?? '127.0.0.1'
 server.listen(port, host, () => {
   const address = server.address()

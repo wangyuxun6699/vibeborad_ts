@@ -34,6 +34,7 @@ async function requestUsbFlashPort() {
 }
 
 function releaseUsbLogPortForFlash(onLog) {
+  if (!monitoredUsbPort) return Promise.resolve()
   const requestId = crypto.randomUUID()
   const controller = new AbortController()
 
@@ -75,7 +76,7 @@ export async function flashEsp32OverUsb({ firmware, loadFirmware, port, onPortSe
     if (image.flashError) throw new Error(image.flashError)
     await releaseUsbLogPortForFlash(onLog)
     await new Promise(resolve => setTimeout(resolve, 250))
-    await writeEsp32Flash({ firmware: image, port: selectedPort, onLog, onProgress })
+    return await writeEsp32Flash({ firmware: image, port: selectedPort, onLog, onProgress })
   } finally {
     usbFlashActive = false
     if (selectedPort) {
@@ -110,12 +111,26 @@ async function writeEsp32Flash({ firmware, port, onLog, onProgress }) {
     debugLogging: false,
   })
 
+  let hardwareId
+  let automaticReset = true
   try {
     onLog?.('连接 ESP32 ROM bootloader...')
     const chipName = await loader.main('default_reset')
     onLog?.(`已连接：${chipName}`)
-    if (loader.chip.CHIP_NAME !== 'ESP32-S3') {
-      throw new Error(`检测到 ${chipName}，当前工作台仅烧录 ESP32-S3。`)
+    const expected = firmware.expectedChip || 'ESP32-S3'
+    if (loader.chip.CHIP_NAME !== expected) {
+      throw new Error(`检测到 ${chipName}，请选择对应的 ${expected} 开发板或重新连接。`)
+    }
+    if (firmware.expectedChip) {
+      const detected = getEspIdfFlashCapacity({ flashSize: await loader.detectFlashSize() })
+      if (!detected || detected < capacity) throw new Error(`这块板需要至少 ${flashSettings.flashSize} Flash。`)
+    }
+    if (firmware.identifyDevice || firmware.expectedHardwareId) {
+      hardwareId = (await loader.chip.readMac(loader)).replaceAll(':', '').toLowerCase()
+      if (!/^[0-9a-f]{12}$/.test(hardwareId) ||
+          (firmware.expectedHardwareId && hardwareId !== firmware.expectedHardwareId)) {
+        throw new Error('选中的芯片与刚才扫描 Wi-Fi 的开发板不一致。请重新选择原开发板的串口。')
+      }
     }
 
     const totalBytes = flashFiles.reduce((sum, file) => sum + file.data.byteLength, 0)
@@ -149,12 +164,14 @@ async function writeEsp32Flash({ firmware, port, onLog, onProgress }) {
       await transport.setDTR(false)
       await loader.after('hard_reset')
     } catch (error) {
-      throw new Error(`固件已写入，复位失败：${error.message}`, { cause: error })
+      if (!firmware.allowManualReset) throw new Error(`固件已写入，复位失败：${error.message}`, { cause: error })
+      automaticReset = false
     }
   } finally {
     try { await transport.disconnect() } catch {}
   }
-  onLog?.('已发送 RTS 复位，USB 烧录结束。')
+  if (automaticReset) onLog?.('已发送 RTS 复位，USB 烧录结束。')
+  return { hardwareId, automaticReset }
 }
 
 async function resolveFlashFiles(firmware) {

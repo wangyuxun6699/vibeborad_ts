@@ -1,12 +1,14 @@
 import http from 'node:http'
 import { execFileSync, spawn } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
-import { createReadStream, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from 'node:fs'
-import { homedir } from 'node:os'
+import { createReadStream, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { homedir, tmpdir } from 'node:os'
 import { delimiter, dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { renderHuangshanLvglPreview } from './lvglRender.mjs'
 import { HUANGSHAN_QUICK_EXAMPLES } from '../../modules/huangshan/quickExamples.js'
+import { createSifliOtaHandler } from './sifliOta.mjs'
+import { copyPublicBuildProject, writePublicApp } from './publicBuild.mjs'
 
 const DEFAULT_WORKSPACE = '/Users/wq/huangshan-pi-workspace/huangshan-pi-sf32-dev'
 const DEFAULT_SDK = '/Users/wq/huangshan-pi-workspace/sifli-sdk'
@@ -30,6 +32,10 @@ const exampleBuilds = new Map()
 const busyExampleIds = new Set()
 const flashingPorts = new Set()
 let workspaceFirmware
+const PUBLIC_WORKER = process.env.HUANGSHAN_PUBLIC_BUILD_WORKER === '1'
+const publicArtifacts = new Map()
+const PUBLIC_ARTIFACT_TTL = 30 * 60 * 1000
+let publicBuildRunning = false
 
 function json(res, status, payload) {
   res.writeHead(status, corsHeaders({ 'Content-Type': 'application/json' }))
@@ -101,7 +107,7 @@ function resolveWorkspace({ env = process.env, platform = process.platform } = {
     workspace,
     sdk,
     buildScript: join(workspace, isWindows ? 'scripts/build.ps1' : 'scripts/build.sh'),
-    sdkExport: join(sdk, isWindows ? 'export.ps1' : 'export.sh'),
+    sdkExport: env.HUANGSHAN_SDK_EXPORT || join(sdk, isWindows ? 'export.ps1' : 'export.sh'),
     platform,
   }
 }
@@ -438,7 +444,11 @@ function quickExampleProject(example, paths, env = process.env) {
     join(REPO_PARENT, 'lckfb-hspi-ulp_example'),
     join(homedir(), 'huangshan-pi-workspace', 'lckfb-hspi-ulp_example'),
   ]))
-  return join(vendorRoot, example.vendorProject)
+  const vendorProject = join(vendorRoot, example.vendorProject)
+  if (example.sdkFallbackProject && !existsSync(join(vendorProject, 'SConstruct'))) {
+    return join(paths.sdk, example.sdkFallbackProject)
+  }
+  return vendorProject
 }
 
 function collectFlashImages(buildDir) {
@@ -472,22 +482,72 @@ function createFirmware(buildDir) {
 }
 
 function firmwareDelivery({ buildId, images }) {
-  return { buildId, firmware: images.map(({ absolutePath, ...artifact }) => artifact) }
+  return { buildId, firmware: images.map(({ absolutePath, data, ...artifact }) => artifact) }
 }
 
 function serveFirmwareImage(res, { buildId, index }) {
-  const build = [workspaceFirmware, ...exampleBuilds.values()].find(item => item?.buildId === buildId)
+  const build = PUBLIC_WORKER
+    ? publicArtifacts.get(buildId)
+    : [workspaceFirmware, ...exampleBuilds.values()].find(item => item?.buildId === buildId)
+  if (build?.expires <= Date.now()) {
+    publicArtifacts.delete(buildId)
+    return json(res, 404, { error: '编译产物已过期，请重新编译。' })
+  }
   const image = build?.images[index]
   if (!image) return json(res, 404, { error: '未找到该版本固件，请重新编译。' })
   try {
-    const stat = statSync(image.absolutePath)
-    if (stat.size !== image.size) throw new Error('固件大小已变更。')
-    const data = readFileSync(image.absolutePath)
+    const data = image.data || readFileSync(image.absolutePath)
     if (data.length !== image.size || createHash('sha256').update(data).digest('hex') !== image.sha256) throw new Error('固件已变更。')
     res.writeHead(200, corsHeaders({ 'Content-Type': 'application/octet-stream', 'Content-Length': data.length, 'Cache-Control': 'no-store' }))
     res.end(data)
   } catch (error) {
     json(res, 409, { error: error.message })
+  }
+}
+
+function runPublicBuild(res, { exampleId, files }) {
+  if (publicBuildRunning) throw new Error('黄山派编译器正忙，请稍后重试。')
+  const paths = resolveWorkspace()
+  const example = HUANGSHAN_QUICK_EXAMPLES.find(item => item.id === exampleId)
+  if (exampleId && !example) throw new Error('未知的黄山派例程。')
+  const job = mkdtempSync(join(tmpdir(), 'huangshan-build-'))
+  const workspace = join(job, 'workspace')
+  const project = join(workspace, 'project')
+  const source = example ? dirname(quickExampleProject(example, paths)) : paths.workspace
+  const command = `scons --board=${EXAMPLE_BOARD} -j4`
+  publicBuildRunning = true
+  function cleanup() {
+    publicBuildRunning = false
+    rmSync(job, { recursive: true, force: true })
+  }
+  try {
+    copyPublicBuildProject(source, workspace)
+    if (!example) writePublicApp(workspace, files)
+    const child = spawn('/usr/bin/timeout', ['--kill-after=5s', '180s', 'bash', '-c',
+      '. "$VIBEBOARD_SDK_EXPORT" && exec scons --board=sf32lb52-lchspi-ulp -j4'], {
+      cwd: project,
+      env: { ...process.env, HOME: job, VIBEBOARD_SDK_EXPORT: paths.sdkExport, SIFLI_SDK_PATH: paths.sdk },
+    })
+    runChildAsSse(res, child, {
+      startedAt: Date.now(),
+      command,
+      successPayload: () => {
+        const result = createFirmware(join(project, `build_${EXAMPLE_BOARD}_hcpu`))
+        const images = result.images.map(image => ({ ...image, data: readFileSync(image.absolutePath) }))
+        const now = Date.now()
+        for (const [id, build] of publicArtifacts) {
+          if (build.expires <= now) publicArtifacts.delete(id)
+        }
+        if (publicArtifacts.size >= 8) publicArtifacts.delete(publicArtifacts.keys().next().value)
+        publicArtifacts.set(result.buildId, { images, expires: now + PUBLIC_ARTIFACT_TTL })
+        const delivery = firmwareDelivery(result)
+        return { ...delivery, artifactSummary: { artifacts: delivery.firmware } }
+      },
+      onComplete: cleanup,
+    })
+  } catch (error) {
+    cleanup()
+    throw error
   }
 }
 
@@ -498,7 +558,9 @@ function runQuickExampleBuild(res, { exampleId }) {
   const paths = resolveWorkspace()
   const project = quickExampleProject(example, paths)
   if (!existsSync(paths.sdkExport) || !existsSync(join(project, 'SConstruct'))) {
-    throw new Error(example.sdkProject ? '请配置 SiFli SDK 后编译此例程。' : '请配置 SiFli SDK 和 OpenSiFli 黄山派例程仓库。')
+    throw new Error(example.sdkProject || example.sdkFallbackProject
+      ? '请配置包含此例程的 SiFli SDK。'
+      : '请配置 SiFli SDK 和 OpenSiFli 黄山派例程仓库。')
   }
 
   const buildDir = join(project, `build_${EXAMPLE_BOARD}_hcpu`)
@@ -816,7 +878,12 @@ function runLvglRender(body) {
 }
 
 function createServer() {
+  const sifliOta = createSifliOtaHandler({
+    root: process.env.SIFLI_OTA_ROOT,
+    origin: process.env.SIFLI_OTA_ORIGIN,
+  })
   return http.createServer((req, res) => {
+    if (sifliOta(req, res)) return
     if (req.method === 'OPTIONS') {
       res.writeHead(204, corsHeaders())
       res.end()
@@ -839,13 +906,17 @@ function createServer() {
         Connection: 'keep-alive',
       }))
       readJson(req)
-        .then(body => body.exampleId ? runQuickExampleBuild(res, body) : runBuild(res, { files: body.files }))
+        .then(body => {
+          if (PUBLIC_WORKER) return runPublicBuild(res, body)
+          return body.exampleId ? runQuickExampleBuild(res, body) : runBuild(res, { files: body.files })
+        })
         .catch(error => {
           sse(res, { done: true, status: 'failure', error: error.message })
           res.end()
         })
       return
     }
+    if (PUBLIC_WORKER) return json(res, 404, { error: '该操作在本地桥使用。' })
     if (req.method === 'POST' && req.url === '/huangshan/flash') {
       res.writeHead(200, corsHeaders({
         'Content-Type': 'text/event-stream',
@@ -917,8 +988,9 @@ if (process.argv.includes('--self-test')) {
 
 const isMain = process.argv[1] === fileURLToPath(import.meta.url)
 if (isMain) {
-  createServer().listen(PORT, '127.0.0.1', () => {
-    console.log(`huangshan-service listening on http://127.0.0.1:${PORT}`)
+  const host = process.env.HUANGSHAN_SERVICE_HOST || '127.0.0.1'
+  createServer().listen(PORT, host, () => {
+    console.log(`huangshan-service listening on http://${host}:${PORT}`)
   })
 }
 

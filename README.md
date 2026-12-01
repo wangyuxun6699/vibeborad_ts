@@ -150,6 +150,10 @@ docker compose up --build -d --wait
 
 后续迁移时，在本机或非生产构建机构建与服务器架构匹配的两个镜像，预载到服务器后使用同一份 Compose 配置和 `deploy/nginx.local.conf`。使用 `docker compose up --no-build --pull never -d --wait` 启动。默认端口仅绑定服务器回环地址，可通过 HTTPS 反向代理访问，开发板仍然接在运行浏览器的电脑上。[本地开发与服务器迁移指南](docs/guides/local-development.md) · [三平台入门烧录协作约定](cowork.md)
 
+公网工作台、ESP32-S3 HTTPS OTA 和黄山派 Bluetooth PAN OTA 的 Spark 配置与验收步骤见 [Spark 部署说明](deploy/spark/README.md)。
+
+「Aura 本地体验」提供 Luckfox Aura 的 Pocket Arcade 试玩、应用包下载、应用级 OTA 和 kiosk 加载回报。[板端安装与适配说明](hardware/rv1126b/README.md)
+
 ## 重构交接记录
 
 > 更新：2026-11-02。旧网页不再作为后续产品保留；本仓库进入能力拆分、问题整理与重构阶段。

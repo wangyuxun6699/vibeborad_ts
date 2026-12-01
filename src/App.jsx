@@ -291,8 +291,9 @@ export default function App() {
         <div className="header-inner">
           <div className="logo"><span className="logo-mark" aria-hidden="true">V</span>VibeBoard Micro</div>
           <nav className="workspace-switcher" aria-label="主导航">
+            <a href="?view=workbench">硬件工作台</a>
             <a href="?view=store">应用商店</a>
-            <button aria-current={!storeOpen ? 'page' : undefined} onClick={() => navigate(workspaceId)}>硬件工作台</button>
+            <button aria-current={!storeOpen ? 'page' : undefined} onClick={() => navigate(workspaceId)}>高级工具</button>
             <button aria-current={storeOpen ? 'page' : undefined} onClick={() => navigate(auraBoard.id)}>Aura 本地体验</button>
           </nav>
           <button className="settings-btn" onClick={() => setShowSettings(true)}>接口配置</button>

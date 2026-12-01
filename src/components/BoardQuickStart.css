@@ -30,7 +30,7 @@
 .board-workspace-tabs button[aria-pressed='true'] {
   border-color: var(--accent);
   background: var(--accent-muted);
-  color: var(--accent);
+  color: var(--accent-hover);
 }
 
 .board-quick-layout {
@@ -50,7 +50,7 @@
   overflow: auto;
 }
 
-.board-quick-layout .board-debug-target { background: var(--accent-muted); }
+.board-quick-layout .board-debug-target { background: var(--bg-primary); }
 .board-quick-device { padding-top: 8px; }
 
 .board-quick-examples {
@@ -111,7 +111,7 @@
   overflow: auto;
   color: var(--station-muted);
   border-radius: 8px;
-  background: var(--bg-primary);
+  background: var(--bg-tertiary);
   font: 12px/1.65 var(--font-mono);
   overflow-wrap: anywhere;
   white-space: pre-wrap;

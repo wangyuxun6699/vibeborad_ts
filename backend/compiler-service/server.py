@@ -32,14 +32,35 @@ BUILD_BASE   = Path(os.environ.get("BUILD_BASE", str(Path(tempfile.gettempdir())
 REMOTE_OTA_DIR = Path(os.environ.get("REMOTE_OTA_DIR", str(Path(tempfile.gettempdir()) / "vibeboard-remote-ota")))
 IDF_PATH     = Path(os.environ.get("IDF_PATH", "/opt/esp/idf"))
 BUILD_TIMEOUT_SECONDS = int(os.environ.get("BUILD_TIMEOUT_SECONDS", "300"))
-DEFAULT_OTA_WIFI_SSID = os.environ.get("DEFAULT_OTA_WIFI_SSID", "1-306")
-DEFAULT_OTA_WIFI_PASSWORD = os.environ.get("DEFAULT_OTA_WIFI_PASSWORD", "szyt1008")
+DEFAULT_OTA_WIFI_SSID = os.environ.get("DEFAULT_OTA_WIFI_SSID", "")
+DEFAULT_OTA_WIFI_PASSWORD = os.environ.get("DEFAULT_OTA_WIFI_PASSWORD", "")
 LVGL_SOURCE_DIR = Path(os.environ.get("LVGL_SOURCE_DIR", "/compiler/lvgl-8.3"))
 WSL_LVGL_SOURCE_DIR = os.environ.get("WSL_LVGL_SOURCE_DIR", "").strip()
 LVGL_PREVIEW_RUNNER_DIR = Path(os.environ.get("LVGL_PREVIEW_RUNNER_DIR", "/compiler/preview_runner"))
 LVGL_PREVIEW_MODE = os.environ.get("LVGL_PREVIEW_MODE", "auto").strip().lower()
 LVGL_PREVIEW_TIMEOUT_SECONDS = int(os.environ.get("LVGL_PREVIEW_TIMEOUT_SECONDS", "30"))
 PYTHON_BIN = os.environ.get("PYTHON", sys.executable or "python3")
+PUBLIC_BUILD_WORKER = os.environ.get("VIBEBOARD_PUBLIC_BUILD_WORKER") == "1"
+
+if PUBLIC_BUILD_WORKER:
+    app.config["MAX_CONTENT_LENGTH"] = 2 * 1024 * 1024
+
+    @app.before_request
+    def limit_public_routes():
+        if request.path not in {
+            "/health", "/examples", "/compile", "/compile-example", "/compile-ota-receiver",
+            "/compile-ble-ota-receiver", "/preview/lvgl", "/preview/lvgl/status",
+        }:
+            return jsonify({"error": "not found"}), 404
+        if request.path == "/compile" and request.method == "POST":
+            data = request.get_json(silent=True)
+            files = data.get("projectFiles", {}) if isinstance(data, dict) else None
+            if not isinstance(files, dict) or not isinstance(data.get("code"), str):
+                return jsonify({"error": "invalid source payload"}), 400
+            if len(files) > 256 or any(not re.fullmatch(r"[\w./\\-]{1,180}", path) for path in files):
+                return jsonify({"error": "invalid project filenames"}), 400
+            if not all(isinstance(value, str) for key, value in files.items() if key != "__selectedSkills"):
+                return jsonify({"error": "invalid project files"}), 400
 
 BUILD_BASE.mkdir(parents=True, exist_ok=True)
 REMOTE_OTA_DIR.mkdir(parents=True, exist_ok=True)
@@ -1500,6 +1521,9 @@ def run_idf_build(job_id: str, build_dir: Path, cleanup: bool = True):
            "-C", str(build_dir),
            "-B", str(build_dir / "build"),
            "build"]
+    if PUBLIC_BUILD_WORKER:
+        cmd = ["/usr/bin/timeout", "--kill-after=5s", f"{BUILD_TIMEOUT_SECONDS}s",
+               *cmd[:-1], "-D", "EXTRA_COMPONENT_DIRS=/opt/public-idf-components", cmd[-1]]
 
     log.info(f"[{job_id}] Build started")
     yield sse({"log": f"[{job_id}] Build started..."})
@@ -1522,6 +1546,13 @@ def run_idf_build(job_id: str, build_dir: Path, cleanup: bool = True):
         if cleanup:
             shutil.rmtree(build_dir, ignore_errors=True)
         return
+    except GeneratorExit:
+        if PUBLIC_BUILD_WORKER:
+            proc.terminate()
+            proc.wait()
+            if cleanup:
+                shutil.rmtree(build_dir, ignore_errors=True)
+        raise
     except Exception as e:
         yield sse({"done": True, "error": str(e)})
         if cleanup:
@@ -1919,7 +1950,7 @@ def compile_code():
     data = request.get_json(force=True)
     code = data.get("code", "").strip()
     project_files = dict(data.get("projectFiles", {}))
-    project_id = normalized_project_id(data.get("projectId"))
+    project_id = None if PUBLIC_BUILD_WORKER else normalized_project_id(data.get("projectId"))
 
     if not code:
         return jsonify({"error": "no code provided"}), 400
@@ -1981,7 +2012,7 @@ def compile_ota_receiver():
 
     job_id = uuid.uuid4().hex[:8]
     signature, _ = ota_receiver_signature(wifi_ssid, wifi_password, device_id, device_token, server_url)
-    build_dir = BUILD_BASE / f"ota-receiver-{signature[:16]}"
+    build_dir = BUILD_BASE / (job_id if PUBLIC_BUILD_WORKER else f"ota-receiver-{signature[:16]}")
 
     def generate():
         def locked_generate():
@@ -1989,6 +2020,8 @@ def compile_ota_receiver():
                 cache_status, agent = prepare_cached_ota_receiver(build_dir, wifi_ssid, wifi_password, device_id, device_token, server_url)
                 yield sse({"log": f"OTA receiver cache: {cache_status}"})
             except Exception as e:
+                if PUBLIC_BUILD_WORKER:
+                    shutil.rmtree(build_dir, ignore_errors=True)
                 yield sse({"done": True, "error": str(e)})
                 return
             if cache_status == "cache-hit":
@@ -1998,9 +2031,12 @@ def compile_ota_receiver():
                     cached.update({"agent": agent})
                     yield sse(cached)
                     return
-            yield from with_extra_done_metadata(run_idf_build(job_id, build_dir, cleanup=False), {"agent": agent})
+            yield from with_extra_done_metadata(run_idf_build(job_id, build_dir, cleanup=PUBLIC_BUILD_WORKER), {"agent": agent})
 
-        yield from with_build_dir_lock(job_id, build_dir, locked_generate)
+        if PUBLIC_BUILD_WORKER:
+            yield from locked_generate()
+        else:
+            yield from with_build_dir_lock(job_id, build_dir, locked_generate)
 
     return Response(generate(), content_type="text/event-stream",
                     headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})

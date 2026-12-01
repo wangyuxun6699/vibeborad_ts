@@ -6,8 +6,10 @@ import './index.css'
 import './App.css'
 
 const Workbench = lazy(() => import('./App.jsx'))
+const FleetPage = lazy(() => import('./fleet/FleetPage.jsx'))
 const route = new URLSearchParams(window.location.search)
-const openStore = route.get('view') === 'store' || (!route.has('board') && !['workbench', 'local'].includes(route.get('view')))
+const openStore = route.get('view') === 'store'
+const advanced = route.has('board') || ['tools', 'local'].includes(route.get('view'))
 
 function rememberInstallation(id) {
   const url = new URL(window.location.href)
@@ -28,10 +30,12 @@ ReactDOM.createRoot(document.getElementById('root')).render(
         <nav className="workspace-switcher" aria-label="主导航">
           <a href="?view=store" aria-current="page">应用商店</a>
           <a href="?view=workbench">硬件工作台</a>
-          <a href="?view=local">Aura 本地体验</a>
+          <a href="?view=tools">高级工具</a>
         </nav>
       </div></header>
       <StorePage store={storefront} newRequestId={newRequestId} initialInstallation={route.get('installation')} rememberInstallation={rememberInstallation} />
-    </div> : <Suspense fallback={<p role="status">正在加载工作台…</p>}><Workbench /></Suspense>}
+    </div> : <Suspense fallback={<p role="status">正在加载工作台…</p>}>
+      {advanced ? <Workbench /> : <FleetPage />}
+    </Suspense>}
   </React.StrictMode>,
 )
