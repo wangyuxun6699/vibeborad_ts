@@ -601,7 +601,7 @@ export default function HuangshanWorkspace({ settings, onOpenSettings }) {
               <Editor
                 key={activeFile}
                 language={activeFile.endsWith('SConscript') ? 'python' : 'c'}
-                theme="vs-dark"
+                theme="vs"
                 value={activeContent}
                 onChange={value => {
                   setFiles(prev => ({ ...prev, [activeFile]: value || '' }))

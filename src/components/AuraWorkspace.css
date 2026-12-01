@@ -1,0 +1,244 @@
+.aura-workspace {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+}
+
+.aura-inner {
+  width: min(calc(100% - 64px),1120px);
+  margin: 0 auto;
+  padding: clamp(28px,5vw,65px) 0 48px;
+}
+
+.aura-heading h1 {
+  font-size: clamp(32px,4vw,48px);
+}
+
+.aura-heading p,.aura-details p,.aura-disclosure p {
+  color: var(--text-secondary);
+  line-height: 1.7;
+}
+
+.aura-catalog-tools {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  margin: 30px 0 14px;
+}
+
+.aura-catalog-tools h2 {
+  font-size: 16px;
+}
+
+.aura-catalog-tools h2 span {
+  margin-left: 6px;
+  color: var(--text-muted);
+  font: 13px var(--font-mono);
+}
+
+.aura-catalog-tools input {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 9px 12px;
+  background: white;
+  font: inherit;
+  font-size: 13px;
+  min-width: 0;
+}
+
+.aura-card {
+  display: grid;
+  grid-template-columns: minmax(0,.95fr) minmax(0,1fr);
+  border: 1px solid var(--border);
+  background: white;
+  overflow: hidden;
+  border-radius: 12px;
+}
+
+.aura-disclosure + .aura-card {
+  margin-top: 28px;
+}
+
+.aura-cover {
+  min-width: 0;
+  display: grid;
+  place-items: center;
+  background: #131925;
+  padding: 16px;
+}
+
+.aura-cover img,.aura-cover iframe {
+  display: block;
+  width: min(100%,480px);
+  aspect-ratio: 4/3;
+  border: 0;
+  height: auto;
+}
+
+.aura-details {
+  align-self: center;
+  padding: clamp(20px,3vw,42px);
+}
+
+.aura-details h2 {
+  font-size: clamp(24px,3vw,36px);
+  letter-spacing: -.046em;
+  margin-bottom: 8px;
+}
+
+.aura-details p,.aura-disclosure p {
+  font-size: 14px;
+}
+
+.aura-specs {
+  display: grid;
+  gap: 7px;
+  margin: 20px 0;
+  font-size: 13px;
+}
+
+.aura-specs div {
+  display: flex;
+  gap: 20px;
+}
+
+.aura-specs dt {
+  color: var(--text-muted);
+}
+
+.aura-specs dd {
+  font-weight: 550;
+}
+
+.aura-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.aura-actions button,.aura-actions a {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 38px;
+  font: 600 14px var(--font-sans);
+  padding: 8px 16px;
+  border-radius: 7px;
+  text-decoration: none;
+}
+
+.aura-actions button {
+  border: 1px solid var(--accent);
+  color: white;
+  background: var(--accent);
+}
+
+.aura-actions button:hover {
+  background: var(--accent-hover);
+}
+
+.aura-actions a {
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+}
+
+.aura-actions a:hover {
+  background: var(--bg-primary);
+}
+
+.aura-actions + p {
+  margin-top: 12px;
+}
+
+.aura-disclosure,.aura-empty {
+  margin-top: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: white;
+  padding: 0 20px;
+}
+
+.aura-disclosure summary {
+  cursor: pointer;
+  padding: 16px 0;
+  font-weight: 600;
+}
+
+.aura-disclosure summary small {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-weight: 400;
+  margin-left: 12px;
+}
+
+.aura-disclosure[open] {
+  padding-bottom: 16px;
+}
+
+.aura-command {
+  margin-top: 10px;
+  padding: 10px 14px;
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.aura-command button,.aura-empty button {
+  padding: 5px 9px;
+  background: white;
+  border: 1px solid var(--border);
+  color: var(--accent);
+  border-radius: 5px;
+}
+
+.aura-command span {
+  margin-left: 8px;
+  font-size: 12px;
+}
+
+.aura-command pre {
+  margin-top: 8px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: all;
+  font: 12px/1.6 var(--font-mono);
+}
+
+.aura-disclosure label {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  font-size: 13px;
+  margin: 12px 0;
+}
+
+.aura-disclosure input {
+  max-width: 100%;
+}
+
+.aura-empty {
+  padding: 32px;
+  text-align: center;
+}
+
+.aura-empty button {
+  margin-top: 12px;
+}
+
+@media(max-width:700px) {
+  .aura-inner {
+    width: calc(100% - 32px);
+  }
+  .aura-card {
+    grid-template-columns: 1fr;
+  }
+  .aura-catalog-tools input {
+    width: 54%;
+  }
+  .aura-cover {
+    padding: 8px;
+  }
+}

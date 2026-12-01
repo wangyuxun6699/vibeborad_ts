@@ -1,0 +1,23 @@
+[Unit]
+Description=VibeBoard Aura platform install client
+ConditionPathExists=/etc/vibeboard/platform-device.json
+Wants=network-online.target
+After=network-online.target vibeboard-api.service vibeboard-kiosk.service
+Requires=vibeboard-api.service
+
+[Service]
+User=aura
+Group=aura
+ExecStart=/usr/bin/python3 /userdata/vibeboard/runtime/platform_device.py
+StateDirectory=vibeboard-platform-device
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/userdata/vibeboard/app /userdata/vibeboard/releases
+PrivateTmp=yes
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

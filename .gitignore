@@ -8,6 +8,7 @@ __pycache__/
 .env
 *.log
 .DS_Store
+._*
 
 # Local presentation/source-material workspaces
 outputs/

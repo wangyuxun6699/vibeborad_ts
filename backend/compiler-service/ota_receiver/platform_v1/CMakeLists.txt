@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.16)
+include($ENV{IDF_PATH}/tools/cmake/project.cmake)
+if(NOT DEFINED PROJECT_VER)
+    set(PROJECT_VER "1.0.0")
+endif()
+project(vb_native_v1)

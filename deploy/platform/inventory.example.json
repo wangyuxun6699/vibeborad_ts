@@ -1,0 +1,11 @@
+{
+  "accounts": [
+    { "id": "owner", "scopes": ["read", "install"] },
+    { "id": "observer", "scopes": ["read"] }
+  ],
+  "devices": [
+    { "id": "my-aura", "name": "我的 Aura", "ownerId": "owner", "boardId": "rv1126b-aura" },
+    { "id": "my-s3", "name": "我的实战派", "ownerId": "owner", "boardId": "szpi_esp32s3" }
+  ],
+  "apps": []
+}

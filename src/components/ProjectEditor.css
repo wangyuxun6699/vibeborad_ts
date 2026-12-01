@@ -219,7 +219,7 @@
 .pe-compile-btn {
   background: var(--accent);
   border: none;
-  color: #000;
+  color: white;
   padding: 4px 14px;
   border-radius: 4px;
   font-size: 12px;
@@ -269,5 +269,80 @@
 
   .pe-tree-row {
     font-size: 11px;
+  }
+}
+
+.pe-shell {
+  grid-template-columns: clamp(146px,12vw,205px) minmax(0,1fr);
+}
+
+.pe-sidebar-header {
+  height: 44px;
+  color: var(--text-primary);
+  font-size: 13px;
+}
+
+.pe-tree-heading {
+  padding-top: 8px;
+  font-size: 11px;
+}
+
+.pe-tree-row {
+  min-height: 29px;
+}
+
+.pe-topbar .pe-tabs-actions {
+  margin-left: auto;
+}
+
+.pe-files-toggle {
+  display: none;
+  color: var(--accent);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 4px 8px;
+  background: white;
+}
+
+.pe-source-fallback {
+  width: 100%;
+  height: 100%;
+  min-height: 90px;
+  background: white;
+  color: var(--text-primary);
+  border: 0;
+  padding: 12px;
+  font: 13px/1.6 var(--font-mono);
+  resize: none;
+  tab-size: 4;
+}
+
+@media (max-width:760px) {
+  .pe-shell {
+    position: relative;
+    display: flex;
+  }
+  .pe-main {
+    width: 100%;
+  }
+  .pe-files-toggle {
+    display: block;
+  }
+  .pe-sidebar {
+    display: none;
+  }
+  .pe-shell[data-files-open=true] .pe-sidebar {
+    display: flex;
+    position: absolute;
+    z-index: 5;
+    inset: 0 auto 40px 0;
+    width: min(240px,75%);
+    box-shadow: 4px 4px 16px #26334422;
+  }
+  .pe-shell[data-files-open=true] .pe-main {
+    pointer-events: none;
+  }
+  .pe-shell[data-files-open=true] .pe-files-toggle {
+    pointer-events: auto;
   }
 }

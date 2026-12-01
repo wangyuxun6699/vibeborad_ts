@@ -261,8 +261,9 @@ export default function LogPanel({ onAnalyze, onDeviceEvidence }) {
       {/* Header */}
       <div className="log-header">
         <div className="log-title">
-          <span className="log-icon">📟</span>
+
           <span>设备日志</span>
+          <span className={`log-state ${statusDot}`} role="status">{{idle:'未连接',connecting:'连接中',connected:'已连接',disconnected:'连接已断开',error:'连接出错'}[connStatus]}</span>
           {counts.E > 0 && <span className="badge error">{counts.E} ERR</span>}
           {counts.W > 0 && <span className="badge warn">{counts.W} WARN</span>}
         </div>
@@ -275,7 +276,7 @@ export default function LogPanel({ onAnalyze, onDeviceEvidence }) {
           >
             {copyState === 'ok' ? '✓' : '⧉'}
           </button>
-          <button className="icon-btn" onClick={() => setLines([])} title="清空日志">🗑</button>
+          <button className="icon-btn" onClick={() => setLines([])} title="清空日志">清空</button>
           {onAnalyze && lines.length > 0 && (
             <button className="icon-btn analyze-btn"
               onClick={() => {
@@ -306,14 +307,14 @@ export default function LogPanel({ onAnalyze, onDeviceEvidence }) {
         {source === 'wifi' && (
           <input className="log-ip-input" value={wifiIp}
             onChange={e => setWifiIp(e.target.value)}
-            placeholder="192.168.1.88" />
+            aria-label="设备 IP 地址" placeholder="设备 IP 地址" />
         )}
 
         {source === 'serial' && serialHint && (
           <span className="serial-hint" title={serialHint}>{serialHint}</span>
         )}
 
-        <div className={`conn-dot ${statusDot}`} title={connStatus} />
+
 
         {connStatus === 'connected' ? (
           <button className="log-conn-btn stop" onClick={disconnect}>断开</button>
@@ -337,16 +338,16 @@ export default function LogPanel({ onAnalyze, onDeviceEvidence }) {
         ))}
         <input className="log-search" value={search}
           onChange={e => setSearch(e.target.value)}
-          placeholder="搜索..." />
+          aria-label="搜索日志" placeholder="搜索日志" />
       </div>
 
       {/* Log lines */}
       <div className="log-lines" ref={listRef} onScroll={handleScroll}>
-        {visible.length === 0 && connStatus !== 'connected' && (
+        {visible.length === 0 && (
           <div className="log-empty">
-            <div>📡</div>
-            <p>连接设备后开始接收日志</p>
-            <p className="log-empty-sub">支持 WiFi WebSocket 和 USB 串口</p>
+            <span className="log-signal" aria-hidden="true">⌁</span>
+            <p>{lines.length ? '没有匹配的日志' : connStatus === 'connected' ? '正在等待设备输出' : '等待设备连接'}</p>
+            <p className="log-empty-sub">{lines.length ? '调整日志级别或搜索词。' : connStatus === 'connected' ? '下一条日志将在这里显示。' : source === 'wifi' ? '输入设备 IP 后连接 WiFi 日志。' : '连接 USB 线，再选择设备串口。'}</p>
           </div>
         )}
         {visible.map(l => (
