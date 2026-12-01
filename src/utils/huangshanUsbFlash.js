@@ -111,7 +111,7 @@ function loadProtocol() {
   return protocolReady
 }
 
-export async function flashHuangshanOverUsb({ port, images, onLog, onProgress }) {
+export async function flashHuangshanOverUsb({ port, images, requiredLayout, fallbackLayout, layoutError, onLog, onProgress, onWritten }) {
   if (!isHuangshanUsbPort(port)) throw new Error('请连接黄山派的 CH340 USB 串口。')
   const files = validateHuangshanImages(images)
   if (activeFlash) throw new Error('已有黄山派 USB 烧录任务，请等待结束。')
@@ -126,6 +126,21 @@ export async function flashHuangshanOverUsb({ port, images, onLog, onProgress })
     serial = await openSerial(port)
     onLog?.('正在连接 SF32LB52 并上传 SiFli RAM 烧录程序…')
     await startRamLoader(serial, protocol, onProgress)
+    if (requiredLayout) {
+      onLog?.('正在确认 OTA 引导、PAN 和分区布局…')
+      async function matchesLayout(parts) {
+        for (const part of parts) {
+          await serial.write(encoder.encode(protocol.verify_command(part.address, part.size, part.crc)))
+          const timeout = 4000 + 500 * Math.ceil(part.size / 1048576)
+          if (await waitForText(serial, ['OK', 'Fail'], timeout) !== 'OK') return false
+        }
+        return true
+      }
+      if (!await matchesLayout(requiredLayout) && (!fallbackLayout || !await matchesLayout(fallbackLayout))) {
+        throw new Error(layoutError)
+      }
+      onLog?.('只写应用分区，保留设备配对和 PAN 配置。')
+    }
 
     const total = files.reduce((sum, file) => sum + file.data.byteLength, 0)
     let written = 0
@@ -138,6 +153,7 @@ export async function flashHuangshanOverUsb({ port, images, onLog, onProgress })
       onLog?.(`${file.name} 校验通过`)
     }
 
+    await onWritten?.()
     try {
       await serial.write(encoder.encode(protocol.soft_reset_command()))
     } catch (error) {

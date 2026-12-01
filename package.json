@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 5173",
     "build": "vite build",
+    "wifi:scan": "node public/firmware/tools/windows-wifi-scanner.mjs",
     "platform:start": "npm --prefix apps/platform-api start",
     "platform:typecheck": "npm --prefix apps/platform-api run typecheck",
     "test:platform-boundaries": "node scripts/test-platform-boundaries.mjs",

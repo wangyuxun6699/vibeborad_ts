@@ -1,0 +1,28 @@
+services:
+  web:
+    networks: [platform, compiler, default, sifli-build]
+
+  huangshan:
+    image: ${SIFLI_RUNTIME_IMAGE:-vibeboard/esp32-compiler:cd7b39b5-idf5.4}
+    user: "${SIFLI_BUILD_UID:-1001}:${SIFLI_BUILD_GID:-1001}"
+    init: true
+    entrypoint: ["/usr/bin/node"]
+    command: ["backend/huangshan-service/server.mjs"]
+    environment:
+      HOME: /tmp
+      QEMU_LD_PREFIX: /opt/sifli-x86
+      SIFLI_SDK_PATH: /opt/sifli-sdk
+      HUANGSHAN_SDK_EXPORT: /app/deploy/spark/sifli-env.sh
+      HUANGSHAN_WORKSPACE: /opt/huangshan-workspace
+    networks: [sifli-build]
+    volumes:
+      - /usr/bin/node:/usr/bin/node:ro
+      - ./sdk:/opt/sifli-sdk
+      - ./toolchain-arm64:/opt/sifli-toolchain:ro
+      - ./sifli-python:/opt/sifli-python:ro
+      - ./sifli-x86:/opt/sifli-x86:ro
+      - ./huangshan-workspace:/opt/huangshan-workspace
+
+networks:
+  sifli-build:
+    internal: true

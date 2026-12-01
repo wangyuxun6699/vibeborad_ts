@@ -1,0 +1,134 @@
+{
+  "esp-ota-test": {
+    "boardId": "szpi_esp32s3",
+    "version": "1.0.20",
+    "filename": "app-ota.bin",
+    "size": 941280,
+    "sha256": "84f242ef316d0ddd0c428fe59f837cac233de736c5522864d259d86d34815cbb",
+    "usbMd5": "8baf2234e9e265d3cd964978c7278fc9"
+  },
+  "esp-serial": {
+    "boardId": "szpi_esp32s3",
+    "version": "1.0.21",
+    "filename": "serial-heartbeat.bin",
+    "size": 941440,
+    "sha256": "978201997bb51e4a5204191762e09e36368372c17eac7ac5a7f111a554baa927",
+    "usbMd5": "20953b3d33553033b26967aba6e6894d"
+  },
+  "01-boot_key": {
+    "boardId": "szpi_esp32s3",
+    "version": "1.0.22",
+    "filename": "boot-key.bin",
+    "size": 947136,
+    "sha256": "720a46fed0a26dd0504ec93cf5b467a2280d97fce487a9b85d52f083ac6c4d95",
+    "usbMd5": "443e49ac628550f304e86c334d2b8a5b"
+  },
+  "sifli-ota-test": {
+    "boardId": "sf32lb52-lchspi-ulp",
+    "version": "1.0.5",
+    "filename": "main.bin",
+    "size": 1503624,
+    "sha256": "890908588286e6b8062c7a914c2ca4f847679208d000f44bf7e856ee07ccbbfe"
+  },
+  "sifli-hello": {
+    "boardId": "sf32lb52-lchspi-ulp",
+    "version": "1.0.6",
+    "filename": "hello-main.bin",
+    "size": 1503648,
+    "sha256": "522fe2d28d219d77d82d2a56f577d2dbaffaa754f3964799da3bf165e2511693"
+  },
+  "02-attitude": {
+    "boardId": "szpi_esp32s3",
+    "version": "1.0.23",
+    "filename": "02-attitude.bin",
+    "size": 963456,
+    "sha256": "940ba7c7f8e6b118f37d64c56c9425ff8907372179b5cb2c8a05e827265d9cf2",
+    "usbMd5": "c5d9d2f6c534ca0ec8d1e7cb32f8eff6"
+  },
+  "03-micro_sd": {
+    "boardId": "szpi_esp32s3",
+    "version": "1.0.24",
+    "filename": "03-micro_sd.bin",
+    "size": 1194224,
+    "sha256": "279fc662e07af62130788383d6c7176d6d85edc154f1863447b5495572520e89",
+    "usbMd5": "5690188ac961e6e94a34c9ea870dc7a1"
+  },
+  "04-audio_es7210": {
+    "boardId": "szpi_esp32s3",
+    "version": "1.0.25",
+    "filename": "04-audio_es7210.bin",
+    "size": 1238176,
+    "sha256": "4d27aae7e350f0d5612bae60aa95050b4e46cbd7445186b66384061d22b86985",
+    "usbMd5": "7b7ac382d028337228452fdc03461fc2"
+  },
+  "05-audio_es8311": {
+    "boardId": "szpi_esp32s3",
+    "version": "1.0.26",
+    "filename": "05-audio_es8311.bin",
+    "size": 1626704,
+    "sha256": "555febc9956e9ab74a5271d5f600a610ad15ecd22fb303a1baa209bfed6b0093",
+    "usbMd5": "52de23199522a617ce8481c70200f229"
+  },
+  "06-lcd": {
+    "boardId": "szpi_esp32s3",
+    "version": "1.0.18",
+    "filename": "06-lcd.bin",
+    "size": 1181824,
+    "sha256": "83dfffe96b87b2e022d2d3db44ef2e6fd075ef2bc99627ba9ae9ab029cb6bdca",
+    "usbMd5": "a89a930eb10dc8e2d634c363e1eb5516"
+  },
+  "07-lcd_camera": {
+    "boardId": "szpi_esp32s3",
+    "version": "1.0.19",
+    "filename": "07-lcd_camera.bin",
+    "size": 1255856,
+    "sha256": "f432878c2eac1701ff5c049b165cd7401370bcfabe75962918844e566855f06e",
+    "usbMd5": "d45d9b3f8199ee8c373578cae5590687"
+  },
+  "08-lcd_lvgl": {
+    "boardId": "szpi_esp32s3",
+    "version": "1.0.27",
+    "filename": "08-lcd_lvgl.bin",
+    "size": 1318688,
+    "sha256": "13b7631506f53b89c4fe01519b5775fcb06f7716f24965719723244fd5795410",
+    "usbMd5": "3aa779b03895f07cd7be769dc1fd8942"
+  },
+  "10-ble_hid_device": {
+    "boardId": "szpi_esp32s3",
+    "version": "1.0.29",
+    "filename": "10-ble_hid_device.bin",
+    "size": 1633440,
+    "sha256": "f17059e3f76c90b5a93813e9005984205da8a70f0791d5fc8448903e50a3ae3b",
+    "usbMd5": "2a77d85f48d2120e00405e0c5bc89786"
+  },
+  "11-mp3_player": {
+    "boardId": "szpi_esp32s3",
+    "version": "1.0.32",
+    "filename": "11-mp3_player.bin",
+    "size": 1441104,
+    "sha256": "cb123d7da3f0956f350392946c6d169890cc863a80d1baefe2c51227ae7e4244",
+    "usbMd5": "40dfa7d899d91313af1a24f446e572c4"
+  },
+  "sifli-rgb": {
+    "boardId": "sf32lb52-lchspi-ulp",
+    "version": "1.0.7",
+    "filename": "sdk-rgb.bin",
+    "size": 1506424,
+    "sha256": "11965b719aedd392f49d2a471c672ec686a306be3038fb4957f9c5306901919a"
+  },
+  "sifli-ws2812": {
+    "boardId": "sf32lb52-lchspi-ulp",
+    "version": "1.0.8",
+    "filename": "ws2812.bin",
+    "size": 1506432,
+    "sha256": "df23ce3aad3f1d2d8b43c5accfdd8359a7328be7802aee6f71f5a2a87aa52496"
+  },
+  "09-wifi_scan_connect": {
+    "boardId": "szpi_esp32s3",
+    "version": "1.0.28",
+    "filename": "wifi-scan-connect.bin",
+    "size": 1662496,
+    "sha256": "75c6bf7351cd28a927c52d3cad0a0dbe0928f14066ed25ce8fd8bbad3ed67894",
+    "usbMd5": "ebc02e3e0e062a9b5f52dbff6b2b5b33"
+  }
+}

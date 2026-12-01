@@ -1,4 +1,5 @@
 #include <string.h>
+#include <time.h>
 #include "esp_event.h"
 #include "esp_log.h"
 #include "esp_netif.h"
@@ -14,16 +15,36 @@
 #endif
 
 static bool local_ready;
+static esp_netif_t *station;
 static const char identity[] = "VIBEBOARD-FLEET/1/" VB_BOARD_ID "|";
 
-__attribute__((weak)) bool vibe_application_start(void)
+#ifdef VB_HAS_APPLICATION
+bool vibe_application_start(void);
+#else
+static bool vibe_application_start(void)
 {
     return true;
 }
+#endif
 
 static bool receiver_health(void)
 {
     return local_ready;
+}
+
+static bool network_ready(void)
+{
+    esp_netif_ip_info_t ip;
+    // A cold boot starts near the Unix epoch. A warm boot can retain a usable clock.
+    const time_t january_2024 = 1704067200;
+    return esp_netif_is_netif_up(station) && esp_netif_get_ip_info(station, &ip) == ESP_OK &&
+           ip.ip.addr != 0 && time(NULL) >= january_2024;
+}
+
+static void start_network_clock(void *context, esp_event_base_t base, int32_t id, void *data)
+{
+    esp_err_t err = esp_netif_sntp_start();
+    if (err != ESP_OK) ESP_LOGW("VibeBoard", "Could not start SNTP: %s", esp_err_to_name(err));
 }
 
 static void network_event(void *context, esp_event_base_t base, int32_t id, void *data)
@@ -56,7 +77,8 @@ void app_main(void)
     bool configured = load_wifi(ssid, pass);
     ESP_ERROR_CHECK(esp_netif_init());
     ESP_ERROR_CHECK(esp_event_loop_create_default());
-    ESP_ERROR_CHECK(esp_netif_create_default_wifi_sta() ? ESP_OK : ESP_ERR_NO_MEM);
+    station = esp_netif_create_default_wifi_sta();
+    ESP_ERROR_CHECK(station ? ESP_OK : ESP_ERR_NO_MEM);
     wifi_init_config_t init = WIFI_INIT_CONFIG_DEFAULT();
     ESP_ERROR_CHECK(esp_wifi_init(&init));
     ESP_ERROR_CHECK(esp_wifi_set_storage(WIFI_STORAGE_RAM));
@@ -66,6 +88,7 @@ void app_main(void)
         vb_wifi_setup_scan(VB_BOARD_ID);
         return;
     }
+    vb_platform_ota_console_init();
     wifi_config_t wifi = {0};
     memcpy(wifi.sta.ssid, ssid, strlen(ssid));
     memcpy(wifi.sta.password, pass, strlen(pass));
@@ -75,10 +98,12 @@ void app_main(void)
 #endif
     ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_STA, &wifi));
     ESP_ERROR_CHECK(esp_event_handler_register(WIFI_EVENT, ESP_EVENT_ANY_ID, network_event, NULL));
-    ESP_ERROR_CHECK(esp_wifi_start());
     esp_sntp_config_t clock = ESP_NETIF_SNTP_DEFAULT_CONFIG("pool.ntp.org");
+    clock.start = false;
     ESP_ERROR_CHECK(esp_netif_sntp_init(&clock));
+    ESP_ERROR_CHECK(esp_event_handler_register(IP_EVENT, IP_EVENT_STA_GOT_IP, start_network_clock, NULL));
+    ESP_ERROR_CHECK(esp_wifi_start());
     local_ready = vibe_application_start();
     ESP_LOGI("VibeBoard", "%s", identity);
-    ESP_ERROR_CHECK(vb_platform_ota_start(VB_BOARD_ID, receiver_health));
+    ESP_ERROR_CHECK(vb_platform_ota_start(VB_BOARD_ID, receiver_health, network_ready));
 }

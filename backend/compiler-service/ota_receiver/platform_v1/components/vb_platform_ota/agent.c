@@ -1,13 +1,16 @@
 #include "internal.h"
 #include "vb_platform_ota.h"
+#include <inttypes.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "esp_app_desc.h"
+#include "esp_log.h"
 #include "esp_mac.h"
 #include "esp_ota_ops.h"
 #include "esp_system.h"
 #include "esp_task_wdt.h"
+#include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "nvs.h"
@@ -17,6 +20,7 @@
 #endif
 
 enum { STAGED = 1, SUCCESS, FAILED, ROLLED_BACK };
+static const char *TAG = "vb_ota_agent";
 typedef struct {
     uint32_t format, phase, address, length;
     char install_id[VB_ID_SIZE], version[VB_VERSION_SIZE], sha256[VB_SHA_SIZE], error[96];
@@ -25,6 +29,7 @@ typedef struct {
 static struct {
     const char *board;
     bool (*health)(void);
+    bool (*network_ready)(void);
     TaskHandle_t task;
 } agent;
 
@@ -48,7 +53,7 @@ static bool valid_receipt(const receipt_t *r)
            memchr(r->error, 0, sizeof(r->error));
 }
 
-static bool credentials(vb_credentials_t *c)
+bool vb_load_credentials(vb_credentials_t *c)
 {
     nvs_handle_t nvs;
     if (nvs_open("vb_device", NVS_READONLY, &nvs) != ESP_OK) return false;
@@ -77,8 +82,10 @@ static int claim(const vb_credentials_t *c, cJSON **reply)
     bool fields = cJSON_AddStringToObject(body, "boardId", agent.board) &&
                   cJSON_AddStringToObject(body, "hardwareId", hwid) &&
                   cJSON_AddStringToObject(body, "version", esp_app_get_description()->version);
+    if (fields && vb_console_ready()) cJSON_AddBoolToObject(body, "console", true);
     char *json = fields ? cJSON_PrintUnformatted(body) : NULL;
     int status = json ? vb_api_post(c, "/api/v1/fleet/board/check", json, reply) : 0;
+    if (status == 200 && vb_console_ready()) vb_console_session(cJSON_GetObjectItemCaseSensitive(*reply, "console"));
     cJSON_free(json);
     cJSON_Delete(body);
     return status;
@@ -95,6 +102,7 @@ static int report(const vb_credentials_t *credentials, const receipt_t *r, const
     if (!strcmp(state, "succeeded"))
         ok = ok && cJSON_AddStringToObject(message, "version", r->version) && cJSON_AddStringToObject(message, "sha256", r->sha256);
     if (r->error[0]) ok = ok && cJSON_AddStringToObject(message, "error", r->error);
+    if (ok && fleet_device(credentials) && strcmp(state, "downloading")) vb_console_attach(message);
     char *body = ok ? cJSON_PrintUnformatted(message) : NULL;
     int status = body ? vb_api_post(credentials, path, body, NULL) : 0;
     cJSON_free(body);
@@ -128,7 +136,7 @@ static bool collect_result(nvs_handle_t nvs, const vb_credentials_t *c, receipt_
     return removed == ESP_ERR_NVS_NOT_FOUND || (removed == ESP_OK && nvs_commit(nvs) == ESP_OK);
 }
 
-static void check_boot(receipt_t *r)
+static void check_boot(nvs_handle_t nvs, receipt_t *r)
 {
     const esp_partition_t *running = esp_ota_get_running_partition();
     esp_ota_img_states_t state;
@@ -149,18 +157,27 @@ static void check_boot(receipt_t *r)
         result(r, FAILED, "running slot has no verifiable boot state");
         return;
     }
+    int64_t verify_start = esp_timer_get_time();
     bool matches = vb_image_matches(running, r->length, r->version, r->sha256);
+    ESP_LOGI(TAG, "Boot %s: Flash verification %" PRId64 " ms (%s)", r->version,
+             (esp_timer_get_time() - verify_start) / 1000, matches ? "matched" : "mismatch");
     bool monitored = tentative && esp_task_wdt_add(NULL) == ESP_OK;
     bool healthy = matches && (!tentative || monitored) && agent.health();
     if (monitored) esp_task_wdt_delete(NULL);
     if (!healthy) {
-        if (tentative) esp_ota_mark_app_invalid_rollback_and_reboot();
-        result(r, FAILED, "running image or local self-test did not match");
+        const char *reason = !matches ? "running image digest or identity mismatch"
+            : tentative && !monitored ? "startup watchdog could not be armed" : "local application startup failed";
+        result(r, FAILED, reason);
+        if (tentative) {
+            persist(nvs, r);
+            esp_ota_mark_app_invalid_rollback_and_reboot();
+        }
         return;
     }
     if (tentative && esp_ota_mark_app_valid_cancel_rollback() != ESP_OK) {
-        esp_ota_mark_app_invalid_rollback_and_reboot();
         result(r, FAILED, "boot confirmation failed");
+        persist(nvs, r);
+        esp_ota_mark_app_invalid_rollback_and_reboot();
         return;
     }
     result(r, SUCCESS, "");
@@ -187,6 +204,8 @@ static void install(nvs_handle_t nvs, const vb_credentials_t *c, cJSON *job, rec
     const char *reason = "unsupported native release";
     if (release_fields(job, &release)) {
         const esp_partition_t *target = esp_ota_get_next_update_partition(NULL);
+        if (fleet_device(c)) vb_console_installing(true);
+        ESP_LOGI(TAG, "OTA %s: preparing firmware download", release.version);
         report(c, r, "downloading");
         reason = vb_download(&release, target, &r->length);
         if (!reason) {
@@ -196,6 +215,7 @@ static void install(nvs_handle_t nvs, const vb_credentials_t *c, cJSON *job, rec
             r->phase = STAGED;
             // Persist the evidence before changing boot selection. A reset at either side remains recoverable.
             if (persist(nvs, r) == ESP_OK && esp_ota_set_boot_partition(target) == ESP_OK) {
+                ESP_LOGI(TAG, "OTA %s: selected new boot slot", release.version);
                 report(c, r, "starting");
                 esp_restart();
             }
@@ -203,6 +223,7 @@ static void install(nvs_handle_t nvs, const vb_credentials_t *c, cJSON *job, rec
         }
     }
     result(r, FAILED, reason);
+    if (fleet_device(c)) vb_console_installing(false);
     persist(nvs, r);
 }
 
@@ -220,13 +241,27 @@ static void worker(void *arg)
     size_t len = sizeof(receipt);
     esp_err_t read = nvs_get_blob(nvs, "receipt", &receipt, &len);
     if (read != ESP_OK || len != sizeof(receipt) || !valid_receipt(&receipt)) memset(&receipt, 0, sizeof(receipt));
-    check_boot(&receipt); // Boot acceptance works offline, before contacting the platform.
+    check_boot(nvs, &receipt); // Boot acceptance works offline, before contacting the platform.
     if (receipt.phase) persist(nvs, &receipt);
     vb_credentials_t c = {0};
+    if (vb_load_credentials(&c) && fleet_device(&c)) {
+        vb_console_start(agent.network_ready);
+        if (receipt.phase) vb_console_rejoin();
+    }
     for (;;) {
-        if (credentials(&c)) {
+        if (!agent.network_ready()) {
+            vTaskDelay(pdMS_TO_TICKS(1000));
+            continue;
+        }
+        int retry_ms = 10000;
+        if (vb_load_credentials(&c)) {
             if (receipt.phase) {
-                if (collect_result(nvs, &c, &receipt)) memset(&receipt, 0, sizeof(receipt));
+                if (collect_result(nvs, &c, &receipt)) {
+                    ESP_LOGI(TAG, "Boot %s: Spark acknowledged update result", receipt.version);
+                    memset(&receipt, 0, sizeof(receipt));
+                } else {
+                    retry_ms = 3000;
+                }
             } else {
                 cJSON *reply = NULL;
                 if (claim(&c, &reply) == 200) {
@@ -236,15 +271,16 @@ static void worker(void *arg)
                 cJSON_Delete(reply);
             }
         }
-        vTaskDelay(pdMS_TO_TICKS(10000));
+        vTaskDelay(pdMS_TO_TICKS(retry_ms));
     }
 }
 
-esp_err_t vb_platform_ota_start(const char *board_id, bool (*health)(void))
+esp_err_t vb_platform_ota_start(const char *board_id, bool (*health)(void), bool (*network_ready)(void))
 {
-    if (!board_id || !vb_safe_id(board_id) || !health) return ESP_ERR_INVALID_ARG;
+    if (!board_id || !vb_safe_id(board_id) || !health || !network_ready) return ESP_ERR_INVALID_ARG;
     if (agent.task) return ESP_ERR_INVALID_STATE;
     agent.board = board_id;
     agent.health = health;
+    agent.network_ready = network_ready;
     return xTaskCreate(worker, "vb_platform_ota", 16384, NULL, 4, &agent.task) == pdPASS ? ESP_OK : ESP_ERR_NO_MEM;
 }

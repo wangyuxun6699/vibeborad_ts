@@ -1,0 +1,72 @@
+x-public-worker: &public-worker
+  pull_policy: never
+  restart: unless-stopped
+  init: true
+  user: "${SIFLI_BUILD_UID:-1001}:${SIFLI_BUILD_GID:-1001}"
+  read_only: true
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+  cpus: 4
+  mem_limit: 4g
+  pids_limit: 384
+  tmpfs: ["/tmp:rw,nosuid,nodev,exec,size=1800m,mode=1777"]
+
+services:
+  web:
+    networks: [platform, compiler, default, sifli-build, public-esp, public-sifli]
+
+  public-esp:
+    <<: *public-worker
+    image: ${SIFLI_RUNTIME_IMAGE:-vibeboard/esp32-compiler:cd7b39b5-idf5.4}
+    environment:
+      HOME: /tmp/builds/.home
+      VIBEBOARD_PUBLIC_BUILD_WORKER: "1"
+      DEFAULT_OTA_WIFI_SSID: ""
+      DEFAULT_OTA_WIFI_PASSWORD: ""
+      BUILD_TIMEOUT_SECONDS: "180"
+      LVGL_PREVIEW_MODE: intent
+      CCACHE_DISABLE: "1"
+      IDF_COMPONENT_MANAGER: "0"
+    entrypoint:
+      - /bin/bash
+      - -ec
+      - |
+        mkdir -p "$$HOME/.cache/Espressif"
+        source /opt/esp/idf/export.sh >/dev/null
+        exec gunicorn -w 1 --threads 3 --timeout 210 -b 0.0.0.0:8760 server:app
+    volumes:
+      - ./service/backend/compiler-service/server.py:/compiler/server.py:ro
+      - ./service/backend/compiler-service/ble_ota_receiver/main/main.c:/compiler/ble_ota_receiver/main/main.c:ro
+      - ./public-idf-components:/opt/public-idf-components:ro
+    networks: [public-esp]
+
+  public-sifli:
+    <<: *public-worker
+    image: ${SIFLI_RUNTIME_IMAGE:-vibeboard/esp32-compiler:cd7b39b5-idf5.4}
+    working_dir: /app
+    entrypoint: ["/usr/bin/node"]
+    command: ["backend/huangshan-service/server.mjs"]
+    environment:
+      HOME: /tmp
+      QEMU_LD_PREFIX: /opt/sifli-x86
+      SIFLI_SDK_PATH: /opt/sifli-sdk
+      HUANGSHAN_SDK_EXPORT: /app/deploy/spark/sifli-env.sh
+      HUANGSHAN_WORKSPACE: /opt/huangshan-workspace
+      HUANGSHAN_EXAMPLES_PATH: /app/examples/huangshan-vendor
+      HUANGSHAN_SERVICE_HOST: 0.0.0.0
+      HUANGSHAN_PUBLIC_BUILD_WORKER: "1"
+    volumes:
+      - /usr/bin/node:/usr/bin/node:ro
+      - ./service:/app:ro
+      - ./sdk:/opt/sifli-sdk:ro
+      - ./toolchain-arm64:/opt/sifli-toolchain:ro
+      - ./sifli-python:/opt/sifli-python:ro
+      - ./sifli-x86:/opt/sifli-x86:ro
+      - ./public-huangshan-workspace:/opt/huangshan-workspace:ro
+    networks: [public-sifli]
+
+networks:
+  public-esp:
+    internal: true
+  public-sifli:
+    internal: true

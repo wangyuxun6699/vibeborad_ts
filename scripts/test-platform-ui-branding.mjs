@@ -2,13 +2,14 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 
 const appSource = await readFile(new URL('../src/App.jsx', import.meta.url), 'utf8')
+const headerSource = await readFile(new URL('../src/components/WorkspaceHeader.jsx', import.meta.url), 'utf8')
 const chatPanel = await readFile(new URL('../src/components/ChatPanel.jsx', import.meta.url), 'utf8')
 const appCss = await readFile(new URL('../src/App.css', import.meta.url), 'utf8')
 const indexCss = await readFile(new URL('../src/index.css', import.meta.url), 'utf8')
 
-assert.match(appSource, /VibeBoard Micro/)
-assert.match(appSource, /硬件工作台/)
-assert.match(appSource, /应用商店/)
+assert.match(headerSource, /VibeBoard Micro/)
+assert.match(headerSource, /应用商店[\s\S]*硬件工作台[\s\S]*高级工具/)
+assert.match(appSource, /<WorkspaceHeader current="tools"/)
 assert.match(appSource, /webCodeGenerationEnabled = ENABLE_LEGACY_WEB_AGENT && ENABLE_WEB_CODE_GENERATION/)
 assert.doesNotMatch(appSource, /Legacy Agent/)
 assert.doesNotMatch(appSource, /AI 工作流/)
@@ -26,6 +27,6 @@ assert.doesNotMatch(chatPanel, /:\s*'生成代码'/)
 
 assert.match(indexCss, /--accent:\s*#245dcb/)
 assert.match(appCss, /\.workspace-switcher/)
-assert.match(appSource, /aria-label="主导航"/)
+assert.match(headerSource, /aria-label="主导航"/)
 
 console.log('platform ui branding checks passed')

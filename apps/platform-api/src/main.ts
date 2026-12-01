@@ -6,6 +6,7 @@ import { createPlatform } from './application/platform.ts'
 import type { PlatformRedis } from './adapters/redis.ts'
 import { createPlatformServer } from './http/server.ts'
 import { createFleetHandler } from './http/fleet.ts'
+import { loadPublishedFleetImages } from './adapters/fleetPublished.ts'
 
 const env = process.env
 const launch = await readProvisioning(env.PLATFORM_CONFIG_FILE)
@@ -29,7 +30,8 @@ if (env.REDIS_URL) {
   }
 }
 const platform = createPlatform({ store, clock: () => new Date().toISOString(), newId: randomUUID, cache, supportsRelease: supportsPublishedRelease })
-const fleet = postgres && env.PLATFORM_FLEET_ORIGIN ? createFleetHandler(postgres.fleet, env.PLATFORM_FLEET_ORIGIN) : undefined
+const fleet = postgres && env.PLATFORM_FLEET_ORIGIN ? createFleetHandler(postgres.fleet, env.PLATFORM_FLEET_ORIGIN,
+  env.PLATFORM_FLEET_FIRMWARE_DIR ? await loadPublishedFleetImages(env.PLATFORM_FLEET_FIRMWARE_DIR) : undefined) : undefined
 const server = createPlatformServer(platform, createAuthenticator(launch.credentials), createWriteLimiter(writeLimit, cache?.countWrites), fleet)
 const host = env.PLATFORM_API_HOST ?? '127.0.0.1'
 server.listen(port, host, () => {

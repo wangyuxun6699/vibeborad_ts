@@ -130,7 +130,7 @@ export default function CompilePanel({
   const [otaWifiPassword, setOtaWifiPassword] = useState('')
   const [agentServerUrl, setAgentServerUrl] = useState(() => {
     if (/^(localhost|127\.0\.0\.1)$/.test(window.location.hostname)) return ''
-    return new URL(workbenchUrl('/'), window.location.origin).href.replace(/\/$/, '')
+    return new URL(workbenchUrl('/'), document.baseURI).href.replace(/\/$/, '')
   })
   const [agentDeviceId, setAgentDeviceId] = useState('szpi-s3-ota-receiver')
   const [agentDeviceToken, setAgentDeviceToken] = useState('vibeboard-ota-receiver')

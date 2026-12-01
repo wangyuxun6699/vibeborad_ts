@@ -9,6 +9,7 @@ import CompilePanel from './components/CompilePanel'
 import ProjectEditor from './components/ProjectEditor'
 import HuangshanWorkspace from './components/HuangshanWorkspace'
 import AuraWorkspace from './components/AuraWorkspace'
+import WorkspaceHeader from './components/WorkspaceHeader.jsx'
 import { auraBoard } from './domain/rv1126b/boardProfile'
 import NordicWorkspace from './components/NordicWorkspace'
 import McpPanel from './components/McpPanel'
@@ -287,24 +288,22 @@ export default function App() {
 
   return (
     <div className="app">
-      <header className="app-header">
-        <div className="header-inner">
-          <div className="logo"><span className="logo-mark" aria-hidden="true">V</span>VibeBoard Micro</div>
-          <nav className="workspace-switcher" aria-label="主导航">
-            <a href="?view=workbench">硬件工作台</a>
-            <a href="?view=store">应用商店</a>
-            <button aria-current={!storeOpen ? 'page' : undefined} onClick={() => navigate(workspaceId)}>高级工具</button>
-            <button aria-current={storeOpen ? 'page' : undefined} onClick={() => navigate(auraBoard.id)}>Aura 本地体验</button>
-          </nav>
-          <button className="settings-btn" onClick={() => setShowSettings(true)}>接口配置</button>
-        </div>
-      </header>
+      <WorkspaceHeader current="tools" onToolsClick={event => {
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+        event.preventDefault()
+        navigate(workspaceId)
+      }}>
+        <button className="settings-btn" onClick={() => setShowSettings(true)}>接口配置</button>
+      </WorkspaceHeader>
 
       {storeOpen && <AuraWorkspace boardPicker={boardPicker} />}
       {workspaceVisited && <main className="workspace-page" hidden={storeOpen}>
         <div className="workspace-heading">
           <div><h1>硬件工作台</h1><p>{platform.framework} · {platform.chip}</p></div>
-          {!storeOpen && boardPicker}
+          {!storeOpen && <div className="workspace-heading-actions">
+            {boardPicker}
+            <button type="button" className="workspace-local-button" onClick={() => navigate(auraBoard.id)}>Aura 本地体验</button>
+          </div>}
         </div>
         {workspaceMode === 'esp-idf' && <BoardWorkspaceTabs advanced={advanced} onChange={setAdvanced} />}
         {workspaceMode === 'esp-idf' && advanced && <div className="pane-switch" aria-label="工作区面板">

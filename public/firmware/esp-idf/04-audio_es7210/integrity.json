@@ -1,0 +1,26 @@
+{
+  "boardId": "szpi_esp32s3",
+  "toolchain": "ESP-IDF v5.4.4",
+  "files": [
+    {
+      "name": "flasher_args.json",
+      "size": 917,
+      "sha256": "2ef7b2f07b349703f91330603b1c8b8b9bf2beb69c6967f65e3083e59f192126"
+    },
+    {
+      "name": "audio_es7210.bin",
+      "size": 508544,
+      "sha256": "3198482ff05f6c1b8e193cd3953cebed934918a8147c132463e75998c7febd6b"
+    },
+    {
+      "name": "bootloader/bootloader.bin",
+      "size": 20928,
+      "sha256": "5de6b70e7ebed5d3a15c2c2d046ad6040857f25f2f966e5bc02594b221bb99f0"
+    },
+    {
+      "name": "partition_table/partition-table.bin",
+      "size": 3072,
+      "sha256": "7f00b6c042a89b15b0cac534f82ed988caf29278ff5700b0c511eb1b5bb7c820"
+    }
+  ]
+}
