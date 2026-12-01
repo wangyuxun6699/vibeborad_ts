@@ -18,4 +18,10 @@
 !deploy/nginx.conf
 !deploy/render-platform-proxy.sh
 !deploy/25-platform-proxy.sh
+!hardware/base-firmware/**
+!hardware/rv1126b/runtime/**
+!hardware/rv1126b/README.md
+!hardware/rv1126b/LICENSE
+!backend/compiler-service/ota_receiver/platform_v1/provision_nvs.py
+!backend/compiler-service/ota_receiver/platform_v1/README.md
 **/._*

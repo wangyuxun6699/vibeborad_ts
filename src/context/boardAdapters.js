@@ -11,7 +11,6 @@ import {
   listHuangshanCapabilities,
 } from '../domain/huangshan/boardProfile'
 import {
-  NORDIC_BOARD_ID,
   NORDIC_BOARD_PROFILE,
   listNordicCapabilities,
 } from '../domain/nordic/boardProfile'
@@ -99,12 +98,11 @@ export function adaptHuangshanBoard() {
   })
 }
 
-export function adaptNordicBoard() {
-  const profile = NORDIC_BOARD_PROFILE
+export function adaptNordicBoard(profile = NORDIC_BOARD_PROFILE) {
   const capabilities = [...new Set(listNordicCapabilities().map(cap => cap.family).filter(Boolean))]
   const basePrompt = buildNordicBasePrompt(profile)
   return normalizeBoardContract({
-    id: NORDIC_BOARD_ID,
+    id: profile.id,
     name: profile.name,
     chip: profile.chip,
     description: profile.description,
@@ -120,7 +118,7 @@ export function adaptNordicBoard() {
     driverContracts: [],
     basePrompt,
     buildSystemPrompt: () => basePrompt,
-    nordicProfile: profile,
+    nordicProfile: { ...NORDIC_BOARD_PROFILE, ...profile },
   })
 }
 

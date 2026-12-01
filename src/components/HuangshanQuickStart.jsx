@@ -61,7 +61,7 @@ export default function HuangshanQuickStart({ usb }) {
     setMessage(cancelled ? '未选择串口，可以再连接一次。' : error.message)
   }
 
-  async function flashExample() {
+  async function flashExample(chosen = example, imported = local) {
     setProgress(0)
     setLog([])
     try {
@@ -69,8 +69,8 @@ export default function HuangshanQuickStart({ usb }) {
       setMessage(usb.port ? '正在准备烧录…' : '请选择黄山派的 CH340 串口。')
       const port = usb.port || await usb.selectPort()
       setStage('flashing')
-      setMessage(`正在烧录「${local?.name || example.title}」…`)
-      const images = local?.images || await readHuangshanBundledFirmware(selection)
+      setMessage(`正在烧录「${imported?.name || chosen.title}」…`)
+      const images = imported?.images || await readHuangshanBundledFirmware(chosen.id)
       await flashHuangshanOverUsb({ port, images, onLog: appendLog, onProgress: setProgress })
       setStage('done')
       setMessage('固件已写入并校验，已发送复位指令。')
@@ -85,6 +85,11 @@ export default function HuangshanQuickStart({ usb }) {
     <BoardQuickStart
       board={{ ...HUANGSHAN_BOARD_PROFILE, name: '立创黄山派', framework: 'SiFli SDK · RT-Thread' }}
       description="插上黄山派，选一个例程或打开固件文件夹，再点击 USB 烧录。"
+      baseActions={<button disabled={busy || Boolean(usb.unavailable)} onClick={() => {
+        resetResult()
+        setSelection('xiaozhi')
+        flashExample(HUANGSHAN_BUNDLED_EXAMPLES.find(item => item.id === 'xiaozhi'), null)
+      }}>首刷小智基础固件</button>}
       examples={HUANGSHAN_BUNDLED_EXAMPLES}
       selected={example}
       onSelect={id => { resetResult(); setSelection(id) }}
@@ -99,7 +104,7 @@ export default function HuangshanQuickStart({ usb }) {
         <p role="status">{portStatus}</p>
         {local && <p>当前固件 <strong>{local.name}</strong> <button type="button" disabled={busy} onClick={resetResult}>使用内置例程</button></p>}
         <div className="board-debug-actions board-quick-actions">
-          <button type="button" className="board-debug-primary" disabled={busy || Boolean(usb.unavailable)} onClick={flashExample}>
+          <button type="button" className="board-debug-primary" disabled={busy || Boolean(usb.unavailable)} onClick={() => flashExample()}>
             {stage === 'flashing' ? '烧录中…' : 'USB 烧录'}
           </button>
           <button type="button" disabled={busy || Boolean(usb.unavailable)} onClick={selectPort}>{usb.port ? '切换串口' : '连接串口'}</button>

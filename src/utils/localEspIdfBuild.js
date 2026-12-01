@@ -4,8 +4,8 @@ const FLASH_VALUES = {
   flash_size: ['keep', '1MB', '2MB', '4MB', '8MB', '16MB', '32MB', '64MB', '128MB'],
 }
 
-export async function readBundledEspIdfBuild() {
-  const base = `${import.meta.env.BASE_URL}firmware/esp-idf/szpi-serial-demo/`
+export async function readBundledEspIdfBuild(directory = 'szpi-serial-demo') {
+  const base = `${import.meta.env.BASE_URL}firmware/esp-idf/${directory}/`
   const response = await fetch(`${base}integrity.json`)
   if (!response.ok) throw new Error('无法读取内置 ESP-IDF 例程，请刷新页面后重试。')
   const manifest = await response.json()
@@ -19,7 +19,7 @@ export async function readBundledEspIdfBuild() {
     if (bytes.byteLength !== size || Array.from(hash, byte => byte.toString(16).padStart(2, '0')).join('') !== sha256) {
       throw new Error(`内置例程固件 ${name} 校验失败。`)
     }
-    return Object.assign(new Blob([bytes]), { webkitRelativePath: `szpi-serial-demo/${name}` })
+    return Object.assign(new Blob([bytes]), { webkitRelativePath: `${directory}/${name}` })
   }))
   return readLocalEspIdfBuild(files)
 }
@@ -94,4 +94,15 @@ export async function readLocalEspIdfBuild(files) {
     flashFiles,
     flashSettings,
   }
+}
+
+export async function readEspOtaApplication(file) {
+  if (file.size < 288 || file.size > 2 * 1024 * 1024) throw new Error('请选择 2 MiB 以内的 ESP32-S3 应用 BIN。')
+  const bytes = await file.arrayBuffer()
+  const image = new DataView(bytes)
+  // esp_image_header_t.chip_id and esp_app_desc_t.magic_word in the first segment.
+  if (image.getUint8(0) !== 0xe9 || image.getUint16(12, true) !== 9 || image.getUint32(32, true) !== 0xabcd5432) {
+    throw new Error('文件与 ESP32-S3 应用镜像格式不符，请选择应用 BIN。')
+  }
+  return bytes
 }

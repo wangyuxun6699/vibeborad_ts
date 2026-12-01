@@ -86,7 +86,7 @@ function getMainSourcePath() { return 'main/main.c' }
 
 function loadInitialBoardId() {
   const saved = localStorage.getItem(BOARD_STORAGE_KEY)
-  return BOARDS[saved] ? saved : DEFAULT_BOARD_ID
+  return Object.hasOwn(BOARDS, saved) ? saved : DEFAULT_BOARD_ID
 }
 
 function chooseActiveGeneratedFile(files) {
@@ -165,6 +165,7 @@ export default function App() {
   }, [])
 
   useEffect(() => {
+    if (!Object.hasOwn(BOARDS, route)) setCompileMode(null)
     if (route === auraBoard.id) return
     setWorkspaceVisited(true)
     setWorkspaceId(route)
@@ -276,6 +277,14 @@ export default function App() {
     deviceEvidence: latestDeviceEvidence,
   }), [latestCompileArtifact, latestDeviceEvidence, latestManifest])
 
+  const boardPicker = (
+    <label className="board-selector">开发板
+      <select className="board-select-input" aria-label="开发板" value={route} onChange={e => navigate(e.target.value)}>
+        {listPlatformBoards().map(b => <option key={b.id} value={b.id}>{b.name} · {formatToolchainLabel(b.toolchain)}</option>)}
+      </select>
+    </label>
+  )
+
   return (
     <div className="app">
       <header className="app-header">
@@ -290,15 +299,11 @@ export default function App() {
         </div>
       </header>
 
-      {storeOpen && <AuraWorkspace />}
+      {storeOpen && <AuraWorkspace boardPicker={boardPicker} />}
       {workspaceVisited && <main className="workspace-page" hidden={storeOpen}>
         <div className="workspace-heading">
           <div><h1>硬件工作台</h1><p>{platform.framework} · {platform.chip}</p></div>
-          <label className="board-selector">开发板
-            <select className="board-select-input" aria-label="开发板" value={workspaceId} onChange={e => navigate(e.target.value)}>
-              {listPlatformBoards().map(b => <option key={b.id} value={b.id}>{b.name} · {formatToolchainLabel(b.toolchain)}</option>)}
-            </select>
-          </label>
+          {!storeOpen && boardPicker}
         </div>
         {workspaceMode === 'esp-idf' && <BoardWorkspaceTabs advanced={advanced} onChange={setAdvanced} />}
         {workspaceMode === 'esp-idf' && advanced && <div className="pane-switch" aria-label="工作区面板">
@@ -311,7 +316,7 @@ export default function App() {
         </div>
       ) : workspaceMode === 'nordic' ? (
         <div className="app-body huangshan-body">
-          <NordicWorkspace settings={settings} onOpenSettings={() => setShowSettings(true)} />
+          <NordicWorkspace key={workspaceId} boardId={workspaceId} />
         </div>
       ) : (
         <div className={advanced ? 'app-body esp-body' : 'app-body device-workbench'} data-pane={mobilePane}>

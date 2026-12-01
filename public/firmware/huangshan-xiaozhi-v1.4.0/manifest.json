@@ -1,4 +1,5 @@
 {
+  "board": "sf32lb52-lchspi-ulp",
   "chip": "SF32LB52",
   "memory": "NOR",
   "write_flash": {

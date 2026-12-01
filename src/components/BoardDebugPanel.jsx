@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { createDeliveryDeviceEvidence } from '../domain/evidence/deviceEvidence'
 import { readBundledEspIdfBuild, readLocalEspIdfBuild } from '../utils/localEspIdfBuild'
 import { flashEsp32OverUsb, webSerialUnavailableReason } from '../utils/usbFlash'
+import EspBleUpdate from './EspBleUpdate'
+import BoardBasePanel from './BoardBasePanel'
 import './BoardDebugPanel.css'
 
 const SERVICE_LABELS = {
@@ -71,7 +73,7 @@ export default function BoardDebugPanel({ board, hidden, onOpenCompile, onDevice
     }
   }
 
-  async function flashLocalBuild() {
+  async function flashLocalBuild(baseReceiver = false) {
     if ((!firmware && !bundled) || busy) return
 
     setOperation('flashing')
@@ -80,11 +82,14 @@ export default function BoardDebugPanel({ board, hidden, onOpenCompile, onDevice
     setProgress(0)
     const onLog = line => setLogs(previous => [...previous, line])
     let portSelected = false
-    let activeFirmware = firmware
+    let activeFirmware = baseReceiver ? null : firmware
     try {
       await flashEsp32OverUsb({
-        firmware,
-        loadFirmware: async () => { activeFirmware = await readBundledEspIdfBuild(); return activeFirmware },
+        firmware: activeFirmware,
+        loadFirmware: async () => {
+          activeFirmware = await readBundledEspIdfBuild(baseReceiver ? 'szpi-ble-receiver' : 'szpi-serial-demo')
+          return activeFirmware
+        },
         onPortSelected: () => {
           portSelected = true
           setMessage('正在连接 ESP32-S3 下载模式。')
@@ -131,6 +136,11 @@ export default function BoardDebugPanel({ board, hidden, onOpenCompile, onDevice
         </div>
       </div>
 
+      <BoardBasePanel boardId={board.id}>
+        <button type="button" disabled={busy || Boolean(serialUnavailable)} onClick={() => flashLocalBuild(true)}>USB 首刷蓝牙接收器</button>
+        <button type="button" disabled={busy} onClick={() => onOpenCompile('ota-receiver')}>配置 Wi-Fi 并首刷</button>
+      </BoardBasePanel>
+
       <section className="board-debug-card" aria-labelledby="board-debug-local-title">
         <div className="board-debug-card-head">
           <h2 id="board-debug-local-title">烧录固件</h2>
@@ -141,7 +151,7 @@ export default function BoardDebugPanel({ board, hidden, onOpenCompile, onDevice
           <input hidden type="file" ref={folderInput} webkitdirectory="" multiple onChange={selectBuild} aria-label="ESP-IDF build 文件夹" />
           <button type="button" onClick={() => folderInput.current.click()} disabled={busy}>打开固件文件夹</button>
           {bundled && firmware && <button type="button" disabled={busy} onClick={() => { setFirmware(null); setMessage(''); setLogs([]); setOperation('idle') }}>使用内置例程</button>}
-          {(firmware || bundled) && <button type="button" className="board-debug-primary" onClick={flashLocalBuild} disabled={busy || Boolean(serialUnavailable)}>USB 烧录</button>}
+          {(firmware || bundled) && <button type="button" className="board-debug-primary" onClick={() => flashLocalBuild()} disabled={busy || Boolean(serialUnavailable)}>USB 烧录</button>}
         </div>
         {serialUnavailable && <p className="board-debug-notice">{serialUnavailable}</p>}
         {operation === 'loading' && <p role="status">正在读取烧录清单…</p>}
@@ -155,6 +165,8 @@ export default function BoardDebugPanel({ board, hidden, onOpenCompile, onDevice
         {message && <p className="board-debug-notice" data-state={operation} role={operation === 'error' ? 'alert' : 'status'}>{message}</p>}
         {logs.length > 0 && <details className="board-debug-files"><summary>查看烧录日志</summary><pre>{logs.join('\n')}</pre></details>}
       </section>
+
+      <EspBleUpdate onDeviceEvidence={onDeviceEvidence} />
 
       <section className="board-debug-card" aria-labelledby="board-debug-build-title">
         <div className="board-debug-card-head">

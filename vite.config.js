@@ -1,6 +1,7 @@
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 
+import { boardPackagesPlugin } from './scripts/board-base-packages.mjs'
 import { auraStorePlugin } from './scripts/aura-store.mjs'
 
 import { localEditorPlugin } from './scripts/local-editor.mjs'
@@ -17,7 +18,7 @@ function platformOrigin(value) {
 }
 
 export default defineConfig(({ mode }) => ({
-  plugins: [react(), auraStorePlugin(), localEditorPlugin(), workbenchReferencesPlugin()],
+  plugins: [react(), auraStorePlugin(), localEditorPlugin(), workbenchReferencesPlugin(), boardPackagesPlugin()],
   server: {
     proxy: {
       '/api/v1/':     { target: platformOrigin(loadEnv(mode, process.cwd(), 'PLATFORM_').PLATFORM_PUBLIC_API_URL), changeOrigin: true },

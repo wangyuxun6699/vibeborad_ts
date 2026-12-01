@@ -72,6 +72,7 @@ static uint16_t handle_table[IDX_NB];
 static uint8_t adv_config_done;
 static esp_gatt_if_t s_gatts_if = ESP_GATT_IF_NONE;
 static uint16_t s_conn_id;
+static uint16_t s_att_mtu = ESP_GATT_DEF_BLE_MTU_SIZE;
 static bool s_connected;
 static bool s_notify_enabled;
 static const esp_partition_t *s_partition;
@@ -252,7 +253,9 @@ static esp_err_t start_ota(uint32_t size)
     s_last_progress = 0;
     s_ota_active = true;
     ESP_LOGI(TAG, "OTA start: %" PRIu32 " bytes -> %s", size, s_partition->label);
-    notify_code(0x00);
+    /* Older clients only read the READY byte. New clients avoid long writes. */
+    uint8_t ready[3] = {0x00, (uint8_t)(s_att_mtu >> 8), (uint8_t)s_att_mtu};
+    notify_status(ready, sizeof(ready));
     return ESP_OK;
 }
 
@@ -420,12 +423,14 @@ static void gatts_profile_event_handler(esp_gatts_cb_event_t event, esp_gatt_if_
         break;
 
     case ESP_GATTS_MTU_EVT:
+        if (param->mtu.conn_id == s_conn_id) s_att_mtu = param->mtu.mtu;
         ESP_LOGI(TAG, "MTU %d", param->mtu.mtu);
         break;
 
     case ESP_GATTS_CONNECT_EVT: {
         s_gatts_if = gatts_if;
         s_conn_id = param->connect.conn_id;
+        s_att_mtu = ESP_GATT_DEF_BLE_MTU_SIZE;
         s_connected = true;
         s_notify_enabled = false;
         ESP_LOGI(TAG, "connected conn_id=%d", s_conn_id);

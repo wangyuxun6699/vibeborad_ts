@@ -45,7 +45,24 @@ Invoke-RestMethod http://localhost:5173/health
 | `platform` | `http://localhost:5173/api/v1/` | 本地商店 API，通过网页同源代理访问 |
 | `compiler` | `http://127.0.0.1:8760` | ESP-IDF 编译、固件产物和 LVGL 预览。网页通过同源接口访问 |
 
-### 3. 用一条 USB 数据线烧录
+### 3. 选板、首次安装和后续更新
+
+打开[硬件工作台](http://localhost:5173/?view=workbench)，在「开发板」选择准确型号。每款板的「基础固件」（Aura 为「基础运行时」）都能下载离线 ZIP，包内有首装说明、板型和 SHA-256 清单。网页直接首刷和下载到电脑是两个独立操作。
+
+| 开发板 | 第一次写入 | 后续更新 |
+| --- | --- | --- |
+| 立创实战派 ESP32-S3 | 接 USB，点「USB 首刷蓝牙接收器」。也可用「配置 Wi-Fi 并首刷」编译局域网接收器。 | 蓝牙模式在「蓝牙更新应用」选择 ESP32-S3 应用 BIN 和设备。Wi-Fi 模式填设备 IP 推送 OTA。两种模式都要求新应用保留对应接收服务。 |
+| 立创黄山派 SF32LB525UC6（ULP / NOR） | 接板载 USB 转串口，点「首刷小智基础固件」，选择 CH340。 | 本板应用可继续用 USB 写入。内置小智 v1.4.0 支持通过蓝牙 PAN 联网从小智更新源升级。 |
+| Seeed XIAO nRF52840 | 双击 RESET，在普通版页面点「USB 首刷入门应用」。 | USB 写同板型例程或应用 UF2。引导盘 Board-ID 为 `nRF52840-SeeedXiao-v1`。 |
+| Seeed XIAO nRF52840 Sense | 双击 RESET，在 Sense 页面点「USB 首刷入门应用」。 | USB 写 Sense 例程或应用 UF2。引导盘 Board-ID 为 `nRF52840-SeeedXiaoSense-v1`。 |
+| Nordic nRF52840 DK（PCA10056） | 通过板载 J-Link 用 nRF Connect Programmer 写包内含 S140 的 HEX，再接芯片的原生 USB 口。 | 双击 RESET，在工作台点「写入 DK 应用 UF2」并选择引导盘。默认写 CircuitPython，也可打开本板的应用文件夹，清单示例见 ZIP 的 `application/`。 |
+| Luckfox Aura RV1126B | 在已装 Debian、显示环境和驱动的板上，通过 ADB 按包内 `INSTALL.txt` 安装运行时。 | 工作台下载或部署 Aura 应用包。登记设备凭据后可通过网络接收平台应用 OTA。 |
+
+两款 XIAO 的基础包都含本型号的入门应用、引导器更新 UF2 和带 S140 7.3.0 的恢复 HEX。原厂引导盘可用时直接写应用即可，缺少引导器才需要外接 SWD。DK 基础包使用 Adafruit UF2 和 S140 6.1.1，使用「工程与高级工具」构建的 MCUboot 工程需要匹配的启动链。[引导器发布说明](https://github.com/adafruit/Adafruit_nRF52_Bootloader/releases/tag/0.11.0)
+
+实战派的离线包根目录是可直接导入的蓝牙接收器。另附的 `platform-v1/` 用于设备主动连接 HTTPS 平台，按说明写入该板自己的网络配置和设备令牌。黄山派的小智蓝牙 PAN 升级使用小智提供的更新源。[小智固件发布说明](https://github.com/78/xiaozhi-sf32/releases/tag/v1.4.0)
+
+#### 通过 USB 写入内置例程或编译目录
 
 插上开发板，在网页顶部选择平台。使用内置例程可直接点「USB 烧录」。使用自己的固件时，先点「打开固件文件夹」并选中下表中的**编译输出目录**，看到固件加载成功后再烧录。手中只有源码目录时，请先编译。固件如果是压缩包，请先解压并保留目录结构。
 
@@ -55,7 +72,7 @@ Invoke-RestMethod http://localhost:5173/health
 | 黄山派 · `sf32lb52-lchspi-ulp` | 数据线接板载 USB 转串口，选择「Hello 黄山派」「板载 RGB 彩灯」或「小智语音演示」。点「USB 烧录」，首次选择 CH340 串口。 | 选择 `build_sf32lb52-lchspi-ulp_hcpu`，保留 `sftool_param.json` 和它引用的全部 `.bin`。自定义 `manifest.json` 须标明对应板型或保留标准目录名，芯片和介质分别为 `SF32LB52`、`NOR`。 | 第一次可选彩灯例程，复位后观察板载灯切换颜色。Hello 例程的串口波特率为 `1000000`。小智例程启动后可查看语音界面。 |
 | Nordic · XIAO nRF52840 / Sense | 先选普通版或 Sense，再选「板载 LED 闪烁」「串口计数」或「蓝牙广播」。快速双击板上 RESET，点「USB 烧录」并选择新出现的引导串口。 | 选择含有**一个应用 UF2** 的目录，通常是 `build/zephyr`。按实际板型编译，并使用与原厂 XIAO 引导程序匹配的应用布局，应用起始地址为 `0x27000`。 | 第一次可选「板载 LED 闪烁」，确认重启后 LED 持续闪烁。蓝牙例程可用 BLE 扫描器查找 `VibeBoard Beacon`。 |
 
-Nordic 网页直刷面向使用兼容原厂引导程序的 XIAO 普通版和 Sense。若浏览器没列出引导串口，但双击 RESET 后出现了板卡的 UF2 磁盘，可点击「下载 UF2」并把对应板型的文件复制到磁盘。nRF52840 DK 的 J-Link 和 HEX 操作在「工程与高级工具」。[Seeed XIAO Zephyr 指南](https://wiki.seeedstudio.com/XIAO-nRF52840-Zephyr-RTOS/)
+Nordic 网页直刷面向使用兼容原厂引导程序的 XIAO 普通版和 Sense。若浏览器没列出引导串口，但双击 RESET 后出现了板卡的 UF2 磁盘，可点击「下载 UF2」并把对应板型的文件复制到磁盘。nRF52840 DK 的首刷 HEX 和引导盘操作见本节上表。[Seeed XIAO Zephyr 指南](https://wiki.seeedstudio.com/XIAO-nRF52840-Zephyr-RTOS/)
 
 烧录进度走完后，请按上表观察应用启动。若提示已发送复位但板子没有反应，等串口重新出现，必要时在网页重新连接，单按一次 RESET 并观察启动日志或例程现象。测试烧录期间请关闭其他浏览器标签、串口助手及 IDE 串口终端对同一 COM 口的占用。
 

@@ -152,3 +152,18 @@
   .board-debug-target, .board-debug-card { padding: 15px; }
   .device-workbench .log-conn-bar, .device-workbench .log-filter-bar { padding-inline: 9px; gap: 5px; }
 }
+
+.board-base-panel {
+  --station-border: var(--border);
+  --station-surface: var(--bg-secondary);
+  --station-muted: var(--text-secondary);
+  --station-accent: var(--accent);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.board-base-panel p { color: var(--text-secondary); font-size: 13px; line-height: 1.65; }
+.board-base-panel .board-debug-notice { margin-top: 10px; }
+.board-base-panel [role='alert'] { color: var(--red); }
+.board-base-next { margin-top: 14px; font-size: 13px; }
+.board-base-next summary { cursor: pointer; }
+.board-base-next p { margin-top: 6px; }
