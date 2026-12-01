@@ -1,3 +1,4 @@
+import { workbenchUrl } from '../utils/workbenchUrl.js'
 import { useState, useEffect, useRef } from 'react'
 import { compileBleOtaReceiver, compileFirmware, compileOfficialExample, compileOtaReceiver, downloadBin, loadOfficialExamples } from '../utils/compiler'
 import { getDeviceInfo, pushOta, loadOtaIp, saveOtaIp } from '../utils/ota'
@@ -127,7 +128,10 @@ export default function CompilePanel({
   const [serverExamples, setServerExamples] = useState([])
   const [otaWifiSsid, setOtaWifiSsid] = useState('')
   const [otaWifiPassword, setOtaWifiPassword] = useState('')
-  const [agentServerUrl, setAgentServerUrl] = useState(() => /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname) ? '' : window.location.origin)
+  const [agentServerUrl, setAgentServerUrl] = useState(() => {
+    if (/^(localhost|127\.0\.0\.1)$/.test(window.location.hostname)) return ''
+    return new URL(workbenchUrl('/'), window.location.origin).href.replace(/\/$/, '')
+  })
   const [agentDeviceId, setAgentDeviceId] = useState('szpi-s3-ota-receiver')
   const [agentDeviceToken, setAgentDeviceToken] = useState('vibeboard-ota-receiver')
   const [buildState, setBuildState] = useState('idle')

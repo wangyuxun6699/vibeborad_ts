@@ -242,3 +242,5 @@
     padding: 8px;
   }
 }
+
+.aura-inner > .workspace-heading { padding: 0 0 20px; }

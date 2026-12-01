@@ -1,0 +1,26 @@
+{
+  "circuitpython-pca10056-10.0.3.uf2": {
+    "sha256": "689be61c16dd77d68d873589d0c9f7b2cda9eaea280a260b75cca29d458517d2",
+    "url": "https://downloads.circuitpython.org/bin/pca10056/en_US/adafruit-circuitpython-pca10056-en_US-10.0.3.uf2"
+  },
+  "pca10056_bootloader-0.11.0_s140_6.1.1.hex": {
+    "sha256": "47370e8cfed2f7d188719b1a5adf96d92ebf274df89992b4173b529209090805",
+    "url": "https://github.com/adafruit/Adafruit_nRF52_Bootloader/releases/download/0.11.0/pca10056_bootloader-0.11.0_s140_6.1.1.hex"
+  },
+  "update-xiao_nrf52840_ble_bootloader-0.11.0_nosd.uf2": {
+    "sha256": "bd65d6384552f20703d85becc1870d7905482a68670228c347979ced7c55249d",
+    "url": "https://github.com/adafruit/Adafruit_nRF52_Bootloader/releases/download/0.11.0/update-xiao_nrf52840_ble_bootloader-0.11.0_nosd.uf2"
+  },
+  "update-xiao_nrf52840_ble_sense_bootloader-0.11.0_nosd.uf2": {
+    "sha256": "33d1f4921ebb629d068213c86f4d95fb7e62d0d575d7db7efe8c551b924ae7af",
+    "url": "https://github.com/adafruit/Adafruit_nRF52_Bootloader/releases/download/0.11.0/update-xiao_nrf52840_ble_sense_bootloader-0.11.0_nosd.uf2"
+  },
+  "xiao_nrf52840_ble_bootloader-0.11.0_s140_7.3.0.hex": {
+    "sha256": "441b91b78c5fffa1d0c1ba85bba70138cb7d2f49e6b0abdcb4e8c32446de338c",
+    "url": "https://github.com/adafruit/Adafruit_nRF52_Bootloader/releases/download/0.11.0/xiao_nrf52840_ble_bootloader-0.11.0_s140_7.3.0.hex"
+  },
+  "xiao_nrf52840_ble_sense_bootloader-0.11.0_s140_7.3.0.hex": {
+    "sha256": "4583f57c243ed635ae61344109d640c41b06cf06f031e81eed27aad9fba15cb4",
+    "url": "https://github.com/adafruit/Adafruit_nRF52_Bootloader/releases/download/0.11.0/xiao_nrf52840_ble_sense_bootloader-0.11.0_s140_7.3.0.hex"
+  }
+}

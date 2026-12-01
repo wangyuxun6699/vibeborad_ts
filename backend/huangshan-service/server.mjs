@@ -6,7 +6,7 @@ import { homedir } from 'node:os'
 import { delimiter, dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { renderHuangshanLvglPreview } from './lvglRender.mjs'
-import { HUANGSHAN_QUICK_EXAMPLES } from '../../modules/huangshan-examples/index.js'
+import { HUANGSHAN_QUICK_EXAMPLES } from '../../modules/huangshan/quickExamples.js'
 
 const DEFAULT_WORKSPACE = '/Users/wq/huangshan-pi-workspace/huangshan-pi-sf32-dev'
 const DEFAULT_SDK = '/Users/wq/huangshan-pi-workspace/sifli-sdk'

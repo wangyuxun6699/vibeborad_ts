@@ -1,5 +1,7 @@
+import { workbenchUrl } from './workbenchUrl.js'
+
 export async function checkNordicCompilerHealth({ signal } = {}) {
-  const response = await fetch('/nordic/health', { signal })
+  const response = await fetch(workbenchUrl('/nordic/health'), { signal })
   const payload = await response.json().catch(() => ({}))
   if (!response.ok) {
     throw new Error(payload.error || `Nordic compiler health failed: HTTP ${response.status}`)
@@ -8,7 +10,7 @@ export async function checkNordicCompilerHealth({ signal } = {}) {
 }
 
 export async function compileNordicProject({ files, boardTarget }) {
-  const response = await fetch('/nordic/compile', {
+  const response = await fetch(workbenchUrl('/nordic/compile'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ files, boardTarget }),
@@ -31,7 +33,7 @@ export async function downloadNordicArtifact(artifact) {
   if (!url) {
     throw new Error('Nordic artifact missing download URL')
   }
-  const response = await fetch(url)
+  const response = await fetch(workbenchUrl(url))
   if (!response.ok) {
     throw new Error(`Nordic artifact download failed: HTTP ${response.status}`)
   }

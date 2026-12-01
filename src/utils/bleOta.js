@@ -12,8 +12,11 @@ const CTRL_UUID   = 'beb5483e-36e1-4688-b7f5-ea07361b26a8'
 const DATA_UUID   = '1234abcd-1fb5-459e-8fcc-c5c9c331914b'
 const STATUS_UUID = 'abcd1234-1fb5-459e-8fcc-c5c9c331914b'
 
-/* ESP-IDF receiver sets local MTU to 500, so keep payload below MTU-3. */
-const CHUNK_SIZE = 480
+// Older receivers send a one-byte READY and do not report the negotiated ATT MTU.
+function chunkSizeForReady(ready) {
+  const mtu = ready.length >= 3 ? (ready[1] << 8) | ready[2] : 23
+  return Math.min(480, Math.max(23, mtu) - 3)
+}
 const READY_TIMEOUT_MS = 10000
 const COMMIT_TIMEOUT_MS = 30000
 
@@ -32,15 +35,21 @@ export async function connectBle() {
   })
 
   const server  = await device.gatt.connect()
-  const service = await server.getPrimaryService(SVC_UUID)
+  try {
+    const service = await server.getPrimaryService(SVC_UUID)
 
-  const [ctrlChar, dataChar, statusChar] = await Promise.all([
-    service.getCharacteristic(CTRL_UUID),
-    service.getCharacteristic(DATA_UUID),
-    service.getCharacteristic(STATUS_UUID),
-  ])
+    const [ctrlChar, dataChar, statusChar] = await Promise.all([
+      service.getCharacteristic(CTRL_UUID),
+      service.getCharacteristic(DATA_UUID),
+      service.getCharacteristic(STATUS_UUID),
+    ])
 
-  return new BleOtaSession(device, server, ctrlChar, dataChar, statusChar)
+    await statusChar.startNotifications()
+    return new BleOtaSession(device, server, ctrlChar, dataChar, statusChar)
+  } catch (error) {
+    server.disconnect()
+    throw error
+  }
 }
 
 export class BleOtaSession {
@@ -54,9 +63,9 @@ export class BleOtaSession {
 
     /* Listen to STATUS notifications */
     this._status.addEventListener('characteristicvaluechanged', (e) => {
-      this._onStatus(new Uint8Array(e.target.value.buffer))
+      const value = e.target.value
+      this._onStatus(new Uint8Array(value.buffer, value.byteOffset, value.byteLength))
     })
-    this._status.startNotifications()
   }
 
   get deviceName() { return this._device.name || 'ESP32-Vibe-OTA' }
@@ -106,11 +115,11 @@ export class BleOtaSession {
           /* READY — start streaming chunks */
           this._statusCb = null
           try {
-            await this._streamChunks(firmware, (n) => {
+            await this._streamChunks(firmware, chunkSizeForReady(bytes), (n) => {
               sent += n
               onProgress?.({ sent, total, percent: Math.round(sent / total * 100) })
             })
-          } catch (err) { return reject(err) }
+          } catch (err) { return finish(reject, err) }
 
           /* Wait for success/error via statusCb before sending commit, so a fast device response is not missed. */
           this._statusCb = (bytes2) => {
@@ -157,11 +166,11 @@ export class BleOtaSession {
     if (this._statusCb) this._statusCb(bytes)
   }
 
-  async _streamChunks(firmware, onChunkSent) {
+  async _streamChunks(firmware, chunkSize, onChunkSent) {
     const buf   = new Uint8Array(firmware)
     let   offset = 0
     while (offset < buf.length) {
-      const end   = Math.min(offset + CHUNK_SIZE, buf.length)
+      const end   = Math.min(offset + chunkSize, buf.length)
       const chunk = buf.slice(offset, end)
       await this._writeChunk(chunk)
       onChunkSent(chunk.byteLength)

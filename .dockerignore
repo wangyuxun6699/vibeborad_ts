@@ -19,3 +19,7 @@ docs
 hardware
 modules
 *.log
+outputs
+**/._*
+**/*.token
+**/provisioning.json

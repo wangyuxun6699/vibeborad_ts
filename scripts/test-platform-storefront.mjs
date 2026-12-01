@@ -9,6 +9,17 @@ const job = { id: 'job1', deviceId: device.id, appId: app.id, version: '1.0', st
 const signal = new AbortController().signal
 const json = (data, status = 200) => Response.json(data, { status })
 
+test('catalog and device authorization both use the storefront deployment path', async () => {
+  const paths = []
+  const api = createStorefrontHttp(async path => {
+    paths.push(path)
+    return json({ apps: [], devices: [] })
+  }, '/vibeboard-ota/')
+  await api.listApps(signal)
+  await api.connect('test-token', signal)
+  assert.deepEqual(paths, ['/vibeboard-ota/api/v1/apps', '/vibeboard-ota/api/v1/devices'])
+})
+
 test('public catalog and private session use the same origin with separate credentials', async () => {
   const calls = []
   const queue = [json({ apps: [app] }), json({ devices: [device] }), json({ install: job }, 201),

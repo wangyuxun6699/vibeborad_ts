@@ -9,9 +9,10 @@ RUN npm ci --include=dev --no-audit --no-fund
 
 # Copy source and build
 COPY . .
-RUN npm run build
+RUN npm run build && chmod -R a+rX dist
 # Verify the packaged firmware and browser flasher before publishing the web image.
-RUN node scripts/test-esp-idf-bundled-example.mjs dist && \
+RUN node scripts/test-board-base-packages.mjs dist && \
+    node scripts/test-esp-idf-bundled-example.mjs dist && \
     node scripts/test-huangshan-web-flash.mjs dist && \
     node scripts/test-nordic-web-flash.mjs dist && \
     find dist/assets -name 'sftool_web_bg-*.wasm' -size +0c | grep -q .

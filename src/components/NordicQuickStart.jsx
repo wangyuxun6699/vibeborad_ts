@@ -5,7 +5,7 @@ import { loadNordicExampleUf2, nordicFirmwareUrl, readNordicUf2Folder } from '..
 import { flashXiaoApplication, isXiaoBootloaderPort, requestXiaoBootloaderPort } from '../utils/nordicXiaoFlash'
 import { nordicDfuUnavailableReason } from '../utils/nordicDfu'
 
-export default function NordicQuickStart({ board, boards, onBoardChange }) {
+export default function NordicQuickStart({ board }) {
   const [exampleId, setExampleId] = useState(NORDIC_QUICK_EXAMPLES[0].id)
   const [localFirmware, setLocalFirmware] = useState(null)
   const [connection, setConnection] = useState(null)
@@ -67,15 +67,15 @@ export default function NordicQuickStart({ board, boards, onBoardChange }) {
     }
   }
 
-  async function flash() {
+  async function flash(chosen = example, imported = local) {
     setStage('selecting')
     setProgress(0)
     setMessage('如未看到串口，取消选择，双击板上 RESET 后再试。')
     try {
       const port = ports.length === 1 ? ports[0] : await requestXiaoBootloaderPort(board.boardTarget)
       setStage('flashing')
-      setMessage(`正在准备「${local?.name || example.title}」…`)
-      const uf2 = local?.data || await loadNordicExampleUf2(board, example)
+      setMessage(`正在准备「${imported?.name || chosen.title}」…`)
+      const uf2 = imported?.data || await loadNordicExampleUf2(board, chosen)
       await flashXiaoApplication({ port, boardTarget: board.boardTarget, uf2, onProgress: setProgress, onLog: setMessage })
       setStage('done')
     } catch (error) {
@@ -89,11 +89,11 @@ export default function NordicQuickStart({ board, boards, onBoardChange }) {
     <BoardQuickStart
       board={{ ...board, framework: 'Zephyr' }}
       description="插上 XIAO，选一个例程或打开固件文件夹，再点击 USB 烧录。"
-      targetControl={<label className="board-quick-field">目标开发板
-        <select value={board.id} disabled={busy} onChange={event => { resetResult(); onBoardChange(event.target.value) }}>
-          {boards.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-        </select>
-      </label>}
+      baseActions={<button type="button" disabled={busy || Boolean(unavailable)} onClick={() => {
+        resetResult()
+        setExampleId('hello')
+        flash(NORDIC_QUICK_EXAMPLES.find(item => item.id === 'hello'), null)
+      }}>USB 首刷入门应用</button>}
       examples={NORDIC_QUICK_EXAMPLES}
       selected={example}
       onSelect={id => { resetResult(); setExampleId(id) }}
@@ -108,7 +108,7 @@ export default function NordicQuickStart({ board, boards, onBoardChange }) {
         <p role="status">{unavailable || (ports.length ? '已识别 XIAO 引导串口。' : '用 USB 数据线连接板卡，再快速双击板上的 RESET。')}</p>
         {local && <p>当前固件 <strong>{local.name}</strong> <button type="button" disabled={busy} onClick={resetResult}>使用内置例程</button></p>}
         <div className="board-debug-actions board-quick-actions">
-          <button type="button" className="board-debug-primary" disabled={busy || Boolean(unavailable)} onClick={flash}>
+          <button type="button" className="board-debug-primary" disabled={busy || Boolean(unavailable)} onClick={() => flash()}>
             {stage === 'flashing' ? '烧录中…' : 'USB 烧录'}
           </button>
           {!local && <a href={nordicFirmwareUrl(board.id, example.id, 'app.uf2')} download={`${board.id}-${exampleId}.uf2`}>下载 UF2</a>}

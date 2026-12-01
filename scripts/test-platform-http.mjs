@@ -191,7 +191,7 @@ test('development proxy routes the platform and legacy APIs to distinct services
   assert.equal(proxy['/api/v1/'].target, api.base)
   assert.equal(proxy['/api/'], proxy['/compile'])
   // Retain the match order and paths while isolating all legacy-service calls, including editor previews.
-  for (const path of ['/api/', '/compile', '/health', '/preview', '/huangshan', '/nordic']) {
+  for (const path of ['/api/', '/compile', '/examples', '/health', '/preview', '/huangshan', '/nordic']) {
     assert.ok(Object.hasOwn(proxy, path), 'Missing legacy development proxy ' + path)
     proxy[path] = 'http://127.0.0.1:' + legacy.address().port
   }
@@ -209,7 +209,7 @@ test('development proxy routes the platform and legacy APIs to distinct services
     const referencePath = 'components/esp32_s3_szp/' + name
     assert.equal(references[referencePath], await readFile(join(root, 'backend/compiler-service/template', referencePath), 'utf8'))
   }
-  for (const path of ['/api/status', '/api/v10/sample']) {
+  for (const path of ['/api/status', '/api/v10/sample', '/examples']) {
     assert.deepEqual(await (await fetch(base + path)).json(), { legacyPath: path })
   }
   if (process.env.PLATFORM_TEST_CHROMIUM && process.env.PLATFORM_TEST_PLAYWRIGHT_MODULE) {
@@ -233,19 +233,27 @@ test('development proxy routes the platform and legacy APIs to distinct services
       assert.equal(result.status, 200)
       await page.getByText('设备已确认启动', {exact: true}).waitFor()
       assert.equal(libraryReads, 0)
-      await page.setViewportSize({ width: 390, height: 844 })
       await page.getByRole('link', {name: '硬件工作台'}).click()
-      await page.getByRole('button', {name: 'USB 烧录', exact: true}).waitFor()
-      const workbench = page.locator('.device-workbench')
-      assert.equal(await workbench.evaluate(async element => {
-        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-        return element.scrollTop
-      }), 0, 'Opening device logs must leave the workbench at the top')
-      await page.setViewportSize({ width: 1280, height: 900 })
-      await page.getByRole('button', {name: '工程与预览', exact: true}).click()
+      const flash = page.getByRole('button', {name: 'USB 烧录', exact: true})
+      await flash.waitFor()
+      await page.getByRole('button', {name: '工程与高级工具'}).click()
       await page.getByRole('button', {name: /esp32_s3_szp\.h/}).click()
       await page.getByText('板级库只读 · 编译时由后台模板自动加入').waitFor()
       assert.ok(libraryReads > 0)
+      const board = page.getByLabel('开发板', {exact: true})
+      await board.selectOption('huangshan_pi_sf32lb52')
+      await page.getByRole('radio', {name: /Hello 黄山派/}).check()
+      await flash.waitFor()
+      await board.selectOption('seeed_xiao_nrf52840')
+      await page.getByRole('radio', {name: /蓝牙广播/}).check()
+      await flash.waitFor()
+      const download = page.getByRole('link', {name: '下载 UF2'})
+      assert.match(await download.getAttribute('href'), /seeed_xiao_nrf52840\/beacon\/app\.uf2$/)
+      await page.getByRole('button', {name: 'Aura 本地体验'}).click()
+      await page.getByRole('button', {name: '试玩应用'}).click()
+      await page.getByTitle(/试玩/).waitFor()
+      await page.goBack()
+      await flash.waitFor()
     } finally { await browser.close() }
   }
 })
