@@ -1,3 +1,4 @@
+import { workbenchUrl } from '../utils/workbenchUrl.js'
 import { useEffect, useRef, useState } from 'react'
 import { createDeliveryDeviceEvidence } from '../domain/evidence/deviceEvidence'
 import { readBundledEspIdfBuild, readLocalEspIdfBuild } from '../utils/localEspIdfBuild'
@@ -40,7 +41,7 @@ export default function BoardDebugPanel({ board, hidden, onOpenCompile, onDevice
     const controller = new AbortController()
     const timeout = window.setTimeout(() => controller.abort(), 4500)
     setService('checking')
-    fetch('/health', { signal: controller.signal, cache: 'no-store' })
+    fetch(workbenchUrl('/health'), { signal: controller.signal, cache: 'no-store' })
       .then(async response => {
         if (!response.ok || (await response.json())?.status !== 'ok') throw new Error('Invalid compiler status')
         if (active) setService('online')
