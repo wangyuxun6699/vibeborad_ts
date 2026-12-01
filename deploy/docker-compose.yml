@@ -4,6 +4,8 @@ services:
     container_name: esp32-vibe-coder
     restart: unless-stopped
     network_mode: host
+    environment:
+      PLATFORM_PUBLIC_API_URL: ${PLATFORM_PUBLIC_API_URL:-http://127.0.0.1:8080/api/v1/}
 
   esp32-compiler:
     image: esp32-compiler:latest

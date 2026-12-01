@@ -1,0 +1,50 @@
+name: vibeboard-platform
+services:
+  api:
+    build: ../../apps/platform-api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PLATFORM_API_HOST: 0.0.0.0
+      PLATFORM_API_PORT: ${PLATFORM_API_PORT:-8080}
+      PLATFORM_WRITE_LIMIT_PER_MINUTE: ${PLATFORM_WRITE_LIMIT_PER_MINUTE:-120}
+      PLATFORM_CONFIG_FILE: /run/vibeboard/provisioning.json
+      DATABASE_URL: postgres://vibeboard:${POSTGRES_PASSWORD:?set a random hex password}@db:5432/vibeboard
+      REDIS_URL: ${REDIS_URL:-}
+    volumes:
+      - type: bind
+        source: ${PLATFORM_PROVISIONING_FILE:?set the path to provisioning.json}
+        target: /run/vibeboard/provisioning.json
+        read_only: true
+        bind:
+          create_host_path: false
+    ports:
+      - "127.0.0.1:${PLATFORM_API_PORT:-8080}:${PLATFORM_API_PORT:-8080}"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:'+process.env.PLATFORM_API_PORT+'/api/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 4s
+      retries: 4
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: vibeboard
+      POSTGRES_DB: vibeboard
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set a random hex password}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "vibeboard", "-d", "vibeboard"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  redis:
+    image: redis:7-alpine
+    profiles: ["cache"]
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+volumes:
+  pgdata:

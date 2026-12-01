@@ -19,6 +19,25 @@ BOARD = 'rv1126b-aura'
 LIMIT = 4 * 1024 * 1024
 
 
+class KioskRolledBack(ValueError):
+    """The previous release was selected after the new kiosk failed to load."""
+
+
+def sync_directory(path):
+    fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+def durable_text(path, content):
+    with path.open('w', encoding='utf8') as stream:
+        stream.write(content)
+        stream.flush()
+        os.fsync(stream.fileno())
+
+
 class HTTPSOnly(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         if urlsplit(newurl).scheme != 'https':
@@ -44,7 +63,7 @@ def load_release(source, digest):
         raise ValueError('incompatible application package')
     if not all(isinstance(manifest.get(k), str) and manifest[k] for k in ('id', 'version')):
         raise ValueError('application id and version required')
-    if set(files) != {'app.js', 'index.html', 'style.css'} or not all(isinstance(v, str) for v in files.values()):
+    if not isinstance(files, dict) or set(files) != {'app.js', 'index.html', 'style.css'} or not all(isinstance(v, str) for v in files.values()):
         raise ValueError('invalid static application files')
     if '<head>' not in files['index.html']:
         raise ValueError('index.html must contain a head element')
@@ -73,6 +92,7 @@ def switch(link, target):
         new = Path(tmp) / 'link'
         new.symlink_to(target)
         os.replace(new, link)
+        sync_directory(link.parent)
 
 
 @contextmanager
@@ -97,35 +117,53 @@ def wait_for_kiosk(digest, status):
 
 def install(root, source, digest, status=board_status, confirm=wait_for_kiosk):
     manifest, files = load_release(source, digest)
+    return install_verified(root, manifest, files, digest, status, confirm)
+
+
+def confirm_active(root, digest, state, status, confirm):
+    if state.get('active_digest') != digest:
+        return False
+    if state.get('kiosk_loaded_digest') != digest:
+        try:
+            confirm(digest, status)
+        except Exception as exc:
+            switch(root / 'app/static', release_target(root, root / 'app/previous'))
+            raise KioskRolledBack(str(exc)) from exc
+    return True
+
+
+def resume_active(root, digest, status=board_status, confirm=wait_for_kiosk):
+    with update_lock(root):
+        return confirm_active(root, digest, status(), status, confirm)
+
+
+def install_verified(root, manifest, files, digest, status=board_status, confirm=wait_for_kiosk):
     with update_lock(root):
         state = status()
         active = root / 'app/static'
         old = release_target(root, active)
-        if state.get('active_digest') == digest:
-            if state.get('kiosk_loaded_digest') != digest:
-                try:
-                    confirm(digest, status)
-                except BaseException:
-                    switch(active, release_target(root, root / 'app/previous'))
-                    raise
+        if confirm_active(root, digest, state, status, confirm):
             return {'delivery': 'already_current', 'kiosk_loaded': True, 'sha256': digest}
         with tempfile.TemporaryDirectory(dir=root / 'releases') as stage:
             staged = Path(stage) / 'release'
             staged.mkdir()
-            files['index.html'] = files['index.html'].replace('<head>', f'<head><meta name="vibeboard-release" content="{digest}">', 1)
             for name, content in files.items():
-                (staged / name).write_text(content, encoding='utf8')
-            (staged / 'manifest.json').write_text(json.dumps(dict(manifest, sha256=digest)), encoding='utf8')
+                if name == 'index.html':
+                    content = content.replace('<head>', f'<head><meta name="vibeboard-release" content="{digest}">', 1)
+                durable_text(staged / name, content)
+            durable_text(staged / 'manifest.json', json.dumps(dict(manifest, sha256=digest)))
+            sync_directory(staged)
             target = root / 'releases' / ('app-' + Path(stage).name)
             staged.rename(target)
+            sync_directory(target.parent)
         switch(root / 'app/previous', old)
         switch(active, target)
         try:
             confirm(digest, status)
-        except BaseException:
+        except Exception as exc:
             switch(active, old)
             shutil.rmtree(target)
-            raise
+            raise KioskRolledBack(str(exc)) from exc
         return {'delivery': 'installed', 'kiosk_loaded': True, 'sha256': digest,
                 'app': manifest['id'], 'version': manifest['version']}
 

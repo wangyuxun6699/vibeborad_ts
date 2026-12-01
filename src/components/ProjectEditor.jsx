@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Editor from '@monaco-editor/react'
 import { isConfigPath, normalizeProjectPath } from '../utils/filePlacement'
 import DigitalTwinPreview from './DigitalTwinPreview'
@@ -51,9 +51,25 @@ function fileIcon(path) {
   return 'F'
 }
 
-export default function ProjectEditor({ files, generatedFiles = {}, referenceFiles = {}, activeFile, board, selectedSkills = [], onPreviewContextChange, onFileChange, onFileSelect, onCompile }) {
+export default function ProjectEditor({ files, generatedFiles = {}, referenceFiles: suppliedReferences, loadReferenceFiles, activeFile, board, selectedSkills = [], onPreviewContextChange, onFileChange, onFileSelect, onCompile }) {
   const [fileListOpen, setFileListOpen] = useState(false)
   const [expanded, setExpanded] = useState(() => new Set(['main', 'main/assets', 'main/bt', 'components', 'components/esp32_s3_szp']))
+  const [referenceLibrary, setReferenceLibrary] = useState(null)
+  const [referenceAttempt, setReferenceAttempt] = useState(0)
+  const boardId = board?.id
+  useEffect(() => {
+    if (!loadReferenceFiles || suppliedReferences || !boardId) return
+    const controller = new AbortController()
+    setReferenceLibrary(null)
+    loadReferenceFiles(boardId, controller.signal).then(loaded => {
+      if (!controller.signal.aborted) setReferenceLibrary({ boardId, files: loaded })
+    }).catch(() => {
+      if (!controller.signal.aborted) setReferenceLibrary({ boardId, failed: true })
+    })
+    return () => controller.abort()
+  }, [boardId, loadReferenceFiles, suppliedReferences, referenceAttempt])
+  const currentLibrary = referenceLibrary?.boardId === boardId ? referenceLibrary : null
+  const referenceFiles = suppliedReferences ?? currentLibrary?.files ?? {}
 
   const displayFiles = { ...generatedFiles, ...files }
   const allFiles = Object.keys(files).filter(f => !f.startsWith('__'))
@@ -171,6 +187,8 @@ export default function ProjectEditor({ files, generatedFiles = {}, referenceFil
             </div>
             <div className="pe-tree-section">
               <div className="pe-tree-heading">BSP 只读</div>
+              {loadReferenceFiles && !suppliedReferences && !currentLibrary && <p role="status">正在读取参考资料…</p>}
+              {currentLibrary?.failed && <p role="alert">参考资料暂时无法读取。 <button onClick={() => setReferenceAttempt(n => n + 1)}>重试</button></p>}
               {renderTree(referenceTree, { readonly: true })}
             </div>
           </div>

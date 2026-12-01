@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect, useMemo } from 'react'
+import { loader } from '@monaco-editor/react'
 import ChatPanel from './components/ChatPanel'
 import LogPanel from './components/LogPanel'
 import SettingsModal from './components/SettingsModal'
@@ -23,11 +24,10 @@ import { DIGITAL_TWIN_MANIFEST_KEY } from './domain/digitalTwin/uiManifest'
 import { createDeviceRepairContext } from './domain/evidence/deviceEvidence'
 import { evaluateAcceptanceChecks } from './domain/workflow/acceptanceChecks'
 import { stablePreviewFingerprint } from './utils/preview'
-import bspHeader from '../backend/compiler-service/template/components/esp32_s3_szp/esp32_s3_szp.h?raw'
-import bspSource from '../backend/compiler-service/template/components/esp32_s3_szp/esp32_s3_szp.c?raw'
-import bspCmake from '../backend/compiler-service/template/components/esp32_s3_szp/CMakeLists.txt?raw'
-import bspManifest from '../backend/compiler-service/template/components/esp32_s3_szp/idf_component.yml?raw'
+import { loadWorkbenchReferences } from './utils/workbenchReferences'
 import './App.css'
+
+loader.config({ paths: { vs: new URL(import.meta.env.BASE_URL + 'vendor/monaco/vs', document.baseURI).href } })
 
 const STORAGE_KEY = 'esp32-vibe-coder-settings'
 const BOARD_STORAGE_KEY = 'esp32-vibe-coder-board'
@@ -72,13 +72,6 @@ function loadInitialBoardId() {
   return BOARDS[saved] ? saved : DEFAULT_BOARD_ID
 }
 
-const BSP_REFERENCE_FILES = {
-  'components/esp32_s3_szp/esp32_s3_szp.h': bspHeader,
-  'components/esp32_s3_szp/esp32_s3_szp.c': bspSource,
-  'components/esp32_s3_szp/CMakeLists.txt': bspCmake,
-  'components/esp32_s3_szp/idf_component.yml': bspManifest,
-}
-
 function chooseActiveGeneratedFile(files) {
   if (files['main/main.c']) return 'main/main.c'
   if (files['main/main.cpp']) return 'main/main.cpp'
@@ -104,7 +97,9 @@ function newCompileSessionId() {
 }
 
 function readBoardRoute() {
-  const id = new URLSearchParams(window.location.search).get('board')
+  const route = new URLSearchParams(window.location.search)
+  const id = route.get('board')
+  if (!id && route.get('view') === 'local') return auraBoard.id
   return getPlatformBoard(id) ? id : loadInitialBoardId()
 }
 
@@ -166,6 +161,7 @@ export default function App() {
   function navigate(id) {
     if (id === route) return
     const url = new URL(window.location.href)
+    url.searchParams.delete('view')
     url.searchParams.set('board', id)
     window.history.pushState(null, '', url)
     setRoute(id)
@@ -268,8 +264,9 @@ export default function App() {
         <div className="header-inner">
           <div className="logo"><span className="logo-mark" aria-hidden="true">V</span>VibeBoard Micro</div>
           <nav className="workspace-switcher" aria-label="主导航">
+            <a href="?view=store">应用商店</a>
             <button aria-current={!storeOpen ? 'page' : undefined} onClick={() => navigate(workspaceId)}>硬件工作台</button>
-            <button aria-current={storeOpen ? 'page' : undefined} onClick={() => navigate(auraBoard.id)}>应用商店</button>
+            <button aria-current={storeOpen ? 'page' : undefined} onClick={() => navigate(auraBoard.id)}>Aura 本地体验</button>
           </nav>
           <button className="settings-btn" onClick={() => setShowSettings(true)}>接口配置</button>
         </div>
@@ -303,7 +300,7 @@ export default function App() {
             <ProjectEditor
               files={projectFiles}
               generatedFiles={generatedFiles}
-              referenceFiles={BSP_REFERENCE_FILES}
+              loadReferenceFiles={loadWorkbenchReferences}
               activeFile={activeFile}
               board={board}
               selectedSkills={selectedSkills}

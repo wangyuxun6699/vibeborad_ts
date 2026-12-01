@@ -25,3 +25,7 @@ systemctl daemon-reload
 systemctl disable --now chiform-fitness.service
 systemctl enable vibeboard-api.service vibeboard-xorg.service vibeboard-kiosk.service
 systemctl restart vibeboard-api.service vibeboard-xorg.service vibeboard-kiosk.service
+if [ -f /etc/vibeboard/platform-device.json ]; then
+  systemctl enable vibeboard-platform-device.service
+  systemctl restart vibeboard-platform-device.service
+fi

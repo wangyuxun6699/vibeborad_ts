@@ -1,5 +1,9 @@
 # VibeBoard Context
 
+## Store and platform API
+
+The player storefront uses the versioned platform API for the public catalog, owned devices and installation jobs. A device reports success after confirming the target release and digest at startup. The current browser entry, Node API, PostgreSQL adapters and board agents have separate ownership. UI and installation use cases depend on application interfaces. Database drivers, board SDKs and server addresses belong to adapters or startup configuration. See [platform deployment](deploy/platform/README.md) for the remote HTTPS entry point. The hardware console below remains the developer workflow.
+
 ## Product Boundary
 
 VibeBoard is a hardware console plus local-agent integration layer. The product

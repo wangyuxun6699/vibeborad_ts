@@ -11,7 +11,7 @@ export default function AuraWorkspace() {
   return (
     <main className="aura-workspace">
       <div className="aura-inner">
-        <header className="aura-heading"><h1>应用商店</h1><p>为 Luckfox Aura 查找应用、试玩并安装到设备。</p></header>
+        <header className="aura-heading"><h1>Aura 本地体验</h1><p>试玩随项目提供的应用，下载应用包或查看手动安装步骤。</p></header>
         <div className="aura-catalog-tools">
           <h2>兼容应用 <span>{results.length}</span></h2>
           <input type="search" aria-label="搜索应用" placeholder="搜索应用或开发板" value={query} onChange={e => setQuery(e.target.value)} />

@@ -16,6 +16,16 @@ sh /userdata/vibeboard/runtime/install.sh
 
 安装脚本设置板端 API、Xorg 和 kiosk 三个服务，记录并停用 chiform-fitness 服务。已部署旧版 Aura 的设备也需要更新运行时并重启板端 API 与 kiosk，才能使用新版加载回报。恢复原显示服务的入口为同目录的 `restore-fitness.sh`。
 
+## 从平台商店接收安装任务
+
+装好运行时以后，网页应用商店可以向登记在该账号下的 Aura 分发 `rv1126b-aura` 的 `runtime` 应用包。板端主动访问平台 HTTPS 接口，接入时仅需向设备交付一次专属配置。系统镜像和 Linux 原生程序需要独立安装适配。
+
+1. 运维人员通过仓库的 `scripts/provision-platform.mjs` 为指定设备生成私有文件 `device-<设备ID>.json`。文件中的 `platformUrl` 为公开可达的 HTTPS API 地址，例如 `https://store.example.org/api/v1/`。其中的 `deviceToken` 仅供这块板使用；服务端配置保存它的 SHA-256。
+2. 经已配对的 USB 通道将该设备专属文件放到板上，安装为 `/etc/vibeboard/platform-device.json`，所有者 `aura:aura`，权限 `0600`。已有配置的设备运行上述 `install.sh` 时会启用客户端。先装运行时、后配设备的流程，在设备上执行 `systemctl enable --now vibeboard-platform-device.service`。配置轮换后重启此服务。
+3. 在商店选设备并提交安装。板上服务凭设备身份领取任务，从 HTTPS 发布站下载内容并核对目标板型、应用 ID、版本和平台指定的 SHA-256。板端独立观察到 kiosk 加载的摘要后，网页才显示成功。平台令牌仅发往配置的 API，下载服务器无须接收该令牌。凭据文件缺失时服务不启动。
+
+安装结果会先写入 `/var/lib/vibeboard-platform-device/receipt.json`。如果回报中途断网，恢复后会为同一任务重发结果。设备在切换版本后重启时，可以直接检查已经启动的目标版本。若 kiosk 未在期限内确认，更新器重新选择上一版并向平台回报回退。运维可用 `systemctl status vibeboard-platform-device.service` 查看进程状态。
+
 ## 应用 OTA 和回退
 
 从受信任的商店页面取得应用包地址和 SHA-256。在板上用 aura 用户运行页面给出的命令。HTTPS 模式从发布站下载，离线模式读取已经复制到板上的文件。普通 HTTP 开发地址使用离线方式。更新器校验摘要、包格式和板型，把文件写到新目录，再原子切换 `app/static`。上一版本保存在 `app/previous`。应用包只容纳页面、样式和脚本，硬件 API 由板端运行时提供。
@@ -27,7 +37,7 @@ python3 /userdata/vibeboard/runtime/update_app.py status
 python3 /userdata/vibeboard/runtime/update_app.py rollback
 ```
 
-此版本更新的是应用层。公开发行时应从受控的 HTTPS 发布目录分发；此流程的信任来源为操作人取得的版本摘要。设备账户绑定、第三方应用审核签名、灰度任务和系统镜像 OTA 需要独立实现。
+此版本更新应用层。平台任务以经过身份验证的 HTTPS 接口给出的摘要作为信任来源，手工安装则以操作员取得的摘要为准。设备归属由运维配置。第三方发布签名、灰度任务和系统镜像 OTA 需要独立实现。
 
 ## 源码来源
 

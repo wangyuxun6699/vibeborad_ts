@@ -8,7 +8,8 @@
   "exports": {
     "./component": "./src/components/DigitalTwinPreview.jsx",
     "./client": "./src/utils/preview.js",
-    "./huangshan": "./backend/huangshan-service/lvglRender.mjs"
+    "./huangshan": "./backend/huangshan-service/lvglRender.mjs",
+    "./huangshan-semantic": "./huangshan-semantic.js"
   },
   "scripts": {
     "test": "node scripts/test-digital-twin-scene.mjs && node scripts/test-digital-twin-interaction.mjs && node scripts/test-preview-fidelity-state.mjs && node scripts/test-lvgl-runtime-package.mjs && node scripts/test-huangshan-semantic-preview.mjs && node scripts/test-huangshan-real-preview.mjs"
