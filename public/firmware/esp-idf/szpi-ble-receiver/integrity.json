@@ -1,0 +1,34 @@
+{
+  "boardId": "szpi_esp32s3",
+  "espIdfVersion": "5.4.4",
+  "source": "backend/compiler-service/ble_ota_receiver",
+  "sourceSha256": "aa9514fffb0971896b5910d2c0593c2864c151895311306465a0486a194c02a3",
+  "buildCommand": "idf.py -DIDF_TARGET=esp32s3 -DPROJECT_VER=1.0.0 build",
+  "files": [
+    {
+      "name": "flasher_args.json",
+      "size": 1089,
+      "sha256": "9bba02ca3353d68d4f5e11892fcc1715e3ce7e5037acd8e2e5cdcb43f5d8adcf"
+    },
+    {
+      "name": "bootloader/bootloader.bin",
+      "size": 22448,
+      "sha256": "0f180d40684ae59af2e6b99612e97b9fc5c784c20afe34d46eb5ab0936f710be"
+    },
+    {
+      "name": "vibeboard_ble_ota_receiver.bin",
+      "size": 694016,
+      "sha256": "f48cce27a180fd92207264e863b75699558156d3b78b3fbfb0a582da2b69c012"
+    },
+    {
+      "name": "partition_table/partition-table.bin",
+      "size": 3072,
+      "sha256": "b6c1419817e1f5ada5b5aea2348ca0f4d1feaba8d5ab3ca79b225cda1ebda576"
+    },
+    {
+      "name": "ota_data_initial.bin",
+      "size": 8192,
+      "sha256": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f"
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+name: vibeboard-spark
+
+services:
+  web:
+    image: nginx:alpine
+    pull_policy: never
+    restart: unless-stopped
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./site:/usr/share/nginx/html:ro
+      - ../vibeboard-ota-test/firmware:/srv/ota/firmware:ro
+      - ../vibeboard-ota-test/site-443/rv1126b:/srv/ota/rv1126b:ro
+    networks: [platform, compiler, default]
+
+  huangshan:
+    image: node:24-alpine
+    pull_policy: never
+    restart: unless-stopped
+    user: node
+    working_dir: /app
+    command: ["node", "backend/huangshan-service/server.mjs"]
+    environment:
+      HUANGSHAN_SERVICE_HOST: 0.0.0.0
+      SIFLI_OTA_ORIGIN: https://vibeboard.ldcx.tech
+      SIFLI_OTA_ROOT: /releases
+    read_only: true
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    tmpfs: [/tmp]
+    volumes:
+      - ./service:/app:ro
+      - ./sifli-releases:/releases:ro
+
+networks:
+  platform:
+    external: true
+    name: vibeboard-ota-test_default
+  compiler:
+    external: true
+    name: vibeboard-compiler_default

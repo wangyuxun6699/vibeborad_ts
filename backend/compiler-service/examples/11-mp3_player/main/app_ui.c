@@ -4,12 +4,15 @@
 #include "file_iterator.h"
 #include "string.h"
 #include <dirent.h>
+#include <stdatomic.h>
 
 static const char *TAG = "app_ui";
 
 static audio_player_config_t player_config = {0};
 static uint8_t g_sys_volume = VOLUME_DEFAULT;
 static file_iterator_instance_t *file_iterator = NULL;
+static mp3_playlist_t playlist;
+static atomic_int playlist_index;
 
 lv_obj_t *music_list;
 
@@ -20,23 +23,36 @@ uint8_t get_sys_volume()
 }
 
 // 播放指定序号的音乐
+static const char *spiffs_name(int index)
+{
+    return file_iterator_get_name_from_index(file_iterator, index);
+}
+
+static FILE *spiffs_open(int index)
+{
+    char filename[128];
+    if (!file_iterator_get_full_path_from_index(file_iterator, index, filename, sizeof(filename))) return NULL;
+    return fopen(filename, "rb");
+}
+
+static int move_selection(bool forward)
+{
+    int index = atomic_load(&playlist_index);
+    int count = (int)playlist.count;
+    index = (index + (forward ? 1 : count - 1)) % count;
+    atomic_store(&playlist_index, index);
+    return index;
+}
+
 static void play_index(int index)
 {
     ESP_LOGI(TAG, "play_index(%d)", index);
-
-    char filename[128];
-    int retval = file_iterator_get_full_path_from_index(file_iterator, index, filename, sizeof(filename));
-    if (retval == 0) {
-        ESP_LOGE(TAG, "unable to retrieve filename");
-        return;
-    }
-
-    FILE *fp = fopen(filename, "rb");
+    FILE *fp = playlist.open(index);
     if (fp) {
-        ESP_LOGI(TAG, "Playing '%s'", filename);
+        ESP_LOGI(TAG, "Playing '%s'", playlist.name(index));
         audio_player_play(fp);
     } else {
-        ESP_LOGE(TAG, "unable to open index %d, filename '%s'", index, filename);
+        ESP_LOGE(TAG, "unable to open song at index %d", index);
     }
 }
 
@@ -85,15 +101,14 @@ static void _audio_player_callback(audio_player_cb_ctx_t *ctx)
     case AUDIO_PLAYER_CALLBACK_EVENT_IDLE: {  // 播放完一首歌 进入这个case
         ESP_LOGI(TAG, "AUDIO_PLAYER_REQUEST_IDLE");
         // 指向下一首歌
-        file_iterator_next(file_iterator);
-        int index = file_iterator_get_index(file_iterator);
+        int index = move_selection(true);
         ESP_LOGI(TAG, "playing index '%d'", index);
         play_index(index);
         // 修改当前播放的音乐名称
         lvgl_port_lock(0);
         lv_dropdown_set_selected(music_list, index);
         lv_obj_t *label_title = (lv_obj_t *) music_list->user_data;
-        lv_label_set_text_static(label_title, file_iterator_get_name_from_index(file_iterator, index));
+        lv_label_set_text_static(label_title, playlist.name(index));
         lvgl_port_unlock();
         break;
     }
@@ -115,8 +130,18 @@ void mp3_player_init(void)
 {
     // 获取文件信息
     file_iterator = file_iterator_new(SPIFFS_BASE);
-    assert(file_iterator != NULL);
+    if (!file_iterator || !file_iterator->count) {
+        ESP_LOGE(TAG, "No songs in %s", SPIFFS_BASE);
+        return;
+    }
+    const mp3_playlist_t source = { .count = file_iterator->count, .name = spiffs_name, .open = spiffs_open };
+    mp3_player_init_with_playlist(&source);
+}
 
+void mp3_player_init_with_playlist(const mp3_playlist_t *source)
+{
+    playlist = *source;
+    atomic_store(&playlist_index, 0);
     // 初始化音频播放
     player_config.mute_fn = _audio_player_mute_fn;
     player_config.write_fn = _audio_player_write_fn;
@@ -169,7 +194,7 @@ static void btn_play_pause_cb(lv_event_t *event)
         lvgl_port_lock(0);
         lv_label_set_text_static(lab, LV_SYMBOL_PAUSE);
         lvgl_port_unlock();
-        int index = file_iterator_get_index(file_iterator);
+        int index = atomic_load(&playlist_index);
         ESP_LOGI(TAG, "playing index '%d'", index);
         play_index(index);
     }else if (state == AUDIO_PLAYER_STATE_PAUSE) {
@@ -190,19 +215,13 @@ static void btn_prev_next_cb(lv_event_t *event)
 {
     bool is_next = (bool) event->user_data;
 
-    if (is_next) {
-        ESP_LOGI(TAG, "btn next");
-        file_iterator_next(file_iterator);
-    } else {
-        ESP_LOGI(TAG, "btn prev");
-        file_iterator_prev(file_iterator);
-    }
+    ESP_LOGI(TAG, "btn %s", is_next ? "next" : "prev");
     // 修改当前的音乐名称
-    int index = file_iterator_get_index(file_iterator);
+    int index = move_selection(is_next);
     lvgl_port_lock(0);
     lv_dropdown_set_selected(music_list, index);
     lv_obj_t *label_title = (lv_obj_t *) music_list->user_data;
-    lv_label_set_text_static(label_title, file_iterator_get_name_from_index(file_iterator, index));
+    lv_label_set_text_static(label_title, playlist.name(index));
     lvgl_port_unlock();
     // 执行音乐事件
     audio_player_state_t state = audio_player_get_state();
@@ -237,9 +256,10 @@ static void music_list_cb(lv_event_t *event)
     
     uint16_t index = lv_dropdown_get_selected(music_list);
     ESP_LOGI(TAG, "switching index to '%d'", index);
-    file_iterator_set_index(file_iterator, index);
+    if (index >= playlist.count) return;
+    atomic_store(&playlist_index, index);
     lvgl_port_lock(0);
-    lv_label_set_text_static(label_title, file_iterator_get_name_from_index(file_iterator, index));
+    lv_label_set_text_static(label_title, playlist.name(index));
     lvgl_port_unlock();
     
     audio_player_state_t state = audio_player_get_state();
@@ -260,9 +280,9 @@ static void build_file_list(lv_obj_t *music_list)
     lv_dropdown_clear_options(music_list);
     lvgl_port_unlock();
 
-    for(size_t i = 0; i<file_iterator->count; i++)
+    for(size_t i = 0; i < playlist.count; i++)
     {
-        const char *file_name = file_iterator_get_name_from_index(file_iterator, i);
+        const char *file_name = playlist.name((int)i);
         if (NULL != file_name) {
             lvgl_port_lock(0);
             lv_dropdown_add_option(music_list, file_name, i); // 添加音乐名称到列表中
@@ -271,7 +291,7 @@ static void build_file_list(lv_obj_t *music_list)
     }
     lvgl_port_lock(0);
     lv_dropdown_set_selected(music_list, 0); // 选择列表中的第一个
-    lv_label_set_text_static(label_title, file_iterator_get_name_from_index(file_iterator, 0)); // 显示list中第一个音乐的名称
+    lv_label_set_text_static(label_title, playlist.name(0)); // 显示list中第一个音乐的名称
     lvgl_port_unlock();
 }
 

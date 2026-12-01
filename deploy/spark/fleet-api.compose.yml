@@ -1,0 +1,10 @@
+# Apply after the existing ~/vibeboard-ota-test/compose.yaml on Spark.
+services:
+  api:
+    environment:
+      PLATFORM_FLEET_ORIGIN: https://vibeboard.ldcx.tech
+      PLATFORM_FLEET_FIRMWARE_DIR: /srv/vibeboard/fleet-firmware
+    volumes:
+      - ../vibeboard-spark/fleet-api/src:/srv/vibeboard/src:ro
+      - ../vibeboard-spark/fleet-api/migrations:/srv/vibeboard/migrations:ro
+      - ../vibeboard-spark/site/firmware/store:/srv/vibeboard/fleet-firmware:ro

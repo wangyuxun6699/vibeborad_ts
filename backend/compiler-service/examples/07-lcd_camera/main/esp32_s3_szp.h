@@ -189,8 +189,8 @@ esp_err_t bsp_display_brightness_set(int brightness_percent);
 esp_err_t bsp_display_backlight_off(void);
 esp_err_t bsp_display_backlight_on(void);
 esp_err_t bsp_lcd_init(void);
-void lcd_set_color(uint16_t color);
-void lcd_draw_pictrue(int x_start, int y_start, int x_end, int y_end, const unsigned char *gImage);
+esp_err_t lcd_set_color(uint16_t color);
+esp_err_t lcd_draw_pictrue(int x_start, int y_start, int x_end, int y_end, const unsigned char *gImage);
 /***************    LCD显示屏 ↑   *************************/
 /***********************************************************/
 

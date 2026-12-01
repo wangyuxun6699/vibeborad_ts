@@ -1,10 +1,11 @@
+import { workbenchUrl } from './workbenchUrl.js'
 import { createHuangshanBuildEvidence } from '../domain/huangshan/buildEvidence.js'
 import { fetchHuangshanBinary } from './huangshanUsbFlash.js'
 
 function huangshanUrl(path, baseUrl = '') {
   const cleanPath = path.startsWith('/') ? path : `/${path}`
   const base = String(baseUrl || '').trim().replace(/\/+$/, '')
-  return `${base}${cleanPath}`
+  return base ? base + cleanPath : workbenchUrl(cleanPath)
 }
 
 export async function loadHuangshanHealth({ baseUrl, signal } = {}) {

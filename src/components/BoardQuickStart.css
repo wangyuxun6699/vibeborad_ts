@@ -28,16 +28,16 @@
 }
 
 .board-workspace-tabs button[aria-pressed='true'] {
-  border-color: #355452;
-  background: #192a2e;
-  color: #a3e2da;
+  border-color: var(--accent);
+  background: var(--accent-muted);
+  color: var(--accent-hover);
 }
 
 .board-quick-layout {
-  --station-border: #2a3a47;
-  --station-surface: #121c25;
-  --station-muted: #a1afbc;
-  --station-accent: #74d7cb;
+  --station-border: var(--border);
+  --station-surface: var(--bg-secondary);
+  --station-muted: var(--text-secondary);
+  --station-accent: var(--accent);
   flex: 1;
   min-height: 0;
   display: grid;
@@ -50,7 +50,7 @@
   overflow: auto;
 }
 
-.board-quick-layout .board-debug-target { background: #17272c; }
+.board-quick-layout .board-debug-target { background: var(--bg-primary); }
 .board-quick-device { padding-top: 8px; }
 
 .board-quick-examples {
@@ -70,8 +70,8 @@
   cursor: pointer;
 }
 
-.board-quick-example:has(input:checked) { background: #17272c; }
-.board-quick-example:hover { background: #17242d; }
+.board-quick-example:has(input:checked) { background: var(--accent-muted); }
+.board-quick-example:hover { background: var(--bg-hover); }
 .board-quick-example input { margin-top: 4px; accent-color: var(--station-accent); }
 .board-quick-example > span { display: grid; gap: 4px; min-width: 0; }
 .board-quick-example strong { font-size: 14px; }
@@ -82,12 +82,12 @@
   padding: 8px 12px;
   border-radius: 8px;
   background: var(--station-accent);
-  color: #0c2422;
+  color: white;
   font-weight: 600;
   text-decoration: none;
 }
-.board-quick-actions a.board-quick-primary-link:hover { background: #a2efe4; }
-.board-quick-layout :focus-visible, .board-workspace-tabs :focus-visible { outline: 2px solid #74d7cb; outline-offset: 2px; }
+.board-quick-actions a.board-quick-primary-link:hover { background: var(--accent-hover); }
+.board-quick-layout :focus-visible, .board-workspace-tabs :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .board-quick-field { display: grid; gap: 4px; color: var(--station-muted); font-size: 13px; }
 .board-quick-field :is(input, select) {
@@ -98,9 +98,8 @@
   border: 1px solid var(--station-border);
   border-radius: 8px;
   color: var(--text-primary);
-  background: #101922;
+  background: var(--bg-secondary);
   font: inherit;
-  color-scheme: dark;
 }
 
 .board-quick-config { display: grid; gap: 12px; padding-top: 12px; }
@@ -112,7 +111,7 @@
   overflow: auto;
   color: var(--station-muted);
   border-radius: 8px;
-  background: #0d151d;
+  background: var(--bg-tertiary);
   font: 12px/1.65 var(--font-mono);
   overflow-wrap: anywhere;
   white-space: pre-wrap;

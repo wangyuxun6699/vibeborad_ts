@@ -6,6 +6,8 @@ import './StorePage.css'
 
 interface Props {
   store: Storefront
+  app: StoreApp | null
+  boardId?: string
   newRequestId: () => string
   initialInstallation: string | null
   rememberInstallation: (id: string | null) => void
@@ -59,11 +61,7 @@ function InstallationReceipt({ id, initial, session, title }: {
   </article>
 }
 
-export default function StorePage({ store, newRequestId, initialInstallation, rememberInstallation }: Props) {
-  const [catalog, setCatalog] = useState<StoreApp[] | null>(null)
-  const [catalogError, setCatalogError] = useState('')
-  const [refresh, setRefresh] = useState(0)
-  const [query, setQuery] = useState('')
+export default function StorePage({ store, app, boardId, newRequestId, initialInstallation, rememberInstallation }: Props) {
   const [session, setSession] = useState<PlayerSession | null>(null)
   const [deviceId, setDeviceId] = useState('')
   const [connecting, setConnecting] = useState(false)
@@ -77,18 +75,6 @@ export default function StorePage({ store, newRequestId, initialInstallation, re
   const accountRequest = useRef<AbortController | null>(null)
   const installRequest = useRef<AbortController | null>(null)
   const install = useMemo(() => session ? createInstallAction(session, newRequestId) : null, [session, newRequestId])
-
-  useEffect(() => {
-    const controller = new AbortController()
-    setCatalog(null)
-    setCatalogError('')
-    store.listApps(controller.signal).then(apps => {
-      if (!controller.signal.aborted) setCatalog(apps)
-    }).catch(err => {
-      if (!controller.signal.aborted) setCatalogError(message(err))
-    })
-    return () => controller.abort()
-  }, [store, refresh])
 
   useEffect(() => () => { accountRequest.current?.abort(); installRequest.current?.abort() }, [])
 
@@ -105,7 +91,8 @@ export default function StorePage({ store, newRequestId, initialInstallation, re
       if (controller.signal.aborted) return
       if (tokenInput.current) tokenInput.current.value = ''
       setSession(next)
-      setDeviceId(next.devices.length === 1 ? next.devices[0].id : '')
+      const compatible = next.devices.filter(device => device.boardId === boardId)
+      setDeviceId(compatible.length === 1 ? compatible[0].id : '')
     } catch (err) {
       if (!controller.signal.aborted) setAccountError(message(err))
     } finally {
@@ -142,56 +129,29 @@ export default function StorePage({ store, newRequestId, initialInstallation, re
     }
   }
 
-  const device = session?.devices.find(item => item.id === deviceId)
-  const search = query.trim().toLowerCase()
-  const apps = catalog?.filter(app => [app.title, app.summary, ...app.boards].join(' ').toLowerCase().includes(search))
-  return <main className="store-page">
-    <div className="store-inner">
-      <header className="store-heading"><h1>应用商店</h1><p>发现适合你板卡的应用，直接安装到自己的设备。</p></header>
-      <div className="store-layout">
-        <section className="store-catalog" aria-labelledby="store-catalog-title">
-          <div className="store-toolbar">
-            <h2 id="store-catalog-title">在线应用</h2>
-            <input type="search" aria-label="搜索在线应用" value={query} onChange={e => setQuery(e.target.value)} placeholder="搜索应用或板型" />
-            <button onClick={() => setRefresh(value => value + 1)}>刷新目录</button>
-          </div>
-          {catalogError ? <p className="store-notice" role="alert">{catalogError}</p>
-            : !apps ? <p className="store-notice" role="status">正在读取在线目录…</p>
-            : apps.length === 0 ? <p className="store-notice">{search ? '没有匹配的应用。' : '平台暂未发布应用。'}</p>
-            : <div className="store-apps">{apps.map(app => {
-              const compatible = !device || app.boards.includes(device.boardId)
-              return <article className="store-app" key={app.id}>
-                <h3>{app.title}</h3><p>{app.summary}</p>
-                <p className="store-boards">支持板型　{app.boards.join(' · ') || '暂无可安装版本'}</p>
-                <button className="store-primary" disabled={!device || !compatible || Boolean(submitting)}
-                  onClick={() => requestInstall(app.id)} aria-label={'安装 ' + app.title}>
-                  {submitting === app.id ? '正在提交…' : !compatible ? '当前设备不兼容' : '安装到我的设备'}
-                </button>
-              </article>
-            })}</div>}
-          {installError && <p className="store-notice" role="alert">{installError}</p>}
-        </section>
-        <aside className="store-account" aria-labelledby="store-device-title">
-          <h2 id="store-device-title">我的设备</h2>
-          {session ? <>
-            {session.devices.length > 0 ? <label>安装目标<select value={deviceId} disabled={Boolean(submitting)}
-              onChange={e => { setDeviceId(e.target.value); setInstallError('') }}>
-              <option value="">选择设备</option>
-              {session.devices.map(device => <option key={device.id} value={device.id}>{device.name} · {device.boardId}</option>)}
-            </select></label> : <p>此账号还没有已绑定的设备。</p>}
-            <button onClick={disconnect}>断开账号</button>
-          </> : <form onSubmit={connect}>
-            <label>账号访问令牌<input type="password" ref={tokenInput} autoComplete="off" spellCheck={false} required /></label>
-            <p>使用内测账号的访问令牌连接设备，令牌仅在当前页面有效。</p>
-            <button className="store-primary" disabled={connecting}>{connecting ? '正在连接…' : '连接账号'}</button>
-            {accountError && <p role="alert">{accountError}</p>}
-          </form>}
-          {receipts.length > 0 && <section className="store-history"><h2>安装进度</h2>
-            {session ? receipts.map(item => <InstallationReceipt key={item.id} id={item.id} initial={item.initial} session={session}
-              title={catalog?.find(app => app.id === item.initial?.appId)?.title} />) : <p>连接原账号后可继续查看这次安装。</p>}
-          </section>}
-        </aside>
+  const devices = session?.devices.filter(device => device.boardId === boardId) ?? []
+  return <div className="store-account">
+    {session ? <>
+      {app && (devices.length ? <label>安装目标<select value={deviceId} disabled={Boolean(submitting)}
+        onChange={e => { setDeviceId(e.target.value); setInstallError('') }}>
+        <option value="">选择设备</option>
+        {devices.map(device => <option key={device.id} value={device.id}>{device.name}</option>)}
+      </select></label> : <p>这个账号没有匹配此项目板型的设备。</p>)}
+      <div className="store-actions">
+        {app && <button className="store-primary" disabled={!deviceId || Boolean(submitting)} onClick={() => requestInstall(app.id)}
+          aria-label={'安装 ' + app.title}>{submitting ? '正在提交…' : '发布 OTA 更新'}</button>}
+        <button onClick={disconnect}>断开账号</button>
       </div>
-    </div>
-  </main>
+    </> : <form onSubmit={connect}>
+      <label>账号访问令牌<input type="password" ref={tokenInput} autoComplete="off" spellCheck={false} required /></label>
+      <p>仅已通过平台账号登记的设备需要令牌。</p>
+      <button className="store-primary" disabled={connecting}>{connecting ? '正在连接…' : '连接账号'}</button>
+      {accountError && <p role="alert">{accountError}</p>}
+    </form>}
+    {installError && <p role="alert">{installError}</p>}
+    {receipts.length > 0 && <section className="store-history"><h3>安装进度</h3>
+      {session ? receipts.map(item => <InstallationReceipt key={item.id} id={item.id} initial={item.initial} session={session}
+        title={app?.title} />) : <p>连接原账号后可继续查看这次安装。</p>}
+    </section>}
+  </div>
 }

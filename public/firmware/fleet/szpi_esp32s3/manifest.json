@@ -1,0 +1,39 @@
+{
+  "boardId": "szpi_esp32s3",
+  "name": "立创实战派 ESP32-S3",
+  "target": "esp32s3",
+  "transport": "wifi",
+  "version": "1.0.0",
+  "flashSettings": {
+    "flashMode": "dio",
+    "flashFreq": "80m",
+    "flashSize": "16MB"
+  },
+  "files": [
+    {
+      "name": "000000.bin",
+      "offset": 0,
+      "size": 21088,
+      "sha256": "54ae6bf858421bed7a7db2ba2140244b80496e49d9c1ae77d977d3da3614b696"
+    },
+    {
+      "name": "008000.bin",
+      "offset": 32768,
+      "size": 3072,
+      "sha256": "b6c1419817e1f5ada5b5aea2348ca0f4d1feaba8d5ab3ca79b225cda1ebda576"
+    },
+    {
+      "name": "ota-tuned-v1/010000.bin",
+      "offset": 65536,
+      "size": 941280,
+      "sha256": "9c53c55efd03aeac00931ed4bb148b05ec8d2bd539102d4fc4e2e155e5e20e06"
+    },
+    {
+      "name": "610000.bin",
+      "offset": 6356992,
+      "size": 8192,
+      "sha256": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f"
+    }
+  ],
+  "wifiSetup": "usb-scan-v1"
+}

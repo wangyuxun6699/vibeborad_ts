@@ -1,3 +1,4 @@
+import { workbenchUrl } from './workbenchUrl.js'
 import { createBuildEvidence } from '../domain/evidence/buildEvidence'
 import { WORKFLOW_STATUS } from '../domain/workflow/outcome'
 
@@ -48,7 +49,7 @@ export async function compileBleOtaReceiver(onStatus, onLog) {
 }
 
 export async function loadOfficialExamples() {
-  const res = await fetch('/examples')
+  const res = await fetch(workbenchUrl('/examples'))
   if (!res.ok) throw new Error(`加载官方例程失败: HTTP ${res.status}`)
   const data = await res.json()
   return Array.isArray(data.examples) ? data.examples : []
@@ -61,7 +62,7 @@ async function compileSse({ endpoint, payload, onStatus, onLog }) {
 
   let reader
   try {
-    const res = await fetch(endpoint, {
+    const res = await fetch(workbenchUrl(endpoint), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),

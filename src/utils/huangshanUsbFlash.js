@@ -31,8 +31,9 @@ export async function readHuangshanBundledFirmware(exampleId) {
   const response = await fetch(`${base}manifest.json`)
   if (!response.ok) throw new Error(`无法读取例程固件清单（HTTP ${response.status}）。`)
   const manifest = await response.json()
-  if (manifest.chip !== 'SF32LB52' || manifest.memory !== 'NOR') throw new Error('例程固件与黄山派型号不符。')
+  if (manifest.board !== HUANGSHAN_BOARD_PROFILE.targetBoard || manifest.chip !== 'SF32LB52' || manifest.memory !== 'NOR') throw new Error('例程固件与黄山派型号不符。')
   return Promise.all(manifest.write_flash.files.map(file => {
+    if (!Number.isSafeInteger(file.size) || file.size <= 0 || !/^[0-9a-f]{64}$/i.test(file.sha256)) throw new Error('例程固件缺少大小或 SHA-256 校验信息。')
     if (!/^[\w.-]+\.bin$/i.test(file.path)) throw new Error('例程包含无效的固件文件名。')
     return fetchHuangshanBinary(`${base}${file.path}`, { ...file, name: file.path })
   }))
@@ -58,9 +59,13 @@ export async function readHuangshanFirmwareFolder(files) {
     const name = String(image.path).replaceAll('\\', '/')
     const file = /^(?:[\w.-]+\/)*[\w.-]+\.bin$/i.test(name) && !name.split('/').includes('..') && entries.get(`${folder}/${name}`)
     if (!file || !file.size || (total += file.size) > FLASH_END - FLASH_BASE) throw new Error(`缺少正确的烧录文件：${name}`)
-    return { name, address: Number(image.address), file }
+    return { name, address: Number(image.address), file, size: image.size, sha256: image.sha256 }
   })
-  const result = await Promise.all(selected.map(async ({ name, address, file }) => ({ name, address, data: new Uint8Array(await file.arrayBuffer()) })))
+  const result = await Promise.all(selected.map(async ({ name, address, file, size, sha256 }) => {
+    const data = new Uint8Array(await file.arrayBuffer())
+    if (size !== undefined || sha256 !== undefined) await checkImage(data, { name, size, sha256 })
+    return { name, address, data }
+  }))
   return { name: directory, images: validateHuangshanImages(result) }
 }
 
@@ -72,10 +77,14 @@ export async function fetchHuangshanBinary(url, file) {
     throw error
   }
   const data = new Uint8Array(await response.arrayBuffer())
+  await checkImage(data, file)
+  return { name: file.name, address: Number(file.address), data }
+}
+
+async function checkImage(data, file) {
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', data))
   const sha256 = Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('')
-  if (data.byteLength !== file.size || sha256 !== file.sha256) throw new Error(`固件 ${file.name} 校验失败。`)
-  return { name: file.name, address: Number(file.address), data }
+  if ((file.size !== undefined && data.byteLength !== file.size) || (file.sha256 !== undefined && sha256 !== file.sha256)) throw new Error(`固件 ${file.name} 校验失败。`)
 }
 
 export function validateHuangshanImages(images) {
@@ -102,7 +111,7 @@ function loadProtocol() {
   return protocolReady
 }
 
-export async function flashHuangshanOverUsb({ port, images, onLog, onProgress }) {
+export async function flashHuangshanOverUsb({ port, images, requiredLayout, fallbackLayout, layoutError, onLog, onProgress, onWritten }) {
   if (!isHuangshanUsbPort(port)) throw new Error('请连接黄山派的 CH340 USB 串口。')
   const files = validateHuangshanImages(images)
   if (activeFlash) throw new Error('已有黄山派 USB 烧录任务，请等待结束。')
@@ -117,6 +126,21 @@ export async function flashHuangshanOverUsb({ port, images, onLog, onProgress })
     serial = await openSerial(port)
     onLog?.('正在连接 SF32LB52 并上传 SiFli RAM 烧录程序…')
     await startRamLoader(serial, protocol, onProgress)
+    if (requiredLayout) {
+      onLog?.('正在确认 OTA 引导、PAN 和分区布局…')
+      async function matchesLayout(parts) {
+        for (const part of parts) {
+          await serial.write(encoder.encode(protocol.verify_command(part.address, part.size, part.crc)))
+          const timeout = 4000 + 500 * Math.ceil(part.size / 1048576)
+          if (await waitForText(serial, ['OK', 'Fail'], timeout) !== 'OK') return false
+        }
+        return true
+      }
+      if (!await matchesLayout(requiredLayout) && (!fallbackLayout || !await matchesLayout(fallbackLayout))) {
+        throw new Error(layoutError)
+      }
+      onLog?.('只写应用分区，保留设备配对和 PAN 配置。')
+    }
 
     const total = files.reduce((sum, file) => sum + file.data.byteLength, 0)
     let written = 0
@@ -129,6 +153,7 @@ export async function flashHuangshanOverUsb({ port, images, onLog, onProgress })
       onLog?.(`${file.name} 校验通过`)
     }
 
+    await onWritten?.()
     try {
       await serial.write(encoder.encode(protocol.soft_reset_command()))
     } catch (error) {

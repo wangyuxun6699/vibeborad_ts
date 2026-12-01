@@ -327,7 +327,7 @@ export default function LogPanel({ onAnalyze, onDeviceEvidence }) {
           >
             {copyState === 'ok' ? '✓' : '⧉'}
           </button>
-          <button className="icon-btn" onClick={() => setLines([])} disabled={!lines.length}>清空日志</button>
+          <button className="icon-btn" onClick={() => setLines([])} title="清空日志" disabled={!lines.length}>清空</button>
           {onAnalyze && lines.length > 0 && (
             <button className="icon-btn analyze-btn"
               onClick={() => {
@@ -358,8 +358,7 @@ export default function LogPanel({ onAnalyze, onDeviceEvidence }) {
         {source === 'wifi' && (
           <input className="log-ip-input" value={wifiIp}
             onChange={e => setWifiIp(e.target.value)}
-            aria-label="板卡 IP 地址"
-            placeholder="192.168.1.88" />
+            aria-label="设备 IP 地址" placeholder="设备 IP 地址" />
         )}
 
         {source === 'serial' && (
@@ -371,6 +370,8 @@ export default function LogPanel({ onAnalyze, onDeviceEvidence }) {
             {serialHint && <span className="serial-hint" title={serialHint}>{serialHint}</span>}
           </>
         )}
+
+
 
         {connStatus === 'connected' ? (
           <button className="log-conn-btn stop" onClick={disconnect}>断开</button>
@@ -394,7 +395,7 @@ export default function LogPanel({ onAnalyze, onDeviceEvidence }) {
         ))}
         <input className="log-search" value={search}
           onChange={e => setSearch(e.target.value)}
-          aria-label="搜索设备日志" placeholder="搜索设备日志" />
+          aria-label="搜索日志" placeholder="搜索日志" />
       </div>
 
       {/* Log lines */}
@@ -402,8 +403,8 @@ export default function LogPanel({ onAnalyze, onDeviceEvidence }) {
         {visible.length === 0 && (
           <div className="log-empty">
             <span className="log-signal" aria-hidden="true">⌁</span>
-            <p>{lines.length ? '没有匹配的日志' : connStatus === 'connected' ? '等待设备输出' : '等待连接设备'}</p>
-            {!lines.length && <p className="log-empty-sub">{serialReason || (source === 'serial' ? (connStatus === 'connected' ? '可按板上的 RESET 键查看启动日志。' : '插入开发板，点击「连接串口」并选择端口。') : '输入运行 WebSocket 日志服务的板卡 IP。')}</p>}
+            <p>{lines.length ? '没有匹配的日志' : connStatus === 'connected' ? '正在等待设备输出' : '等待设备连接'}</p>
+            {lines.length ? <p className="log-empty-sub">调整日志级别或搜索词。</p> : <p className="log-empty-sub">{serialReason || (source === 'serial' ? (connStatus === 'connected' ? '可按板上的 RESET 键查看启动日志。' : '插入开发板，点击「连接串口」并选择端口。') : '输入运行 WebSocket 日志服务的板卡 IP。')}</p>}
           </div>
         )}
         {visible.map(l => (

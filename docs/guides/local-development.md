@@ -9,7 +9,7 @@ docker compose up --build -d --wait
 docker compose ps
 ```
 
-Open [http://localhost:5173](http://localhost:5173) in Chrome or Edge. The web and compiler containers serve the console, ESP-IDF builds, official examples and LVGL preview. Windows exposes the board directly to the browser through Web Serial. Node.js and ESP-IDF on the host are optional for this path.
+Open [the hardware workbench](http://localhost:5173/?view=workbench) in Chrome or Edge. The root URL opens the app store. In the full local stack, the store uses the in-memory platform API at `/api/v1/` and starts with an empty catalog. [Persistent platform deployment and provisioning](../../deploy/platform/README.md). The web and compiler containers serve the console, ESP-IDF builds, official examples and LVGL preview. Windows exposes the board directly to the browser through Web Serial. Node.js and ESP-IDF on the host are optional for this path.
 
 1. Connect the board with a USB data cable. Close any VS Code serial monitor using its COM port.
 2. Select **连接串口** and choose the board in the browser dialog. Use **115200 baud** for the included test project.
@@ -22,9 +22,18 @@ If the compiler is unavailable, run `docker compose logs --tail=100 compiler` an
 
 `docker compose down` stops the console and preserves the named build and OTA volumes. The local stack provides the SZPI ESP32-S3 compiler. The host MCP process can use the compiler on its default port, `8760`.
 
+On macOS, BuildKit can report `failed to xattr .../._...: operation not permitted` when the checkout is on an exFAT volume. Stage the tracked working files in a local APFS directory and build there. This includes local edits to tracked files.
+
+```sh
+build_dir=$(mktemp -d)
+git ls-files -z | rsync -r --from0 --files-from=- ./ "$build_dir/"
+cd "$build_dir"
+docker compose up --build --no-deps -d --wait web platform
+```
+
 ### Huangshan Pi and Nordic starter examples
 
-Select **黄山派** or **Nordic** to open the board workbench. **工程与高级工具** opens the project editor, advanced flashing options, and diagnostics.
+Use the **开发板** selector to open the Huangshan Pi or Nordic workbench. **工程与高级工具** opens the project editor, advanced flashing options, and diagnostics.
 
 - **Huangshan Pi** ships the SiFli WebAssembly flasher and precompiled Hello World, onboard RGB LED and Xiaozhi v1.4.0 firmware for `sf32lb52-lchspi-ulp`. Connect the board through its USB-to-UART port, select an example, then click **USB 烧录** and choose the CH340 port on first use. The browser remembers granted serial ports. Hello World prints to UART at 1,000,000 baud. For custom source builds, set `SIFLI_SDK_PATH` and start `npm run huangshan:service`. After a successful build, the browser receives the build's firmware and flashes over the same USB connection. [SiFli flasher source assets](https://github.com/OpenSiFli/SiFli-Wiki/tree/b6b29b8ef65ef9bbc63f78b24a7407b95a891346/source/_static/sftool) · [Xiaozhi release](https://github.com/78/xiaozhi-sf32/releases/tag/v1.4.0)
 - **Nordic** ships the LED blink, serial count and BLE beacon examples as six Zephyr 3.7.1 UF2 images. Select XIAO nRF52840 or Sense, double-press RESET, then click **USB 烧录** and select the board's bootloader serial port if prompted. To use your own build, open the folder containing its application UF2. The page also offers a UF2 download for the bootloader drive. nRF52840 DK and MCUboot/MCUmgr tools are available under **工程与高级工具**. [Nordic service setup](nordic.md) · [Seeed XIAO Zephyr guide](https://wiki.seeedstudio.com/XIAO-nRF52840-Zephyr-RTOS/)
@@ -83,7 +92,7 @@ npm run dev
 Open:
 
 ```text
-http://localhost:5173
+http://localhost:5173/?view=workbench
 ```
 
 `localhost` is treated as a secure browser context, so Web Serial can be tested

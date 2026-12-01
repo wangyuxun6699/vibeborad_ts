@@ -1,11 +1,9 @@
-const FLASH_VALUES = {
-  flash_mode: ['keep', 'qio', 'qout', 'dio', 'dout'],
-  flash_freq: ['keep', '20m', '26m', '40m', '80m'],
-  flash_size: ['keep', '1MB', '2MB', '4MB', '8MB', '16MB', '32MB', '64MB', '128MB'],
-}
+const flashModes = new Set(['keep', 'qio', 'qout', 'dio', 'dout', 'opi'])
+const flashFrequencies = new Set(['keep', '15m', '16m', '20m', '24m', '26m', '30m', '40m', '48m', '60m', '80m', '120m'])
+const normalized = value => String(value ?? '').trim().toLowerCase()
 
-export async function readBundledEspIdfBuild() {
-  const base = `${import.meta.env.BASE_URL}firmware/esp-idf/szpi-serial-demo/`
+export async function readBundledEspIdfBuild(directory = 'szpi-serial-demo') {
+  const base = `${import.meta.env.BASE_URL}firmware/esp-idf/${directory}/`
   const response = await fetch(`${base}integrity.json`)
   if (!response.ok) throw new Error('无法读取内置 ESP-IDF 例程，请刷新页面后重试。')
   const manifest = await response.json()
@@ -19,17 +17,54 @@ export async function readBundledEspIdfBuild() {
     if (bytes.byteLength !== size || Array.from(hash, byte => byte.toString(16).padStart(2, '0')).join('') !== sha256) {
       throw new Error(`内置例程固件 ${name} 校验失败。`)
     }
-    return Object.assign(new Blob([bytes]), { webkitRelativePath: `szpi-serial-demo/${name}` })
+    return Object.assign(new Blob([bytes]), { webkitRelativePath: `${directory}/${name}` })
   }))
   return readLocalEspIdfBuild(files)
 }
 
-export function getEspIdfFlashCapacity(flashSettings) {
-  const { flashMode, flashFreq, flashSize } = flashSettings
-  if (!FLASH_VALUES.flash_mode.includes(flashMode) || !FLASH_VALUES.flash_freq.includes(flashFreq) || !FLASH_VALUES.flash_size.includes(flashSize)) {
-    throw new Error('浏览器烧录不支持此清单的 Flash 模式、频率或容量。')
+export function normalizeEspFlashSettings(settings) {
+  const flashMode = normalized(settings.flashMode)
+  const flashFreq = normalized(settings.flashFreq).replace(/\s*mhz$/, 'm')
+  const size = normalized(settings.flashSize).replace(/\s+/g, '').replace(/ib$/, 'b')
+  const flashSize = ['keep', 'detect'].includes(size) ? 'keep' : size.toUpperCase()
+  if (!flashModes.has(flashMode)) throw new Error(`Flash 模式无效：${settings.flashMode ?? '清单未填写'}。`)
+  if (!flashFrequencies.has(flashFreq)) throw new Error(`Flash 频率无效：${settings.flashFreq ?? '清单未填写'}。`)
+  if (flashSize !== 'keep' && !/^(?:256KB|512KB|(?:1|2|4|8|16|32|64|128|256)MB)$/.test(flashSize)) {
+    throw new Error(`Flash 容量无效：${settings.flashSize ?? '清单未填写'}。`)
   }
-  return flashSize === 'keep' ? Infinity : parseInt(flashSize, 10) * 1024 ** 2
+  return { flashMode, flashFreq, flashSize }
+}
+
+export function getEspIdfFlashCapacity(flashSettings) {
+  const { flashSize } = normalizeEspFlashSettings(flashSettings)
+  return flashSize === 'keep' ? Infinity : parseInt(flashSize, 10) * (flashSize.endsWith('KB') ? 1024 : 1024 ** 2)
+}
+
+export function getPhysicalEspFlashCapacity(flashId) {
+  if (!Number.isInteger(flashId) || (flashId & 0xff) === 0 || (flashId & 0xff) === 0xff) return null
+  const code = (flashId >>> 16) & 0xff
+  if (code >= 0x12 && code <= 0x1c) return 2 ** code
+  if (code >= 0x20 && code <= 0x22) return 2 ** (code - 6)
+  if (code >= 0x32 && code <= 0x3a) return 2 ** (code - 0x20)
+  return null
+}
+
+function manifestFlashSettings(manifest) {
+  const value = key => {
+    const direct = manifest.flash_settings?.[key]
+    if (direct !== undefined) return direct
+    const args = Array.isArray(manifest.write_flash_args) ? manifest.write_flash_args : []
+    const aliases = ['--' + key, '--' + key.replace('_', '-')]
+    for (const [index, arg] of args.entries()) {
+      if (typeof arg !== 'string') continue
+      if (aliases.includes(arg)) return args[index + 1]
+      const option = aliases.find(alias => arg.startsWith(alias + '='))
+      if (option) return arg.slice(option.length + 1)
+    }
+  }
+  return normalizeEspFlashSettings({
+    flashMode: value('flash_mode'), flashFreq: value('flash_freq'), flashSize: value('flash_size'),
+  })
 }
 
 export async function readLocalEspIdfBuild(files) {
@@ -73,12 +108,7 @@ export async function readLocalEspIdfBuild(files) {
     return { path, offset: address, blob }
   }).sort((a, b) => a.offset - b.offset)
 
-  const settings = manifest.flash_settings || {}
-  const flashSettings = {
-    flashMode: settings.flash_mode,
-    flashFreq: settings.flash_freq,
-    flashSize: settings.flash_size,
-  }
+  const flashSettings = manifestFlashSettings(manifest)
   const capacity = getEspIdfFlashCapacity(flashSettings)
   for (const [index, file] of flashFiles.entries()) {
     const end = file.offset + file.blob.size
@@ -94,4 +124,15 @@ export async function readLocalEspIdfBuild(files) {
     flashFiles,
     flashSettings,
   }
+}
+
+export async function readEspOtaApplication(file) {
+  if (file.size < 288 || file.size > 2 * 1024 * 1024) throw new Error('请选择 2 MiB 以内的 ESP32-S3 应用 BIN。')
+  const bytes = await file.arrayBuffer()
+  const image = new DataView(bytes)
+  // esp_image_header_t.chip_id and esp_app_desc_t.magic_word in the first segment.
+  if (image.getUint8(0) !== 0xe9 || image.getUint16(12, true) !== 9 || image.getUint32(32, true) !== 0xabcd5432) {
+    throw new Error('文件与 ESP32-S3 应用镜像格式不符，请选择应用 BIN。')
+  }
+  return bytes
 }

@@ -77,7 +77,7 @@
   border-radius: 3px 3px 0 0;
 }
 
-.settings-btn,.board-select-input {
+.settings-btn,.board-select-input,.workspace-local-button {
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--bg-secondary);
@@ -89,6 +89,14 @@
 
 .settings-btn {
   margin-left: auto;
+}
+
+.workspace-heading-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
 }
 
 .settings-btn:hover,.board-select-input:hover {
@@ -298,13 +306,18 @@
   }
 }
 
-@media (max-width:380px) {
-  .logo-mark { display: none; }
+@media (max-width:540px) {
   .header-inner {
-    gap: 10px;
+    height: auto;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-block: 8px 0;
   }
   .workspace-switcher {
-    gap: 8px;
+    order: 1;
+    width: 100%;
+    min-height: 40px;
+    gap: 16px;
   }
 }
 

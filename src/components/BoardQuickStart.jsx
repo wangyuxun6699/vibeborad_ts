@@ -1,3 +1,4 @@
+import BoardBasePanel from './BoardBasePanel'
 import './BoardDebugPanel.css'
 import './BoardQuickStart.css'
 
@@ -10,7 +11,7 @@ export function BoardWorkspaceTabs({ advanced, onChange }) {
   )
 }
 
-export default function BoardQuickStart({ board, description, targetControl, examples, selected, onSelect, busy, service, actions, delivery, device }) {
+export default function BoardQuickStart({ board, description, baseActions, examples, selected, onSelect, busy, service, actions, delivery, device }) {
   return (
     <div className="board-quick-layout">
       <section className="board-debug" aria-label={`${board.name} 板卡调试`}>
@@ -26,7 +27,7 @@ export default function BoardQuickStart({ board, description, targetControl, exa
             <p><code>{board.chip}</code><span aria-hidden="true">·</span>{board.framework}</p>
           </div>
         </div>
-        {targetControl}
+        <BoardBasePanel boardId={board.id}>{baseActions}</BoardBasePanel>
 
         <section className="board-debug-card" aria-label="入门例程">
           <div className="board-debug-card-head">

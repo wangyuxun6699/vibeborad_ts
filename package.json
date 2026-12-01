@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 5173",
     "build": "vite build",
+    "wifi:scan": "node public/firmware/tools/windows-wifi-scanner.mjs",
     "platform:start": "npm --prefix apps/platform-api start",
     "platform:typecheck": "npm --prefix apps/platform-api run typecheck",
     "test:platform-boundaries": "node scripts/test-platform-boundaries.mjs",
@@ -31,6 +32,7 @@
     "test:code-generation": "node scripts/test-code-generation.mjs",
     "test:generation-pipeline": "node scripts/test-generation-pipeline.mjs",
     "test:aura-update": "python3 -B scripts/test-aura-update.py",
+    "test:board-base-packages": "node scripts/test-board-base-packages.mjs",
     "test:board-platform": "node scripts/test-board-platform.mjs",
     "test:python-runner": "node scripts/test-run-python-test-runner.mjs",
     "test:compiler-security": "node scripts/run-python-test.mjs backend/compiler-service/test_security.py",
@@ -83,7 +85,7 @@
   "dependencies": {
     "@monaco-editor/react": "^4.6.0",
     "esptool-js": "^0.6.0",
-    "monaco-editor": "^0.55.1",
+    "monaco-editor": "0.55.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-markdown": "^9.0.1",
@@ -91,6 +93,7 @@
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.7.0",
+    "fflate": "0.8.2",
     "vite": "^5.4.21"
   }
 }

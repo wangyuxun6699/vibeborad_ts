@@ -34,6 +34,8 @@ sys.modules["flask"] = flask
 os.environ["EXAMPLES_DIR"] = r"${tmp}/examples"
 os.environ["OTA_RECEIVER_DIR"] = r"${tmp}/ota_receiver"
 os.environ["BLE_OTA_RECEIVER_DIR"] = r"${tmp}/ble_ota_receiver"
+os.environ["DEFAULT_OTA_WIFI_SSID"] = "fixture-network"
+os.environ["DEFAULT_OTA_WIFI_PASSWORD"] = "fixture-password"
 import server
 
 root = pathlib.Path(os.environ["EXAMPLES_DIR"])
@@ -72,8 +74,8 @@ assert 'VIBEBOARD_SERVER_URL "https://example.com"' in cfg, cfg
 default_build_dir = pathlib.Path(tempfile.mkdtemp()) / "build"
 default_agent = server.create_ota_receiver_project(default_build_dir, "", None, "", "", "")
 default_cfg = (default_build_dir / "main" / "vibeboard_wifi_config.h").read_text()
-assert 'VIBEBOARD_WIFI_SSID "1-306"' in default_cfg, default_cfg
-assert 'VIBEBOARD_WIFI_PASSWORD "szyt1008"' in default_cfg, default_cfg
+assert 'VIBEBOARD_WIFI_SSID "fixture-network"' in default_cfg, default_cfg
+assert 'VIBEBOARD_WIFI_PASSWORD "fixture-password"' in default_cfg, default_cfg
 assert default_agent["deviceId"] == "szpi-s3-ota-receiver", default_agent
 assert default_agent["deviceToken"] == "vibeboard-ota-receiver", default_agent
 

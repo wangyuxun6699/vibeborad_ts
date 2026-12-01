@@ -1,4 +1,6 @@
 #include <stdio.h>
+#include <string.h>
+#include "esp_attr.h"
 #include "esp32_s3_szp.h"
 
 
@@ -222,12 +224,17 @@ esp_err_t bsp_display_backlight_on(void)
     return bsp_display_brightness_set(100);
 }
 
-static esp_lcd_panel_handle_t panel_handle = NULL;
+static esp_lcd_panel_handle_t panel_handle;
+static esp_lcd_panel_io_handle_t lcd_io;
+
+// Keep a small internal DMA buffer regardless of Wi-Fi or camera PSRAM use.
+enum { LCD_TRANSFER_ROWS = 16 };
+DMA_ATTR static uint16_t lcd_pixels[BSP_LCD_H_RES * LCD_TRANSFER_ROWS];
+static bool lcd_transfer_fault;
 
 // 液晶屏初始化
 esp_err_t bsp_display_new(void)
 {
-    esp_lcd_panel_io_handle_t io_handle = NULL; 
     esp_err_t ret = ESP_OK;
     // 背光初始化
     ESP_RETURN_ON_ERROR(bsp_display_brightness_init(), TAG, "Brightness init failed");
@@ -239,7 +246,7 @@ esp_err_t bsp_display_new(void)
         .miso_io_num = GPIO_NUM_NC,
         .quadwp_io_num = GPIO_NUM_NC,
         .quadhd_io_num = GPIO_NUM_NC,
-        .max_transfer_sz = BSP_LCD_H_RES * BSP_LCD_V_RES * sizeof(uint16_t),
+        .max_transfer_sz = sizeof(lcd_pixels),
     };
     ESP_RETURN_ON_ERROR(spi_bus_initialize(BSP_LCD_SPI_NUM, &buscfg, SPI_DMA_CH_AUTO), TAG, "SPI init failed");
     // 液晶屏控制IO初始化
@@ -251,9 +258,9 @@ esp_err_t bsp_display_new(void)
         .lcd_cmd_bits = LCD_CMD_BITS,
         .lcd_param_bits = LCD_PARAM_BITS,
         .spi_mode = 2,
-        .trans_queue_depth = 10,
+        .trans_queue_depth = 1,
     };
-    ESP_GOTO_ON_ERROR(esp_lcd_new_panel_io_spi((esp_lcd_spi_bus_handle_t)BSP_LCD_SPI_NUM, &io_config, &io_handle), err, TAG, "New panel IO failed");
+    ESP_GOTO_ON_ERROR(esp_lcd_new_panel_io_spi((esp_lcd_spi_bus_handle_t)BSP_LCD_SPI_NUM, &io_config, &lcd_io), err, TAG, "New panel IO failed");
     // 初始化液晶屏驱动芯片ST7789
     ESP_LOGD(TAG, "Install LCD driver");
     const esp_lcd_panel_dev_config_t panel_config = {
@@ -261,80 +268,79 @@ esp_err_t bsp_display_new(void)
         .rgb_ele_order = LCD_RGB_ELEMENT_ORDER_RGB,
         .bits_per_pixel = BSP_LCD_BITS_PER_PIXEL,
     };
-    ESP_GOTO_ON_ERROR(esp_lcd_new_panel_st7789(io_handle, &panel_config, &panel_handle), err, TAG, "New panel failed");
+    ESP_GOTO_ON_ERROR(esp_lcd_new_panel_st7789(lcd_io, &panel_config, &panel_handle), err, TAG, "New panel failed");
     
-    esp_lcd_panel_reset(panel_handle);  // 液晶屏复位
+    ESP_GOTO_ON_ERROR(esp_lcd_panel_reset(panel_handle), err, TAG, "LCD reset failed");
     lcd_cs(0);  // 拉低CS引脚
-    esp_lcd_panel_init(panel_handle);  // 初始化配置寄存器
-    esp_lcd_panel_invert_color(panel_handle, true); // 颜色反转
-    esp_lcd_panel_swap_xy(panel_handle, true);  // 显示翻转 
-    esp_lcd_panel_mirror(panel_handle, true, false); // 镜像
+    ESP_GOTO_ON_ERROR(esp_lcd_panel_init(panel_handle), err, TAG, "LCD setup failed");
+    ESP_GOTO_ON_ERROR(esp_lcd_panel_invert_color(panel_handle, true), err, TAG, "LCD invert failed");
+    ESP_GOTO_ON_ERROR(esp_lcd_panel_swap_xy(panel_handle, true), err, TAG, "LCD rotation failed");
+    ESP_GOTO_ON_ERROR(esp_lcd_panel_mirror(panel_handle, true, false), err, TAG, "LCD mirror failed");
 
     return ret;
 
 err:
     if (panel_handle) {
         esp_lcd_panel_del(panel_handle);
+        panel_handle = NULL;
     }
-    if (io_handle) {
-        esp_lcd_panel_io_del(io_handle);
+    if (lcd_io) {
+        esp_lcd_panel_io_del(lcd_io);
+        lcd_io = NULL;
     }
     spi_bus_free(BSP_LCD_SPI_NUM);
     return ret;
 }
 
-// LCD显示初始化
+
+// SPI color writes are queued. A parameter transaction without a command drains
+// the queue before we reuse the DMA buffer or release a source camera frame.
+static esp_err_t lcd_transfer_strips(int x_start, int y_start, int x_end, int y_end,
+                                     const uint8_t *image, uint16_t color)
+{
+    ESP_RETURN_ON_FALSE(panel_handle && lcd_io && !lcd_transfer_fault, ESP_ERR_INVALID_STATE,
+                        TAG, "LCD transfer is not available");
+    ESP_RETURN_ON_FALSE(x_start >= 0 && y_start >= 0 && x_end <= BSP_LCD_H_RES &&
+                        y_end <= BSP_LCD_V_RES && x_start < x_end && y_start < y_end,
+                        ESP_ERR_INVALID_ARG, TAG, "LCD rectangle is out of range");
+    const size_t width = x_end - x_start;
+    const size_t row_bytes = width * sizeof(lcd_pixels[0]);
+
+    if (!image) {
+        for (size_t i = 0; i < width * LCD_TRANSFER_ROWS; ++i) lcd_pixels[i] = color;
+    }
+
+    for (int y = y_start; y < y_end; y += LCD_TRANSFER_ROWS) {
+        int rows = y_end - y;
+        if (rows > LCD_TRANSFER_ROWS) rows = LCD_TRANSFER_ROWS;
+        if (image) memcpy(lcd_pixels, image + (y - y_start) * row_bytes, rows * row_bytes);
+
+        esp_err_t draw = esp_lcd_panel_draw_bitmap(panel_handle, x_start, y, x_end, y + rows, lcd_pixels);
+        esp_err_t drain = esp_lcd_panel_io_tx_param(lcd_io, -1, NULL, 0);
+        if (drain != ESP_OK) lcd_transfer_fault = true;
+        ESP_RETURN_ON_ERROR(draw, TAG, "LCD pixel submission failed");
+        ESP_RETURN_ON_ERROR(drain, TAG, "LCD pixel transfer did not finish");
+    }
+    return ESP_OK;
+}
+
 esp_err_t bsp_lcd_init(void)
 {
-    esp_err_t ret = ESP_OK;
-
-    
-    ret = bsp_display_new(); // 液晶屏驱动初始化
-    lcd_set_color(0x0000); // 设置整屏背景黑色
-    ret = esp_lcd_panel_disp_on_off(panel_handle, true); // 打开液晶屏显示
-    ret = bsp_display_backlight_on(); // 打开背光显示
-
-    return  ret;
+    ESP_RETURN_ON_ERROR(bsp_display_new(), TAG, "LCD initialization failed");
+    ESP_RETURN_ON_ERROR(lcd_set_color(0), TAG, "LCD clear failed");
+    ESP_RETURN_ON_ERROR(esp_lcd_panel_disp_on_off(panel_handle, true), TAG, "LCD enable failed");
+    return bsp_display_backlight_on();
 }
 
-// 显示图片
-void lcd_draw_pictrue(int x_start, int y_start, int x_end, int y_end, const unsigned char *gImage)
+esp_err_t lcd_draw_pictrue(int x_start, int y_start, int x_end, int y_end, const unsigned char *image)
 {
-    // 分配内存 分配了需要的字节大小 且指定在外部SPIRAM中分配
-    size_t pixels_byte_size = (x_end - x_start)*(y_end - y_start) * 2;
-    uint16_t *pixels = (uint16_t *)heap_caps_malloc(pixels_byte_size, MALLOC_CAP_8BIT | MALLOC_CAP_SPIRAM);
-    if (NULL == pixels)
-    {
-        ESP_LOGE(TAG, "Memory for bitmap is not enough");
-        return;
-    }
-    memcpy(pixels, gImage, pixels_byte_size);  // 把图片数据拷贝到内存
-    esp_lcd_panel_draw_bitmap(panel_handle, x_start, y_start, x_end, y_end, (uint16_t *)pixels); // 显示整张图片数据
-    heap_caps_free(pixels);  // 释放内存
+    ESP_RETURN_ON_FALSE(image, ESP_ERR_INVALID_ARG, TAG, "LCD image is missing");
+    return lcd_transfer_strips(x_start, y_start, x_end, y_end, image, 0);
 }
 
-// 设置液晶屏颜色
-void lcd_set_color(uint16_t color)
+esp_err_t lcd_set_color(uint16_t color)
 {
-    // 分配内存 这里分配了液晶屏一行数据需要的大小
-    uint16_t *buffer = (uint16_t *)heap_caps_malloc(BSP_LCD_H_RES * sizeof(uint16_t), MALLOC_CAP_8BIT | MALLOC_CAP_SPIRAM);
-    
-    if (NULL == buffer)
-    {
-        ESP_LOGE(TAG, "Memory for bitmap is not enough");
-    }
-    else
-    {
-        for (size_t i = 0; i < BSP_LCD_H_RES; i++) // 给缓存中放入颜色数据
-        {
-            buffer[i] = color;
-        }
-        for (int y = 0; y < 240; y++) // 显示整屏颜色
-        {
-            esp_lcd_panel_draw_bitmap(panel_handle, 0, y, 320, y+1, buffer);
-        }
-        free(buffer); // 释放内存
-    }
+    return lcd_transfer_strips(0, 0, BSP_LCD_H_RES, BSP_LCD_V_RES, NULL, color);
 }
 /***************    LCD显示屏 ↑   *************************/
 /***********************************************************/

@@ -1,13 +1,16 @@
 import React, { lazy, Suspense } from 'react'
 import ReactDOM from 'react-dom/client'
-import StorePage from './platform/presentation/StorePage'
+import WorkspaceHeader from './components/WorkspaceHeader.jsx'
 import { storefront } from './platform/bootstrap'
 import './index.css'
 import './App.css'
 
 const Workbench = lazy(() => import('./App.jsx'))
+const FleetPage = lazy(() => import('./fleet/FleetPage.jsx'))
+const BoardStore = lazy(() => import('./store/BoardStore.jsx'))
 const route = new URLSearchParams(window.location.search)
-const openStore = route.get('view') === 'store' || (!route.has('board') && !['workbench', 'local'].includes(route.get('view')))
+const openStore = route.get('view') === 'store'
+const advanced = route.has('board') || ['tools', 'local'].includes(route.get('view'))
 
 function rememberInstallation(id) {
   const url = new URL(window.location.href)
@@ -23,15 +26,13 @@ function newRequestId() {
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     {openStore ? <div className="app">
-      <header className="app-header"><div className="header-inner">
-        <div className="logo"><span aria-hidden="true" className="logo-mark">V</span>VibeBoard Micro</div>
-        <nav className="workspace-switcher" aria-label="主导航">
-          <a href="?view=store" aria-current="page">应用商店</a>
-          <a href="?view=workbench">硬件工作台</a>
-          <a href="?view=local">Aura 本地体验</a>
-        </nav>
-      </div></header>
-      <StorePage store={storefront} newRequestId={newRequestId} initialInstallation={route.get('installation')} rememberInstallation={rememberInstallation} />
-    </div> : <Suspense fallback={<p role="status">正在加载工作台…</p>}><Workbench /></Suspense>}
+      <WorkspaceHeader current="store" />
+      <Suspense fallback={<p role="status">正在读取例程…</p>}>
+        <BoardStore store={storefront} model={route.get('model')} projectId={route.get('project')} newRequestId={newRequestId}
+          initialInstallation={route.get('installation')} rememberInstallation={rememberInstallation} />
+      </Suspense>
+    </div> : <Suspense fallback={<p role="status">正在加载工作台…</p>}>
+      {advanced ? <Workbench /> : <FleetPage addBoard={route.get('add')} />}
+    </Suspense>}
   </React.StrictMode>,
 )

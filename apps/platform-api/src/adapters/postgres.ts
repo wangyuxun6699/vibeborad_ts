@@ -4,6 +4,7 @@ import pg from 'pg'
 import type { Pool, PoolClient } from 'pg'
 import type { DeviceInstalls, PlatformSeed, PlatformStore } from '../application/ports.ts'
 import type { CatalogApp, Device, Install, Release } from '../domain/model.ts'
+import { createFleetStore } from './fleetPostgres.ts'
 
 const migrations = new URL('../../migrations/', import.meta.url)
 const releaseColumns = 'id, app_id AS "appId", version, board_id AS "boardId", kind, artifact_url AS "artifactUrl", sha256'
@@ -107,7 +108,7 @@ function deviceInstalls(client: PoolClient, deviceId: string, device: Device | n
   }
 }
 
-export async function createPostgresStore(databaseUrl: string, seed: PlatformSeed): Promise<PlatformStore> {
+export async function createPostgresStore(databaseUrl: string, seed: PlatformSeed): Promise<PlatformStore & { fleet: ReturnType<typeof createFleetStore> }> {
   const pool = new pg.Pool({ connectionString: databaseUrl, connectionTimeoutMillis: 5000 })
   pool.on('error', () => console.error('An idle platform database connection was lost.'))
   try {
@@ -120,6 +121,7 @@ export async function createPostgresStore(databaseUrl: string, seed: PlatformSee
     throw error
   }
   return {
+    fleet: createFleetStore(pool, work => inTransaction(pool, work)),
     async listApps() {
       const { rows } = await pool.query<CatalogApp>(`SELECT app.id, app.title, app.summary,
         COALESCE((SELECT jsonb_agg(to_jsonb(release) ORDER BY release.id) FROM

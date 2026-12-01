@@ -8,6 +8,7 @@ import { identifierPattern } from '../domain/installation.ts'
 import { Problem } from '../domain/errors.ts'
 import type { ProblemCode } from '../domain/errors.ts'
 import type { Install } from '../domain/model.ts'
+import type { FleetHandler } from './fleet.ts'
 
 const statusFor: Record<ProblemCode, number> = {
   invalid_input: 400, payload_too_large: 413, unauthenticated: 401, permission_denied: 403, not_found: 404,
@@ -91,7 +92,7 @@ function deviceReport(fields: Record<string, unknown>): DeviceReport {
   }
 }
 
-export function createPlatformServer(platform: Platform, authenticate: Authenticate, limitWrite?: LimitWrite) {
+export function createPlatformServer(platform: Platform, authenticate: Authenticate, limitWrite?: LimitWrite, fleet?: FleetHandler) {
   async function limited(req: IncomingMessage, res: ServerResponse, identity: string) {
     const seconds = limitWrite ? await limitWrite(identity) : 0
     if (!seconds) return false
@@ -104,6 +105,10 @@ export function createPlatformServer(platform: Platform, authenticate: Authentic
     try {
       const path = (req.url ?? '').split('?')[0]
       const method = req.method
+      if (fleet && path.startsWith('/api/v1/fleet/')) {
+        await fleet(req, res, path)
+        return
+      }
       if (method === 'GET' && path === '/api/v1/health') return json(res, 200, { status: 'ok' })
       if (method === 'GET' && path === '/api/v1/apps') return json(res, 200, { apps: await platform.apps() })
       if (method === 'GET' && path === '/api/v1/devices') {
