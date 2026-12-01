@@ -1,3 +1,4 @@
+import { workbenchUrl } from './workbenchUrl.js'
 export const PREVIEW_STATUS = {
   IDLE: 'idle',
   RENDERING: 'rendering',
@@ -28,7 +29,7 @@ export function createPreviewRequest({
 }
 
 export async function renderLvglPreview(request) {
-  const res = await fetch('/preview/lvgl', {
+  const res = await fetch(workbenchUrl('/preview/lvgl'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(request),
@@ -43,7 +44,7 @@ export async function renderLvglPreview(request) {
 }
 
 export async function checkLvglPreviewStatus() {
-  const res = await fetch('/preview/lvgl/status')
+  const res = await fetch(workbenchUrl('/preview/lvgl/status'))
   const data = await res.json().catch(() => ({}))
   if (!res.ok) {
     throw new Error(data.error || `LVGL preview status failed: HTTP ${res.status}`)

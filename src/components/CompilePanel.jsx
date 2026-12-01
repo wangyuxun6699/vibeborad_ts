@@ -1,14 +1,12 @@
+import { workbenchUrl } from '../utils/workbenchUrl.js'
 import { useState, useEffect, useRef } from 'react'
 import { compileBleOtaReceiver, compileFirmware, compileOfficialExample, compileOtaReceiver, downloadBin, loadOfficialExamples } from '../utils/compiler'
 import { getDeviceInfo, pushOta, loadOtaIp, saveOtaIp } from '../utils/ota'
 import { connectBle } from '../utils/bleOta'
 import { getPairedSerialDebugPorts, isSerialAutoConnectBlocked } from '../utils/logStream'
 import {
-  flashAppOnlyOverUsb,
+  flashEsp32OverUsb,
   isWebSerialSupported,
-  notifyUsbFlashFinished,
-  releaseUsbLogPortForFlash,
-  waitForUsbPortSettle,
   webSerialUnavailableReason,
 } from '../utils/usbFlash'
 import { createRemoteOtaJob, formatLastSeen, getRemoteOtaJob, isDeviceOnline, listRemoteDevices, uploadFirmwareForRemoteOta } from '../utils/remoteOta'
@@ -114,6 +112,7 @@ export default function CompilePanel({
   boardId,
   projectId,
   manifest = null,
+  initialMode = 'project',
   initialFirmware = null,
   initialBuildEvidence = null,
   initialBuildStatus = '',
@@ -124,12 +123,15 @@ export default function CompilePanel({
   onRepairBuildFailure,
   onDeviceEvidence,
 }) {
-  const [compileMode, setCompileMode] = useState('project')
+  const [compileMode, setCompileMode] = useState(initialMode)
   const [officialExampleId, setOfficialExampleId] = useState(OFFICIAL_EXAMPLES[0]?.id || '')
   const [serverExamples, setServerExamples] = useState([])
-  const [otaWifiSsid, setOtaWifiSsid] = useState('1-306')
-  const [otaWifiPassword, setOtaWifiPassword] = useState('szyt1008')
-  const [agentServerUrl, setAgentServerUrl] = useState(() => window.location.origin)
+  const [otaWifiSsid, setOtaWifiSsid] = useState('')
+  const [otaWifiPassword, setOtaWifiPassword] = useState('')
+  const [agentServerUrl, setAgentServerUrl] = useState(() => {
+    if (/^(localhost|127\.0\.0\.1)$/.test(window.location.hostname)) return ''
+    return new URL(workbenchUrl('/'), window.location.origin).href.replace(/\/$/, '')
+  })
   const [agentDeviceId, setAgentDeviceId] = useState('szpi-s3-ota-receiver')
   const [agentDeviceToken, setAgentDeviceToken] = useState('vibeboard-ota-receiver')
   const [buildState, setBuildState] = useState('idle')
@@ -431,17 +433,10 @@ export default function CompilePanel({
     setErrorLog('')
     setStatus('正在释放 USB 串口日志连接...')
     try {
-      await releaseUsbLogPortForFlash({
-        onLog: line => {
-          setBuildLog(prev => [...prev, `[usb] ${line}`])
-          setTimeout(() => logEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 0)
-        },
-      })
-      await waitForUsbPortSettle()
-      setStatus(automatic ? '检测到已授权 ESP32-S3 USB 串口，开始自动烧录...' : '请选择 ESP32-S3 USB 串口设备...')
-      await flashAppOnlyOverUsb({
+      await flashEsp32OverUsb({
         firmware,
         port,
+        onPortSelected: () => setStatus('正在连接 ESP32-S3 下载模式...'),
         onProgress: pct => {
           setUsbProgress(pct)
           setStatus(`USB 烧录中... ${pct}%`)
@@ -459,6 +454,11 @@ export default function CompilePanel({
       setStatus('USB 烧录完成，设备已复位')
       setUsbState('ok')
     } catch (e) {
+      if (e.name === 'NotFoundError') {
+        setStatus('未选择 USB 串口')
+        setUsbState('idle')
+        return
+      }
       recordDeviceEvidence(createDeliveryDeviceEvidence({
         transport: 'usb',
         deliveryResult: { status: 'failure', error: e.message, automatic, firmwareSize: firmware.size, progress: usbProgress },
@@ -466,8 +466,6 @@ export default function CompilePanel({
       setErrorLog(e.message)
       setStatus('USB 烧录失败')
       setUsbState('error')
-    } finally {
-      notifyUsbFlashFinished()
     }
   }
 
@@ -488,8 +486,8 @@ export default function CompilePanel({
         return
       }
       const ports = await getPairedSerialDebugPorts()
-      if (ports.length === 0) {
-        setStatus('AI 已自动编译成功；未检测到已授权 USB 串口，可点击 USB 直刷手动选择')
+      if (ports.length !== 1) {
+        setStatus('AI 已自动编译成功；请点击 USB 直刷确认目标串口')
         return
       }
       await handleUsbFlash({ port: ports[0], automatic: true })
@@ -499,7 +497,6 @@ export default function CompilePanel({
       setErrorLog(err.message)
       setStatus('自动 USB 烧录失败')
       setUsbState('error')
-      notifyUsbFlashFinished()
     })
   }, [initialAutoFlash, compileMode, buildState, firmware]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -869,18 +866,19 @@ export default function CompilePanel({
           <div className="ota-section ble-section">
             <label className="field-label">USB 直刷（Web Serial）</label>
             <p className="compile-hint">
-              使用 Chrome / Edge 选择 ESP32-S3 串口。编译结果带 flash 清单时会写入 bootloader、partition table、ota data 和 app；否则只更新 0x10000 的 app。
+              使用已连接的 USB 串口，或在弹窗选择 ESP32-S3 端口。完整固件按 ESP-IDF 清单烧录。
             </p>
             {!isWebSerialSupported() && (
               <div className="compile-status error">{webSerialUnavailableReason()}</div>
             )}
+            {firmware?.flashError && <div className="compile-status error">{firmware.flashError}</div>}
             {usbState === 'flashing' && (
               <div className="ota-progress-wrap">
                 <div className="ota-progress-bar usb-bar" style={{ width: `${usbProgress}%` }} />
                 <span>{usbProgress}%</span>
               </div>
             )}
-            <button className={`compile-btn usb-btn ${us.cls}`} onClick={handleUsbFlash} disabled={!firmware || usbState === 'flashing' || !isWebSerialSupported()}>
+            <button className={`compile-btn usb-btn ${us.cls}`} onClick={() => handleUsbFlash()} disabled={!firmware || firmware.flashError || usbState === 'flashing' || !isWebSerialSupported()}>
               {us.label}
             </button>
           </div>

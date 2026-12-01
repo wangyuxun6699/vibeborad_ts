@@ -1,15 +1,22 @@
 import { useMemo, useState } from 'react'
 import Editor from '@monaco-editor/react'
-import { NORDIC_BOARD_PROFILE, getNordicBoardProfile, listNordicBoards, listNordicCapabilities } from '../domain/nordic/boardProfile'
+import { getNordicBoardProfile, listNordicCapabilities } from '../domain/nordic/boardProfile'
 import { createDefaultNordicConfig, createNordicAppFiles, normalizeNordicAppName } from '../domain/nordic/appTemplate'
 import { checkNordicCompilerHealth, compileNordicProject, downloadNordicArtifact, saveNordicArtifact, summarizeNordicBuildFailure } from '../utils/nordicCompiler'
 import { flashNordicOverSerial, nordicDfuUnavailableReason } from '../utils/nordicDfu'
 import { selectNordicDfuArtifact, selectNordicUf2Artifact } from '../utils/nordicDfuProtocol'
+import { BoardWorkspaceTabs } from './BoardQuickStart'
+import DkApplicationWriter from './DkApplicationWriter'
+import BoardBasePanel from './BoardBasePanel'
+import NordicQuickStart from './NordicQuickStart'
 import './NordicWorkspace.css'
 
-export default function NordicWorkspace({ settings, onOpenSettings }) {
-  const [config, setConfig] = useState(createDefaultNordicConfig)
-  const [files, setFiles] = useState(() => createNordicAppFiles(createDefaultNordicConfig()))
+export default function NordicWorkspace({ boardId }) {
+  const selectedBoard = getNordicBoardProfile(boardId)
+  const isDk = selectedBoard.id === 'nrf52840dk_nrf52840'
+  const [advanced, setAdvanced] = useState(false)
+  const [config, setConfig] = useState(() => createDefaultNordicConfig(selectedBoard))
+  const [files, setFiles] = useState(() => createNordicAppFiles(config))
   const [activeFile, setActiveFile] = useState('src/main.c')
   const [status, setStatus] = useState('nRF Connect SDK 工程已就绪。')
   const [buildState, setBuildState] = useState('idle')
@@ -21,9 +28,7 @@ export default function NordicWorkspace({ settings, onOpenSettings }) {
   const [dfuState, setDfuState] = useState('idle')
   const [dfuProgress, setDfuProgress] = useState(0)
   const [dfuLog, setDfuLog] = useState('')
-  const boards = useMemo(() => listNordicBoards(), [])
   const capabilities = useMemo(() => listNordicCapabilities(), [])
-  const selectedBoard = getNordicBoardProfile(config.boardId || config.boardTarget)
   const activeContent = files[activeFile] || ''
   const selectedCaps = new Set(config.capabilities)
   const uf2Artifact = selectNordicUf2Artifact(buildResult?.artifacts || [])
@@ -64,15 +69,6 @@ export default function NordicWorkspace({ settings, onOpenSettings }) {
     setActiveFile(nextFiles[activeFile] ? activeFile : 'src/main.c')
     resetBuildAndDfuState()
     setStatus(`已生成模板 ${normalized.appName}，目标板 ${normalized.boardTarget}`)
-  }
-
-  function handleBoardChange(boardId) {
-    const board = getNordicBoardProfile(boardId)
-    regenerate({
-      ...config,
-      boardId: board.id,
-      boardTarget: board.boardTarget,
-    })
   }
 
   const westBuild = `west build -b ${selectedBoard.boardTarget} .`
@@ -151,28 +147,20 @@ export default function NordicWorkspace({ settings, onOpenSettings }) {
     }
   }
 
-  return (
+  const advancedWorkspace = advanced ? (
     <div className="nordic-workspace">
       <aside className="nordic-sidebar">
         <div className="nordic-heading">Nordic</div>
         <div className="nordic-board-card">
-          <strong>{NORDIC_BOARD_PROFILE.name}</strong>
+          <strong>{selectedBoard.name}</strong>
           <span>{selectedBoard.chip}</span>
           <code>{selectedBoard.boardTarget}</code>
         </div>
-        <label className="nordic-field">
-          <span className="nordic-heading">目标板</span>
-          <select value={selectedBoard.id} onChange={event => handleBoardChange(event.target.value)}>
-            {boards.map(board => (
-              <option key={board.id} value={board.id}>{board.name} · {board.boardTarget}</option>
-            ))}
-          </select>
-        </label>
         <div className="nordic-status">{status}</div>
         <div className="nordic-command-box">
           <div className="nordic-heading">west</div>
           <code>{westBuild}</code>
-          <code>UF2 首刷 / MCUmgr 后续升级</code>
+          <code>{isDk ? 'MCUboot 工程首次用 J-Link 写入' : 'UF2 首刷 / MCUmgr 后续升级'}</code>
         </div>
         <div className="nordic-build-panel">
           <div className="nordic-heading">服务器 west build</div>
@@ -227,7 +215,7 @@ export default function NordicWorkspace({ settings, onOpenSettings }) {
             下载 UF2
           </button>
           <div className="nordic-dfu-note">
-            首次烧录或恢复时，XIAO 双击 reset 进入 UF2/U 盘模式后，把 zephyr.uf2 拖进去。
+            {isDk ? 'DK 的 MCUboot 工程首次烧录和恢复需要 J-Link 及配套引导器。板卡调试页提供 Adafruit UF2 流程。' : '首次烧录或恢复时，先确认 UF2 和现有引导器的分区布局一致，再双击 RESET 进入引导盘。'}
           </div>
         </div>
         <div className="nordic-dfu-panel">
@@ -321,18 +309,35 @@ export default function NordicWorkspace({ settings, onOpenSettings }) {
         </div>
         <div className="nordic-chat-body">
           <p>本页面不再调用浏览器模型写代码。请在本地 Codex 或 Claude Code 中通过 MCP 或本地仓库修改 Nordic 工程。</p>
-          <p>当前已接入服务器 west build、UF2 首刷和浏览器 Web Serial MCUmgr 后续升级。</p>
+          <p>{isDk ? '本页构建 MCUboot 工程。首次用 J-Link 写入匹配的启动链，再通过工程配置的 MCUmgr 接口更新。' : '当前已接入服务器 west build、UF2 首刷和浏览器 Web Serial MCUmgr 后续升级。'}</p>
           <div className="nordic-prompts">
             <code>src/main.c</code>
             <code>prj.conf</code>
             <code>CMakeLists.txt</code>
-            <code>boards/xiao_ble.overlay</code>
+            {!isDk && <code>boards/xiao_ble.overlay</code>}
           </div>
         </div>
         <div className="nordic-input-area">
           <p>修改文件后使用左侧服务器构建和 DFU 工具验证，构建日志会保留给本地 Agent 继续修复。</p>
         </div>
       </aside>
+    </div>
+  ) : null
+
+  return (
+    <div className="board-platform-workspace">
+      <BoardWorkspaceTabs advanced={advanced} onChange={setAdvanced} />
+      {advanced ? <div className="board-platform-advanced">{advancedWorkspace}</div> : isDk ? (
+        <div className="board-quick-layout">
+          <section className="board-debug" aria-label="Nordic nRF52840 DK 板卡调试">
+            <header className="board-debug-heading"><h1>{selectedBoard.name}</h1><p>PCA10056 · nRF52840</p></header>
+            <BoardBasePanel boardId={selectedBoard.id} />
+          </section>
+          <aside className="board-debug board-quick-device">
+            <DkApplicationWriter boardId={selectedBoard.id} />
+          </aside>
+        </div>
+      ) : <NordicQuickStart board={selectedBoard} />}
     </div>
   )
 }

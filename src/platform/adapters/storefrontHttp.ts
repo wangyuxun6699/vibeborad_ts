@@ -45,14 +45,14 @@ function apiError(status: number, body: JsonObject): Error {
   return new Error('平台未接受这次请求，请刷新后重试。')
 }
 
-export function createStorefrontHttp(send: typeof fetch): Storefront {
+export function createStorefrontHttp(send: typeof fetch, mountPath = '/'): Storefront {
   async function request(path: string, signal: AbortSignal, token?: string, options: RequestInit = {}) {
     const headers = new Headers(options.headers)
     headers.set('Accept', 'application/json')
     if (token) headers.set('Authorization', 'Bearer ' + token)
     let response: Response
     try {
-      response = await send('/api/v1/' + path, {
+      response = await send(mountPath + 'api/v1/' + path, {
         ...options, headers, signal, cache: 'no-store', redirect: 'error', credentials: 'omit',
       })
     } catch (error) {

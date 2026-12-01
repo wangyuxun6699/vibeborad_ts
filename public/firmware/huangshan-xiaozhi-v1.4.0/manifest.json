@@ -1,0 +1,46 @@
+{
+  "board": "sf32lb52-lchspi-ulp",
+  "chip": "SF32LB52",
+  "memory": "NOR",
+  "write_flash": {
+    "verify": true,
+    "files": [
+      {
+        "path": "bootloader.bin",
+        "address": "0x12208000",
+        "size": 57808,
+        "sha256": "622daeeff413c973eb3e6d7fb566e9b727b57657f5a0a8b18b0141c32b0f28ba"
+      },
+      {
+        "path": "ER_IROM3.bin",
+        "address": "0x12460000",
+        "size": 4087608,
+        "sha256": "1b54b196192f094c676a3f6d9620d8de7e755d8a9e0fd3e7501e54e360144e48"
+      },
+      {
+        "path": "ER_IROM1.bin",
+        "address": "0x12218000",
+        "size": 2034128,
+        "sha256": "765f0e47f8d431e7a059f5938f8f9bf6b6f41cefb2281567323547e232d5eb2d"
+      },
+      {
+        "path": "ER_IROM2.bin",
+        "address": "0x12AE0000",
+        "size": 3939852,
+        "sha256": "05d71b179ef97b82cf1bb91cef290c600a510f77f39b4964359e3ef88378c79d"
+      },
+      {
+        "path": "dfu_pan.bin",
+        "address": "0x12008000",
+        "size": 1478904,
+        "sha256": "f94208421ab6961b6e345cd356b0ec391972118d240f39730c89d7244ac14aa4"
+      },
+      {
+        "path": "ftab.bin",
+        "address": "0x12000000",
+        "size": 11288,
+        "sha256": "e7d44c8b6c12318807a17302881441c6ea756a68d18e0dada3edfcbfa4abd61a"
+      }
+    ]
+  }
+}

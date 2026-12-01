@@ -27,7 +27,17 @@
   color: var(--text-primary);
 }
 
-.log-icon { font-size: 15px; }
+.log-icon { font: 700 16px var(--font-mono); color: var(--accent); }
+.log-header-right .icon-btn {
+  min-width: 28px;
+  min-height: 26px;
+  padding: 2px 6px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-primary);
+}
+.log-header-right .icon-btn:disabled { opacity: 0.45; cursor: default; }
 
 .badge {
   font-size: 10px;
@@ -50,6 +60,7 @@
 /* Connection bar */
 .log-conn-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   padding: 6px 10px;
@@ -89,6 +100,16 @@
 }
 .log-ip-input:focus { border-color: var(--accent); }
 
+.log-baud {
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text-secondary);
+  font: 11px var(--font-mono);
+  min-height: 29px;
+  padding-inline: 6px;
+}
+
 .serial-hint {
   flex: 1;
   min-width: 0;
@@ -96,6 +117,15 @@
   font-size: 11px;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.log-connection-state {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text-secondary);
+  font-size: 11px;
   white-space: nowrap;
 }
 
@@ -189,6 +219,17 @@
   text-align: center;
 }
 .log-empty-sub { font-size: 11px; }
+.log-empty-prompt {
+  display: grid;
+  place-items: center;
+  margin-bottom: 8px;
+  width: 42px;
+  height: 38px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--accent);
+  font-size: 21px;
+}
 
 .log-line {
   display: flex;

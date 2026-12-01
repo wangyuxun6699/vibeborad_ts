@@ -172,7 +172,7 @@ const unsafeArtifact = await writeCompileArtifacts({
     size: 4,
   }],
 })
-assert.match(unsafeArtifact.firmware.path, /project_one_two\/firmware_unsafe_name\.bin$/)
+assert.match(unsafeArtifact.firmware.path, /project_one_two[\\/]firmware_unsafe_name\.bin$/)
 assert.equal(unsafeArtifact.flashFiles[0].name, 'boot_loader_1.bin')
 assert.deepEqual(await readFile(unsafeArtifact.firmware.path), Buffer.from('firmware'))
 

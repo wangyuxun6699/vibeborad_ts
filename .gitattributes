@@ -1,0 +1,6 @@
+# Preserve release bytes used by firmware manifests on every checkout.
+hardware/base-firmware/nordic/*.hex binary
+hardware/base-firmware/nordic/*.uf2 binary
+hardware/base-firmware/szpi_esp32s3/** -text
+public/firmware/esp-idf/**/flasher_args.json -text
+backend/compiler-service/ble_ota_receiver/main/main.c text eol=lf

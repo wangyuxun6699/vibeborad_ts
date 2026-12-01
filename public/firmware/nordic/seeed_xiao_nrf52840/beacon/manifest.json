@@ -1,0 +1,10 @@
+{
+  "boardTarget": "xiao_ble",
+  "exampleId": "beacon",
+  "zephyrVersion": "3.7.1",
+  "zephyrCommit": "9f824289b28d7aea2eee74f62787c385a5005453",
+  "familyId": "0xada52840",
+  "appStart": "0x27000",
+  "size": 137728,
+  "sha256": "dff40a370c0ddbdd4b4436df000935e24d40ec78bff71f51c4fcae373f92182a"
+}

@@ -4,7 +4,7 @@ POST /compile - compile ESP-IDF project, streams build log via SSE
 GET  /health  - health check
 """
 
-import os, sys, uuid, shutil, subprocess, logging, json, base64, re, time, hashlib, zlib, struct
+import os, sys, uuid, shutil, subprocess, logging, json, base64, re, time, hashlib, zlib, struct, tempfile
 from io import BytesIO
 from pathlib import Path, PurePosixPath
 from flask import Flask, request, Response, jsonify, send_file
@@ -28,8 +28,8 @@ EXAMPLES_DIR = Path(os.environ.get("EXAMPLES_DIR", "/compiler/examples"))
 OTA_RECEIVER_DIR = Path(os.environ.get("OTA_RECEIVER_DIR", "/compiler/ota_receiver"))
 PLATFORM_OTA_TEMPLATE_EXCLUDES = ("platform_v1", "._platform_v1")
 BLE_OTA_RECEIVER_DIR = Path(os.environ.get("BLE_OTA_RECEIVER_DIR", "/compiler/ble_ota_receiver"))
-BUILD_BASE   = Path(os.environ.get("BUILD_BASE", "/tmp/builds"))
-REMOTE_OTA_DIR = Path(os.environ.get("REMOTE_OTA_DIR", "/tmp/vibeboard-remote-ota"))
+BUILD_BASE   = Path(os.environ.get("BUILD_BASE", str(Path(tempfile.gettempdir()) / "builds")))
+REMOTE_OTA_DIR = Path(os.environ.get("REMOTE_OTA_DIR", str(Path(tempfile.gettempdir()) / "vibeboard-remote-ota")))
 IDF_PATH     = Path(os.environ.get("IDF_PATH", "/opt/esp/idf"))
 BUILD_TIMEOUT_SECONDS = int(os.environ.get("BUILD_TIMEOUT_SECONDS", "300"))
 DEFAULT_OTA_WIFI_SSID = os.environ.get("DEFAULT_OTA_WIFI_SSID", "1-306")
@@ -1447,21 +1447,56 @@ def flash_artifact(build_dir: Path, name: str, offset: int, path: Path):
     }
 
 
-def find_flash_artifacts(build_dir: Path, app_bin: Path):
-    build_output = build_dir / "build"
-    artifacts = [
-        flash_artifact(build_dir, "bootloader", 0x0, build_output / "bootloader" / "bootloader.bin"),
-        flash_artifact(build_dir, "partition-table", 0x8000, build_output / "partition_table" / "partition-table.bin"),
-        flash_artifact(build_dir, "ota-data", 0xD000, build_output / "ota_data_initial.bin"),
-        flash_artifact(build_dir, "app", 0x10000, app_bin),
-    ]
-    return [artifact for artifact in artifacts if artifact]
+def flash_bundle(build_dir: Path):
+    build_dir = build_dir.resolve()
+    output = build_dir / "build"
+    try:
+        manifest = json.loads((output / "flasher_args.json").read_text(encoding="utf-8"))
+        esptool = manifest["extra_esptool_args"]
+        if esptool["chip"] != "esp32s3" or esptool.get("stub") is False:
+            raise ValueError("USB flashing requires an ESP32-S3 build with the flash stub enabled")
+        if any(arg.startswith("--encrypt") for arg in manifest.get("write_flash_args", [])) or any(
+            isinstance(entry, dict) and str(entry.get("encrypted")).lower() == "true"
+            for entry in manifest.values()
+        ):
+            raise ValueError("encrypted builds must be flashed with idf.py flash")
+
+        files = manifest["flash_files"]
+        roles = {}
+        for name in ("bootloader", "partition-table", "app"):
+            entry = manifest[name]
+            offset = entry["offset"]
+            if files.get(offset) != entry["file"]:
+                raise ValueError(f"flash manifest is missing {name}")
+            roles[offset] = name
+
+        artifacts = []
+        for offset, filename in sorted(files.items(), key=lambda item: int(item[0], 16)):
+            address = int(offset, 16)
+            path = (output / filename).resolve()
+            if address < 0 or address % 4096 or not path.is_relative_to(output) or path.suffix != ".bin":
+                raise ValueError(f"invalid flash file or address: {filename}")
+            artifact = flash_artifact(build_dir, roles.get(offset, path.stem), address, path)
+            if not artifact or not artifact["size"]:
+                raise ValueError(f"missing flash file: {filename}")
+            if artifacts and artifacts[-1]["offset"] + artifacts[-1]["size"] > address:
+                raise ValueError(f"overlapping flash file: {filename}")
+            artifacts.append(artifact)
+
+        settings = manifest["flash_settings"]
+        return {"flashFiles": artifacts, "flashSettings": {
+            "flashMode": settings["flash_mode"],
+            "flashFreq": settings["flash_freq"],
+            "flashSize": settings["flash_size"],
+        }}
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+        return {"flashFiles": [], "flashError": f"ESP-IDF flash manifest unavailable: {exc}"}
 
 
 def run_idf_build(job_id: str, build_dir: Path, cleanup: bool = True):
     env = os.environ.copy()
     env["IDF_PATH"] = str(IDF_PATH)
-    cmd = [str(IDF_PATH / "tools" / "idf.py"),
+    cmd = [PYTHON_BIN, str(IDF_PATH / "tools" / "idf.py"),
            "-C", str(build_dir),
            "-B", str(build_dir / "build"),
            "build"]
@@ -1514,13 +1549,12 @@ def run_idf_build(job_id: str, build_dir: Path, cleanup: bool = True):
     yield sse({"log": f"Build succeeded -- {bin_path.name} ({size // 1024} KB)"})
 
     bin_b64 = base64.b64encode(bin_path.read_bytes()).decode()
-    flash_files = find_flash_artifacts(build_dir, bin_path)
     yield sse({
         "done": True,
         "bin": bin_b64,
         "size": size,
         "filename": bin_path.name,
-        "flashFiles": flash_files,
+        **flash_bundle(build_dir),
         "buildId": job_id,
         "command": " ".join(cmd),
     })
@@ -1539,7 +1573,7 @@ def cached_build_payload(job_id: str, build_dir: Path):
         "bin": bin_b64,
         "size": size,
         "filename": bin_path.name,
-        "flashFiles": find_flash_artifacts(build_dir, bin_path),
+        **flash_bundle(build_dir),
         "buildId": job_id,
         "command": "cached build artifact",
     }

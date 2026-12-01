@@ -1,0 +1,10 @@
+{
+  "boardTarget": "xiao_ble/nrf52840/sense",
+  "exampleId": "beacon",
+  "zephyrVersion": "3.7.1",
+  "zephyrCommit": "9f824289b28d7aea2eee74f62787c385a5005453",
+  "familyId": "0xada52840",
+  "appStart": "0x27000",
+  "size": 139776,
+  "sha256": "bc957ab0767e0d8ea4dff85e4cffdc8cfd6242b78a0a4f3ed35d1faa49225149"
+}

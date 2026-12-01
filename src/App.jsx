@@ -1,6 +1,8 @@
 import { useState, useCallback, useEffect, useMemo } from 'react'
 import { loader } from '@monaco-editor/react'
 import ChatPanel from './components/ChatPanel'
+import BoardDebugPanel from './components/BoardDebugPanel'
+import { BoardWorkspaceTabs } from './components/BoardQuickStart'
 import LogPanel from './components/LogPanel'
 import SettingsModal from './components/SettingsModal'
 import CompilePanel from './components/CompilePanel'
@@ -62,14 +64,29 @@ function getDefaultFiles(boardId) {
   const board = getBoard(boardId)
   if (!board) return { 'main/main.c': '// place your code here\n' }
 
-  return { 'main/main.c': '// Place your ESP-IDF code here\n#include <stdio.h>\n\nvoid app_main(void)\n{\n    printf("Hello from ESP32-Vibe-Coder!\\n");\n}\n' }
+  return {
+    'main/main.c': `#include <stdbool.h>
+#include "esp_log.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+
+void app_main(void)
+{
+    unsigned int tick = 0;
+    while (true) {
+        ESP_LOGI("vibeboard", "Board running (%u)", ++tick);
+        vTaskDelay(pdMS_TO_TICKS(2000));
+    }
+}
+`,
+  }
 }
 
 function getMainSourcePath() { return 'main/main.c' }
 
 function loadInitialBoardId() {
   const saved = localStorage.getItem(BOARD_STORAGE_KEY)
-  return BOARDS[saved] ? saved : DEFAULT_BOARD_ID
+  return Object.hasOwn(BOARDS, saved) ? saved : DEFAULT_BOARD_ID
 }
 
 function chooseActiveGeneratedFile(files) {
@@ -106,7 +123,8 @@ function readBoardRoute() {
 export default function App() {
   const [settings, setSettings] = useState(loadSettings)
   const [showSettings, setShowSettings] = useState(false)
-  const [showCompile, setShowCompile] = useState(false)
+  const [compileMode, setCompileMode] = useState(null)
+  const [advanced, setAdvanced] = useState(false)
   const [route, setRoute] = useState(readBoardRoute)
   const [workspaceId, setWorkspaceId] = useState(() => route === auraBoard.id ? loadInitialBoardId() : route)
   const [workspaceVisited, setWorkspaceVisited] = useState(route !== auraBoard.id)
@@ -147,6 +165,7 @@ export default function App() {
   }, [])
 
   useEffect(() => {
+    if (!Object.hasOwn(BOARDS, route)) setCompileMode(null)
     if (route === auraBoard.id) return
     setWorkspaceVisited(true)
     setWorkspaceId(route)
@@ -244,7 +263,7 @@ export default function App() {
       boardId,
       fingerprint: artifact.fingerprint || currentCompileFingerprint(artifact.projectFiles, artifact.selectedSkills, artifact.manifest),
     })
-    if (artifact.autoFlash) setShowCompile(true)
+    if (artifact.autoFlash) setCompileMode('project')
   }, [boardId, currentCompileFingerprint])
 
   const reusableCompileArtifact = latestCompileArtifact &&
@@ -257,6 +276,14 @@ export default function App() {
     buildEvidence: latestCompileArtifact?.buildEvidence || latestCompileArtifact?.firmware?.buildEvidence || null,
     deviceEvidence: latestDeviceEvidence,
   }), [latestCompileArtifact, latestDeviceEvidence, latestManifest])
+
+  const boardPicker = (
+    <label className="board-selector">开发板
+      <select className="board-select-input" aria-label="开发板" value={route} onChange={e => navigate(e.target.value)}>
+        {listPlatformBoards().map(b => <option key={b.id} value={b.id}>{b.name} · {formatToolchainLabel(b.toolchain)}</option>)}
+      </select>
+    </label>
+  )
 
   return (
     <div className="app">
@@ -272,17 +299,14 @@ export default function App() {
         </div>
       </header>
 
-      {storeOpen && <AuraWorkspace />}
+      {storeOpen && <AuraWorkspace boardPicker={boardPicker} />}
       {workspaceVisited && <main className="workspace-page" hidden={storeOpen}>
         <div className="workspace-heading">
           <div><h1>硬件工作台</h1><p>{platform.framework} · {platform.chip}</p></div>
-          <label className="board-selector">开发板
-            <select className="board-select-input" value={workspaceId} onChange={e => navigate(e.target.value)}>
-              {listPlatformBoards().map(b => <option key={b.id} value={b.id}>{b.name} · {formatToolchainLabel(b.toolchain)}</option>)}
-            </select>
-          </label>
+          {!storeOpen && boardPicker}
         </div>
-        {workspaceMode === 'esp-idf' && <div className="pane-switch" aria-label="工作区面板">
+        {workspaceMode === 'esp-idf' && <BoardWorkspaceTabs advanced={advanced} onChange={setAdvanced} />}
+        {workspaceMode === 'esp-idf' && advanced && <div className="pane-switch" aria-label="工作区面板">
           <button aria-pressed={mobilePane === 'editor'} onClick={() => setMobilePane('editor')}>工程与预览</button>
           <button aria-pressed={mobilePane === 'device'} onClick={() => setMobilePane('device')}>设备与 MCP</button>
         </div>}
@@ -292,11 +316,12 @@ export default function App() {
         </div>
       ) : workspaceMode === 'nordic' ? (
         <div className="app-body huangshan-body">
-          <NordicWorkspace settings={settings} onOpenSettings={() => setShowSettings(true)} />
+          <NordicWorkspace key={workspaceId} boardId={workspaceId} />
         </div>
       ) : (
-        <div className="app-body esp-body" data-pane={mobilePane}>
-          <div className="editor-pane">
+        <div className={advanced ? 'app-body esp-body' : 'app-body device-workbench'} data-pane={mobilePane}>
+          <BoardDebugPanel board={board} hidden={advanced || storeOpen} onOpenCompile={setCompileMode} onDeviceEvidence={setLatestDeviceEvidence} />
+          {advanced && <div className="editor-pane">
             <ProjectEditor
               files={projectFiles}
               generatedFiles={generatedFiles}
@@ -311,9 +336,9 @@ export default function App() {
                 if (newActive !== undefined) setActiveFile(newActive)
               }}
               onFileSelect={setActiveFile}
-              onCompile={() => setShowCompile(true)}
+              onCompile={() => setCompileMode('project')}
             />
-          </div>
+          </div>}
 
           <div className="right-pane">
             <div className="right-tabs">
@@ -323,7 +348,7 @@ export default function App() {
                 </button>
               )}
               <button className={`right-tab ${rightTab === 'log' ? 'active' : ''}`} onClick={() => setRightTab('log')}>
-                设备证据
+                串口与设备证据
               </button>
               <button className={`right-tab ${rightTab === 'mcp' ? 'active' : ''}`} onClick={() => setRightTab('mcp')}>
                 MCP
@@ -357,7 +382,7 @@ export default function App() {
               <div className={`right-tab-panel ${rightTab === 'log' ? 'active' : ''}`}>
                 <LogPanel
                   onDeviceEvidence={setLatestDeviceEvidence}
-                  onAnalyze={(logs, deviceEvidence) => {
+                  onAnalyze={webCodeGenerationEnabled ? (logs, deviceEvidence) => {
                     const evidence = deviceEvidence || latestDeviceEvidence
                     if (evidence) setLatestDeviceEvidence(evidence)
                     const deviceRepairContext = createDeviceRepairContext({
@@ -368,7 +393,7 @@ export default function App() {
                     setPendingLogAnalysis(`请帮我分析以下 ESP32 设备日志，找出问题原因并给出修复建议：\n\n\`\`\`\n${logs}\n\`\`\``)
                     setPendingBuildRepair(prev => prev ? { ...prev, recentDeviceEvidence: deviceRepairContext } : prev)
                     setRightTab(webCodeGenerationEnabled ? 'chat' : 'log')
-                  }}
+                  } : undefined}
                 />
               </div>
               <div className={`right-tab-panel ${rightTab === 'mcp' ? 'active' : ''}`}>
@@ -390,8 +415,9 @@ export default function App() {
         />
       )}
 
-      {showCompile && (
+      {compileMode && (
         <CompilePanel
+          initialMode={compileMode}
           projectFiles={projectFiles}
           selectedSkills={selectedSkills}
           boardId={boardId}
@@ -406,7 +432,7 @@ export default function App() {
             setLatestCompileArtifact(prev => prev ? { ...prev, autoFlash: false } : prev)
           }}
           onDeviceEvidence={setLatestDeviceEvidence}
-          onRepairBuildFailure={(request) => {
+          onRepairBuildFailure={webCodeGenerationEnabled ? (request) => {
             setPendingBuildRepair({
               ...request,
               recentDeviceEvidence: latestDeviceEvidence
@@ -418,8 +444,8 @@ export default function App() {
                 : null,
             })
             setRightTab(webCodeGenerationEnabled ? 'chat' : 'log')
-          }}
-          onClose={() => setShowCompile(false)}
+          } : undefined}
+          onClose={() => setCompileMode(null)}
         />
       )}
     </div>

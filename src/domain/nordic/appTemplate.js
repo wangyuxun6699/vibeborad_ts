@@ -10,13 +10,13 @@ export function normalizeNordicAppName(value) {
   return normalized || 'vibeboard_nordic_app'
 }
 
-export function createDefaultNordicConfig() {
+export function createDefaultNordicConfig(board = NORDIC_BOARD_PROFILE) {
   return {
     appName: 'vibeboard_nordic_app',
-    displayName: 'XIAO nRF BLE GPIO Demo',
-    description: 'BLE peripheral with GPIO LED heartbeat, UART console logs, and Zephyr-ready project files for Seeed XIAO nRF52840.',
-    boardId: NORDIC_BOARD_PROFILE.id,
-    boardTarget: NORDIC_BOARD_PROFILE.boardTarget,
+    displayName: board.id === NORDIC_BOARD_PROFILE.id ? 'XIAO nRF BLE GPIO Demo' : board.module + ' GPIO Demo',
+    description: 'BLE peripheral with GPIO LED heartbeat, UART console logs, and Zephyr-ready project files for ' + board.name + '.',
+    boardId: board.id,
+    boardTarget: board.boardTarget,
     capabilities: ['ble_peripheral', 'gpio_led_button', 'uart_console'],
   }
 }
