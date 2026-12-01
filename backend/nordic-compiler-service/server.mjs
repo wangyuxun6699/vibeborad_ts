@@ -1,10 +1,11 @@
 import http from 'node:http'
 import { spawn } from 'node:child_process'
 import { createReadStream, existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs'
-import { dirname, join, relative, resolve } from 'node:path'
+import { delimiter, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { randomUUID } from 'node:crypto'
 
 const PORT = Number(process.env.NORDIC_COMPILER_PORT || 8772)
+const HOST = process.env.NORDIC_COMPILER_HOST || (process.platform === 'win32' ? '127.0.0.1' : '0.0.0.0')
 const BUILD_BASE = process.env.NORDIC_BUILD_BASE || '/tmp/nordic-builds'
 const SELF_TEST_MODE = process.env.NORDIC_SELF_TEST_MODE === '1'
 const DEFAULT_BOARD_TARGET = 'xiao_ble'
@@ -96,10 +97,10 @@ export function createWestBuildArgs(project) {
   const args = ['build', '-b', project.boardTarget, '.', '-d', 'build']
   const cmakeArgs = []
   if (project.writtenFiles.includes('boards/xiao_ble.overlay')) {
-    cmakeArgs.push(`-DDTC_OVERLAY_FILE=${join(project.projectDir, 'boards/xiao_ble.overlay')}`)
+    cmakeArgs.push(`-DDTC_OVERLAY_FILE=${join(project.projectDir, 'boards/xiao_ble.overlay').split(sep).join('/')}`)
   }
   if (project.writtenFiles.includes('sysbuild/mcuboot/boards/xiao_ble.overlay')) {
-    cmakeArgs.push(`-Dmcuboot_EXTRA_DTC_OVERLAY_FILE=${join(project.projectDir, 'sysbuild/mcuboot/boards/xiao_ble.overlay')}`)
+    cmakeArgs.push(`-Dmcuboot_EXTRA_DTC_OVERLAY_FILE=${join(project.projectDir, 'sysbuild/mcuboot/boards/xiao_ble.overlay').split(sep).join('/')}`)
   }
   if (cmakeArgs.length) {
     args.push('--', ...cmakeArgs)
@@ -165,7 +166,7 @@ export function listArtifacts(buildDir, buildBase = BUILD_BASE) {
         continue
       }
       if (!/\.(?:hex|bin|elf|uf2)$/.test(name)) continue
-      const relativePath = relative(buildBase, absolutePath)
+      const relativePath = relative(buildBase, absolutePath).split(sep).join('/')
       const classification = classifyArtifact(name, relativePath)
       artifacts.push({
         name,
@@ -186,8 +187,8 @@ function resolveArtifactPath(relativePath, buildBase = BUILD_BASE) {
     throw new Error('Unsafe artifact path')
   }
   const absolutePath = resolve(buildBase, relativePath)
-  const base = resolve(buildBase)
-  if (absolutePath !== base && !absolutePath.startsWith(`${base}/`)) {
+  const withinBuildBase = relative(resolve(buildBase), absolutePath)
+  if (withinBuildBase.startsWith(`..${sep}`) || withinBuildBase === '..' || isAbsolute(withinBuildBase)) {
     throw new Error('Unsafe artifact path')
   }
   if (!existsSync(absolutePath) || !statSync(absolutePath).isFile()) {
@@ -209,7 +210,7 @@ async function compileNordicProject({ files, boardTarget }) {
     }
   }
 
-  const result = await runCommand('west', createWestBuildArgs(project), {
+  const result = await runCommand(resolveWest() || 'west', createWestBuildArgs(project), {
     cwd: project.projectDir,
   })
   const artifacts = listArtifacts(join(project.projectDir, 'build'))
@@ -223,10 +224,19 @@ async function compileNordicProject({ files, boardTarget }) {
   }
 }
 
+function resolveWest() {
+  const executable = process.platform === 'win32' ? 'west.exe' : 'west'
+  const ncsHome = process.env.NCS_HOME || '/opt/ncs'
+  return [
+    join(ncsHome, '.venv', process.platform === 'win32' ? 'Scripts' : 'bin', executable),
+    ...(process.env.PATH || process.env.Path || '').split(delimiter).filter(Boolean).map(dir => join(dir, executable)),
+  ].find(path => existsSync(path))
+}
+
 export function healthPayload() {
   const ncsHome = process.env.NCS_HOME || '/opt/ncs'
   const zephyrBase = process.env.ZEPHYR_BASE || join(ncsHome, 'zephyr')
-  const hasWest = existsSync(join(ncsHome, '.venv/bin/west'))
+  const hasWest = Boolean(resolveWest())
   const hasZephyr = existsSync(zephyrBase)
   const hasSdk = existsSync(process.env.ZEPHYR_SDK_INSTALL_DIR || '/opt/zephyr-sdk-0.17.4')
   const toolchainReady = hasWest && hasZephyr && hasSdk
@@ -288,7 +298,7 @@ export function createServer() {
 }
 
 if (process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, '/'))) {
-  createServer().listen(PORT, '0.0.0.0', () => {
-    console.log(`nordic-compiler listening on http://0.0.0.0:${PORT}`)
+  createServer().listen(PORT, HOST, () => {
+    console.log(`nordic-compiler listening on http://${HOST}:${PORT}`)
   })
 }

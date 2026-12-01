@@ -1,0 +1,30 @@
+{
+  "chip": "SF32LB52",
+  "memory": "NOR",
+  "write_flash": {
+    "verify": true,
+    "files": [
+      {
+        "path": "bootloader.bin",
+        "address": "0x12010000",
+        "size": 58608,
+        "sha256": "6300b08db70defd3e1d464a3ef749cab59c2810f02d2840c6e8f6f4232ebff19"
+      },
+      {
+        "path": "main.bin",
+        "address": "0x12020000",
+        "size": 301816,
+        "sha256": "4ab4b94ff7dc312f29b54b26f654e46badc4178821ad8809ef60c3461b068758"
+      },
+      {
+        "path": "ftab.bin",
+        "address": "0x12000000",
+        "size": 11288,
+        "sha256": "4bac13303f1ed0e6e720c15fd97dd5f90df34b564285718cc54bc63323aba175"
+      }
+    ]
+  },
+  "board": "sf32lb52-lchspi-ulp",
+  "sdk": "SiFli-SDK v2.5.2 (c1c8333150fdf12307fb554be04503fd702d63ff)",
+  "project": "example/get-started/hello_world/rtt/project"
+}

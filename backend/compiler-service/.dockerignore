@@ -1,0 +1,7 @@
+__pycache__
+**/__pycache__
+.compiler-build-cache
+.remote-ota-state
+**/build
+**/managed_components
+*.log

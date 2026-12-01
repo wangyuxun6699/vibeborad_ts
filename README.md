@@ -4,6 +4,137 @@
 
 首页通过同源 `/api/v1/` 连接可独立部署的 Node.js 平台。公开目录、授权设备、创建安装、领取任务和启动回报共用一个可配置的 HTTPS 端口，PostgreSQL 保存任务。网页端可从“硬件工作台”和“Aura 本地体验”进入原有工具。[小服务器部署、凭据和读写示例](deploy/platform/README.md)
 
+## 本地部署
+
+以下命令以 Windows PowerShell 为例。只想烧录内置例程或已有的固件文件夹，可以只启动网页。需要在网页里编译 ESP32-S3 源码时，再启动 ESP-IDF 编译器。
+
+### 1. 准备电脑和仓库
+
+1. 启动 Docker Desktop，确认它正在运行 Linux 容器。在 PowerShell 里运行 `docker compose version` 和 `docker info --format '{{.OSType}}'`，后者应输出 `linux`。[Docker Desktop 安装说明](https://docs.docker.com/desktop/setup/install/windows-install/)
+2. 准备桌面版 Chrome 或 Edge、一块下文列出的开发板和一条支持数据传输的 USB 线。浏览器会直接访问插在本机的开发板，首次使用时需要在浏览器的弹窗中授权串口。Docker 无需映射 USB 设备。[Chrome 串口权限说明](https://developer.chrome.com/docs/capabilities/serial)
+3. 打开 PowerShell，进入当前整合分支中包含 `compose.yaml` 的仓库根目录，执行下列命令。首次构建需要联网拉取镜像和依赖。
+
+   ```powershell
+   docker compose config --quiet
+   ```
+
+### 2. 启动网页和编译器
+
+**只需要网页和 USB 烧录**，执行以下命令。`--no-deps` 跳过 ESP-IDF 编译器镜像。三平台的内置固件和网页烧录器都在 Web 镜像里。这条路径无需在 Windows 安装 Node.js、Python 或板卡 SDK。
+
+```powershell
+docker compose up --build --no-deps -d --wait web
+docker compose ps
+```
+
+同时体验应用商店和 USB 工作台时，可执行 `docker compose up --build --no-deps -d --wait web platform`。
+
+**需要编译 ESP32-S3 源码**，执行以下命令。可以用它从仅网页模式补齐编译器。后端使用 `espressif/idf:v5.4.4`，首次拉取较大。宿主机无需另装 ESP-IDF。[Espressif 镜像说明](https://docs.espressif.com/projects/esp-idf/en/v5.4.4/esp32s3/api-guides/tools/idf-docker-image.html)
+
+```powershell
+docker compose up --build -d --wait
+docker compose ps
+Invoke-RestMethod http://localhost:5173/health
+```
+
+用 Chrome 或 Edge 打开 [本地硬件工作台](http://localhost:5173/?view=workbench)。`docker compose ps` 应显示 `web` 正在运行。启动完整环境后，`compiler` 应显示 `healthy`，通过网页端口请求 `/health` 应返回 `status: ok`。完整环境也提供[应用商店首页](http://localhost:5173/)和 `/api/v1/health`。本地平台 API 默认使用内存，初始目录为空。需要持久化和设备授权时见[平台部署说明](deploy/platform/README.md)。仅启动网页时，可以请求上面的首页检查 `web`。
+
+| 服务 | 本地地址 | 用途 |
+| --- | --- | --- |
+| `web` | `http://localhost:5173` | 工作台、内置例程、固件文件夹导入和 USB 烧录 |
+| `platform` | `http://localhost:5173/api/v1/` | 本地商店 API，通过网页同源代理访问 |
+| `compiler` | `http://127.0.0.1:8760` | ESP-IDF 编译、固件产物和 LVGL 预览。网页通过同源接口访问 |
+
+### 3. 用一条 USB 数据线烧录
+
+插上开发板，在网页顶部选择平台。使用内置例程可直接点「USB 烧录」。使用自己的固件时，先点「打开固件文件夹」并选中下表中的**编译输出目录**，看到固件加载成功后再烧录。手中只有源码目录时，请先编译。固件如果是压缩包，请先解压并保留目录结构。
+
+| 平台 | 烧录操作 | 本地固件文件夹要求 | 上板验收 |
+| --- | --- | --- | --- |
+| ESP-IDF · SZPI ESP32-S3 | 进入「板卡调试」，直接使用内置串口例程或打开自己的固件文件夹。点「USB 烧录」，首次选择开发板对应的 COM 口。 | `idf.py build` 生成的 `build` 目录，根部有 `flasher_args.json`。目标是 `esp32s3`，保留清单引用的 bootloader、分区表和应用等 `.bin` 文件及相对路径。 | 打开「串口与设备证据」，以 `115200` 波特率连接。内置例程启动后每两秒输出 `Board running`。 |
+| 黄山派 · `sf32lb52-lchspi-ulp` | 数据线接板载 USB 转串口，选择「Hello 黄山派」「板载 RGB 彩灯」或「小智语音演示」。点「USB 烧录」，首次选择 CH340 串口。 | 选择 `build_sf32lb52-lchspi-ulp_hcpu`，保留 `sftool_param.json` 和它引用的全部 `.bin`。自定义 `manifest.json` 须标明对应板型或保留标准目录名，芯片和介质分别为 `SF32LB52`、`NOR`。 | 第一次可选彩灯例程，复位后观察板载灯切换颜色。Hello 例程的串口波特率为 `1000000`。小智例程启动后可查看语音界面。 |
+| Nordic · XIAO nRF52840 / Sense | 先选普通版或 Sense，再选「板载 LED 闪烁」「串口计数」或「蓝牙广播」。快速双击板上 RESET，点「USB 烧录」并选择新出现的引导串口。 | 选择含有**一个应用 UF2** 的目录，通常是 `build/zephyr`。按实际板型编译，并使用与原厂 XIAO 引导程序匹配的应用布局，应用起始地址为 `0x27000`。 | 第一次可选「板载 LED 闪烁」，确认重启后 LED 持续闪烁。蓝牙例程可用 BLE 扫描器查找 `VibeBoard Beacon`。 |
+
+Nordic 网页直刷面向使用兼容原厂引导程序的 XIAO 普通版和 Sense。若浏览器没列出引导串口，但双击 RESET 后出现了板卡的 UF2 磁盘，可点击「下载 UF2」并把对应板型的文件复制到磁盘。nRF52840 DK 的 J-Link 和 HEX 操作在「工程与高级工具」。[Seeed XIAO Zephyr 指南](https://wiki.seeedstudio.com/XIAO-nRF52840-Zephyr-RTOS/)
+
+烧录进度走完后，请按上表观察应用启动。若提示已发送复位但板子没有反应，等串口重新出现，必要时在网页重新连接，单按一次 RESET 并观察启动日志或例程现象。测试烧录期间请关闭其他浏览器标签、串口助手及 IDE 串口终端对同一 COM 口的占用。
+
+### 4. 从源码编译
+
+**ESP-IDF** 在启动完整 Compose 环境后，进入「ESP-IDF」→「板卡调试」→「打开编译与烧录」。编译默认的串口工程或当前工程，编译成功后点「USB 直刷」，也可以先下载产物。串口和启动验证仍在「串口与设备证据」。
+
+**黄山派和 Nordic** 的入门固件随 Web 镜像提供。需要修改和编译源码时，在本机安装相应的 SDK 和工具链，再按需启动下面的服务。额外服务需要宿主机 Node.js 和 npm。各命令块在单独的 PowerShell 窗口运行，路径替换为自己的安装位置。
+
+黄山派使用 SiFli SDK 和 SCons。先按厂商流程安装工具链并确认 SDK 根目录下的 `export.ps1` 可运行。高级工作区所用的 `HUANGSHAN_WORKSPACE` 应包含 `scripts/build.ps1`。需要通过高级工具读回校验时，再准备 `sftool`。[SiFli Windows 安装说明](https://docs.sifli.com/projects/sdk/latest/sf32lb52x/quickstart/install/script/windows.html)
+
+```powershell
+$env:SIFLI_SDK_PATH = 'D:\tools\SiFli-SDK'
+$env:HUANGSHAN_WORKSPACE = 'D:\projects\huangshan-pi-sf32-dev'
+npm run huangshan:service
+```
+
+Nordic 使用 `west`、nRF Connect SDK / Zephyr 工作区和 Zephyr SDK。先确认 `west --version` 可运行，并让 `ZEPHYR_BASE` 指向实际使用的 `zephyr` 目录。[Zephyr 工具链安装说明](https://docs.zephyrproject.org/3.7.0/develop/getting_started/index.html)
+
+```powershell
+$env:NCS_HOME = 'D:\tools\ncs'
+$env:ZEPHYR_BASE = Join-Path $env:NCS_HOME 'zephyr'
+$env:ZEPHYR_SDK_INSTALL_DIR = 'D:\tools\zephyr-sdk'
+$env:NORDIC_BUILD_BASE = 'D:\builds\vibeboard-nordic'
+npm run nordic:service
+```
+
+在第三个窗口检查自己启动的服务。Docker Desktop 上，网页会把请求转到宿主机的 `8771` 和 `8772` 端口。
+
+```powershell
+Invoke-RestMethod http://localhost:5173/huangshan/health
+Invoke-RestMethod http://localhost:5173/nordic/health
+```
+
+黄山派编译环境就绪时应返回 `ok: true`，连接设备和读回校验所需状态可查看 `bridge` 与 `checks`。Nordic 工具链就绪时应返回 `status: ok`。之后从相应平台的「工程与高级工具」进入编译。也可以先在 SDK 中完成编译，再按上表把固件文件夹交给网页烧录。
+
+### 5. 改端口、查看日志和停止
+
+若 `5173` 或 `8760` 已被占用，复制示例配置并编辑对应端口。以后启动、查看和停止时都带上同一个 `--env-file .env.docker`。如改了端口，也把浏览器地址和健康检查命令更新为实际的网页端口。[端口配置样例](.env.docker.example)
+
+```powershell
+Copy-Item .env.docker.example .env.docker
+notepad .env.docker
+docker compose --env-file .env.docker up --build -d --wait
+docker compose --env-file .env.docker ps
+```
+
+仅运行网页时，在上面的 `up` 命令中加 `--no-deps` 并在末尾指定 `web`。更新代码后重新执行所选的启动命令，就能重建对应镜像。停止服务时，`down` 会保留编译缓存和 OTA 状态卷。[Compose 命令说明](https://docs.docker.com/reference/cli/docker/compose/up/)
+
+```powershell
+docker compose logs --tail=100 web
+docker compose logs --tail=100 compiler
+docker compose down
+```
+
+| 现象 | 检查方式 |
+| --- | --- |
+| 浏览器没有可选串口 | 确认使用 `localhost` 和 Chrome 或 Edge。在 Windows 设备管理器查看插拔前后的设备变化，确认 USB 线支持数据。黄山派应出现 CH340，XIAO 应在双击 RESET 后出现引导串口。 |
+| ESP32-S3 连不上烧录模式 | 按住 BOOT，点按 RESET，再松开 BOOT，重新点击「USB 烧录」。如复位后 COM 口变化，重新选择串口。 |
+| 烧录复位后没有日志或出现乱码 | 先核对所选 COM 口和例程波特率。用对应波特率重连，再按一下 RESET，查看完整启动输出。对只通过灯光或 BLE 展示的例程，按上表观察应用行为。 |
+| 导入文件夹后提示缺少清单或镜像 | 按上表选编译产物目录。检查所有被清单引用的文件都存在，并且目录层级与清单一致。 |
+| 编译接口返回 `502` | ESP32-S3 先检查 `docker compose ps` 和 `compiler` 日志。黄山派及 Nordic 先检查第 4 步的宿主机服务和健康接口。 |
+
+若 BuildKit 在拉取 ESP-IDF 基础镜像时出现 `failed to copy: invalid input: magic number mismatch`，可在本机尝试先拉取镜像并标回 Compose 使用的名称，再启动完整环境。只需烧录时，可先按第 2 步单独启动 `web`。
+
+```powershell
+docker pull registry-1.docker.io/espressif/idf:v5.4.4
+docker tag registry-1.docker.io/espressif/idf:v5.4.4 espressif/idf:v5.4.4
+docker compose up --build -d --wait
+```
+
+### 6. 前端开发及迁移到服务器
+
+开发前端时可在宿主机用 Node.js 和 npm 运行 `npm ci`、`npm run dev`，再打开终端显示的地址。若希望沿用 `5173`，先停止 Docker 中的 `web` 服务。Vite 会把编译请求代理到本机默认端口 `8760`、`8771` 和 `8772`。
+
+后续迁移时，在本机或非生产构建机构建与服务器架构匹配的两个镜像，预载到服务器后使用同一份 Compose 配置和 `deploy/nginx.local.conf`。使用 `docker compose up --no-build --pull never -d --wait` 启动。默认端口仅绑定服务器回环地址，可通过 HTTPS 反向代理访问，开发板仍然接在运行浏览器的电脑上。[本地开发与服务器迁移指南](docs/guides/local-development.md) · [三平台入门烧录协作约定](cowork.md)
+
+## 重构交接记录
+
 > 更新：2026-11-02。旧网页不再作为后续产品保留；本仓库进入能力拆分、问题整理与重构阶段。
 >
 > 当前已经完成仓库审计和 LVGL 独立提取，尚未删除旧网页及 Agent 业务代码，也没有完成三平台整体代码重组。本文区分现有实现、验证结果和后续计划。

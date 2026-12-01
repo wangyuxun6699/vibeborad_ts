@@ -1,0 +1,30 @@
+{
+  "chip": "SF32LB52",
+  "memory": "NOR",
+  "write_flash": {
+    "verify": true,
+    "files": [
+      {
+        "path": "bootloader.bin",
+        "address": "0x12010000",
+        "size": 58608,
+        "sha256": "6300b08db70defd3e1d464a3ef749cab59c2810f02d2840c6e8f6f4232ebff19"
+      },
+      {
+        "path": "main.bin",
+        "address": "0x12020000",
+        "size": 298332,
+        "sha256": "4158b11c16f2b7af90ae84608688caea6832c053876e35db68b3c54d9f910bdc"
+      },
+      {
+        "path": "ftab.bin",
+        "address": "0x12000000",
+        "size": 11288,
+        "sha256": "f4b291674cb601573214d7a9d5678a1391d22d0aaef29a82638883135510457b"
+      }
+    ]
+  },
+  "board": "sf32lb52-lchspi-ulp",
+  "sdk": "SiFli-SDK v2.5.2 (c1c8333150fdf12307fb554be04503fd702d63ff)",
+  "project": "example/rt_device/rgb_led/project"
+}

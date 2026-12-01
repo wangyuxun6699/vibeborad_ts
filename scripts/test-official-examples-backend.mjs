@@ -11,6 +11,7 @@ await mkdir(dirname(serverTarget), { recursive: true })
 await writeFile(serverTarget, await readFile(serverSource, 'utf8'))
 
 const py = `
+import json
 import os
 import pathlib
 import tempfile
@@ -94,6 +95,32 @@ partial_build_dir = pathlib.Path(tempfile.mkdtemp()) / "partial-build"
 assert server.find_app_binary(partial_build_dir) is None
 (partial_build_dir / "build" / "vibeboard_ble_ota_receiver.bin").write_bytes(b"app")
 assert server.find_app_binary(partial_build_dir).name == "vibeboard_ble_ota_receiver.bin"
+assert server.flash_bundle(partial_build_dir)["flashError"]
+
+flash_output = partial_build_dir / "build"
+manifest = {
+    "extra_esptool_args": {"chip": "esp32s3", "stub": True},
+    "flash_settings": {"flash_mode": "dio", "flash_freq": "80m", "flash_size": "16MB"},
+    "bootloader": {"offset": "0x0", "file": "bootloader.bin"},
+    "partition-table": {"offset": "0xc000", "file": "partitions.bin"},
+    "app": {"offset": "0x20000", "file": "custom-app.bin"},
+    "flash_files": {
+        "0x20000": "custom-app.bin", "0x0": "bootloader.bin",
+        "0xc000": "partitions.bin", "0x310000": "storage.bin",
+    },
+}
+for filename in manifest["flash_files"].values():
+    (flash_output / filename).write_bytes(b"firmware segment")
+manifest_path = flash_output / "flasher_args.json"
+manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+bundle = server.flash_bundle(partial_build_dir)
+assert [file["offset"] for file in bundle["flashFiles"]] == [0, 0xc000, 0x20000, 0x310000], bundle
+assert bundle["flashSettings"] == {"flashMode": "dio", "flashFreq": "80m", "flashSize": "16MB"}
+(flash_output / "storage.bin").unlink()
+assert "missing flash file" in server.flash_bundle(partial_build_dir)["flashError"]
+manifest["extra_esptool_args"]["chip"] = "esp32"
+manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+assert "ESP32-S3" in server.flash_bundle(partial_build_dir)["flashError"]
 
 print("official examples backend tests passed")
 `

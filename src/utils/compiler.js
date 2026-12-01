@@ -55,49 +55,39 @@ export async function loadOfficialExamples() {
 }
 
 async function compileSse({ endpoint, payload, onStatus, onLog }) {
-  onStatus('正在连接编译服务器...')
+  onStatus?.('正在连接编译服务器...')
   const logLines = []
   const startedAt = Date.now()
 
-  let res
+  let reader
   try {
-    res = await fetch(endpoint, {
+    const res = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     })
-  } catch (err) {
-    err.buildEvidence = createBuildEvidence({
-      status: WORKFLOW_STATUS.FAILURE,
-      error: err.message || '连接编译服务器失败',
-      logLines,
-      elapsedMs: Date.now() - startedAt,
-    })
-    throw err
-  }
-
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({ error: '连接编译服务器失败' }))
-    const error = new Error(err.error || `HTTP ${res.status}`)
-    error.buildEvidence = createBuildEvidence({
-      status: WORKFLOW_STATUS.FAILURE,
-      error: error.message,
-      logLines,
-      elapsedMs: Date.now() - startedAt,
-    })
-    throw error
-  }
-
-  return new Promise((resolve, reject) => {
-    const reader = res.body.getReader()
+    if (!res.ok) {
+      const error = await res.json().catch(() => ({}))
+      throw new Error(error?.error || `编译服务请求失败 · HTTP ${res.status}`)
+    }
+    if (!res.headers.get('content-type')?.includes('text/event-stream') || !res.body) {
+      throw new Error('编译服务未返回日志流，请检查编译接口和转发配置。')
+    }
+    reader = res.body.getReader()
     const decoder = new TextDecoder()
     let buf = ''
 
-    function parseLine(line) {
-      if (!line.startsWith('data: ')) return
-      try {
-        const msg = JSON.parse(line.slice(6))
-        if (msg.log !== undefined) {
+    for (;;) {
+      const { done, value } = await reader.read()
+      buf += done ? decoder.decode() : decoder.decode(value, { stream: true })
+      const lines = buf.split('\n')
+      if (!done) buf = lines.pop()
+
+      for (const line of lines) {
+        if (!line.startsWith('data:')) continue
+        let msg
+        try { msg = JSON.parse(line.slice(5)) } catch { continue }
+        if (typeof msg?.log === 'string') {
           logLines.push(msg.log)
           onLog?.(msg.log)
           const trimmed = msg.log.trim()
@@ -105,59 +95,50 @@ async function compileSse({ endpoint, payload, onStatus, onLog }) {
             onStatus?.(trimmed.slice(0, 90))
           }
         }
-        if (msg.done) {
-          if (msg.error) {
-            const error = new Error(msg.error)
-            error.buildEvidence = createBuildEvidence({
-              status: WORKFLOW_STATUS.FAILURE,
-              error: msg.error,
-              logLines,
-              elapsedMs: Date.now() - startedAt,
-            })
-            reject(error)
-          } else {
-            const bytes = Uint8Array.from(atob(msg.bin), c => c.charCodeAt(0))
-            const blob  = new Blob([bytes], { type: 'application/octet-stream' })
-            blob.firmwareFilename = msg.filename || null
-            blob.agent = msg.agent || null
-            blob.flashFiles = Array.isArray(msg.flashFiles)
-              ? msg.flashFiles.map(file => ({
-                  name: file.name,
-                  offset: file.offset,
-                  path: file.path,
-                  size: file.size,
-                  blob: new Blob([
-                    Uint8Array.from(atob(file.bin), c => c.charCodeAt(0)),
-                  ], { type: 'application/octet-stream' }),
-                }))
-              : null
-            blob.buildEvidence = createBuildEvidence({
-              status: WORKFLOW_STATUS.SUCCESS,
-              command: msg.command || '',
-              buildId: msg.buildId || '',
-              firmware: msg.filename || blob.firmwareFilename,
-              size: msg.size || blob.size,
-              logLines,
-              elapsedMs: Date.now() - startedAt,
-            })
-            resolve(blob)
-          }
-        }
-      } catch { /* ignore malformed lines */ }
-    }
+        if (!msg?.done) continue
+        if (msg.error) throw new Error(msg.error)
+        if (!msg.bin) throw new Error('编译服务未返回固件。')
 
-    function pump() {
-      reader.read().then(({ done, value }) => {
-        if (done) return
-        buf += decoder.decode(value, { stream: true })
-        const lines = buf.split('\n')
-        buf = lines.pop()
-        lines.forEach(parseLine)
-        pump()
-      }).catch(reject)
+        const blob = firmwareBlob(msg.bin)
+        blob.firmwareFilename = msg.filename || null
+        blob.agent = msg.agent || null
+        blob.flashFiles = Array.isArray(msg.flashFiles)
+          ? msg.flashFiles.map(({ bin, ...file }) => ({ ...file, blob: firmwareBlob(bin) }))
+          : null
+        blob.flashSettings = msg.flashSettings || null
+        blob.flashError = msg.flashError || null
+        blob.buildEvidence = createBuildEvidence({
+          status: WORKFLOW_STATUS.SUCCESS,
+          command: msg.command || '',
+          buildId: msg.buildId || '',
+          firmware: blob.firmwareFilename,
+          size: msg.size || blob.size,
+          logLines,
+          elapsedMs: Date.now() - startedAt,
+        })
+        return blob
+      }
+      if (done) throw new Error('编译日志流已结束，但未收到编译结果。')
     }
-    pump()
-  })
+  } catch (error) {
+    error.buildEvidence = createBuildEvidence({
+      status: WORKFLOW_STATUS.FAILURE,
+      error: error.message || '连接编译服务器失败',
+      logLines,
+      elapsedMs: Date.now() - startedAt,
+    })
+    throw error
+  } finally {
+    if (reader) {
+      void reader.cancel().catch(() => {})
+      reader.releaseLock()
+    }
+  }
+}
+
+function firmwareBlob(base64) {
+  const bytes = Uint8Array.from(atob(base64), character => character.charCodeAt(0))
+  return new Blob([bytes], { type: 'application/octet-stream' })
 }
 
 export function downloadBin(blob, filename = null) {

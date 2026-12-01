@@ -6,6 +6,7 @@ Read these files before changing architecture or generation behavior:
 
 - [CONTEXT.md](CONTEXT.md) for product boundary and domain language.
 - [README.md](README.md) for current features and local run instructions.
+- [cowork.md](cowork.md) for the bundled example flashing workflow and its release checks.
 - [docs/superpowers/specs/2026-06-19-agent-mcp-hardware-console-design.md](docs/superpowers/specs/2026-06-19-agent-mcp-hardware-console-design.md) for the current MCP hardware-console architecture.
 
 Important current rules:

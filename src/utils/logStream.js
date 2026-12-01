@@ -9,6 +9,7 @@
 export function createWsLogStream(ip, onLine, onStatus) {
   let ws = null
   let stopped = false
+  let reconnectTimer
 
   function connect() {
     onStatus('connecting')
@@ -17,10 +18,10 @@ export function createWsLogStream(ip, onLine, onStatus) {
     ws.onopen  = () => onStatus('connected')
     ws.onclose = () => {
       onStatus('disconnected')
-      if (!stopped) setTimeout(connect, 3000) // auto-reconnect
+      if (!stopped) reconnectTimer = setTimeout(connect, 3000)
     }
     ws.onerror = () => onStatus('error')
-    ws.onmessage = (e) => onLine(e.data, 'wifi')
+    ws.onmessage = (e) => { if (typeof e.data === 'string') onLine(e.data, 'wifi') }
   }
 
   connect()
@@ -28,7 +29,11 @@ export function createWsLogStream(ip, onLine, onStatus) {
   return {
     stop() {
       stopped = true
-      ws?.close()
+      clearTimeout(reconnectTimer)
+      if (ws) {
+        ws.onopen = ws.onclose = ws.onerror = ws.onmessage = null
+        ws.close()
+      }
     },
   }
 }
@@ -40,6 +45,11 @@ export const SERIAL_DEBUG_FILTERS = [
   { usbVendorId: 0x1a86 }, // CH34x USB-UART bridges
 ]
 export const SERIAL_AUTO_CONNECT_KEY = 'vibeboard-log-serial-auto-connect'
+export const DEFAULT_SERIAL_BAUD_RATE = 115200
+
+const ANSI_COLOR_RE = /\x1b\[[0-9;]*m/g
+const DAMAGED_SERIAL_TEXT_RE = /[\uFFFD\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/
+const LOG_RE = /([IWEDV])[ \t]+\((\d+)\)[ \t]+([\w-]+):[ \t]*(.*)$/
 
 export function isSerialAutoConnectBlocked() {
   if (typeof localStorage === 'undefined') return false
@@ -79,35 +89,54 @@ export async function createSerialLogStream(onLine, onStatus, options = {}) {
     throw new Error('浏览器不支持 WebSerial（请用 Chrome/Edge，并使用 HTTPS 或 localhost）')
   }
 
-  const port = options.port || await navigator.serial.requestPort({ filters: SERIAL_DEBUG_FILTERS })
+  const port = options.port || await navigator.serial.requestPort()
+  await port.open({ baudRate: options.baudRate ?? DEFAULT_SERIAL_BAUD_RATE })
 
-  await port.open({ baudRate: 115200 })
+  const decoder = new TextDecoder()
+  const reader = port.readable.getReader()
   onStatus('connected')
-
-  const decoder = new TextDecoderStream()
-  const reader  = decoder.readable.getReader()
-  const readableClosed = port.readable.pipeTo(decoder.writable).catch(() => {})
 
   let buffer = ''
   let stopped = false
+  let reportedDamage = false
 
-  // Read loop in background
-  ;(async () => {
+  function emitLine(line) {
+    if (!line.trim()) return
+    const text = line.replace(ANSI_COLOR_RE, '')
+    if (!DAMAGED_SERIAL_TEXT_RE.test(text)) {
+      onLine(line, 'serial')
+      return
+    }
+
+    if (!reportedDamage) {
+      reportedDamage = true
+      onLine('[串口] 收到受损数据，已跳过无法解码的片段。', 'serial')
+    }
+    const record = LOG_RE.exec(text)
+    if (record && !DAMAGED_SERIAL_TEXT_RE.test(record[0])) onLine(record[0], 'serial')
+  }
+
+  const reading = (async () => {
     try {
       while (true) {
         const { value, done } = await reader.read()
         if (done) break
-        buffer += value
-        const lines = buffer.split('\n')
-        buffer = lines.pop()           // keep incomplete line
-        for (const line of lines) {
-          if (line.trim()) onLine(line, 'serial')
+        buffer += decoder.decode(value, { stream: true })
+        const lines = buffer.split(/\r?\n/)
+        buffer = lines.pop()
+        for (const line of lines) emitLine(line)
+        if (buffer.length > 16_384) {
+          emitLine(buffer)
+          buffer = ''
         }
       }
-    } catch {
-      /* port closed */
+    } catch (error) {
+      if (!stopped) onLine(`[串口] ${error.message}`, 'serial')
     } finally {
-      try { reader.releaseLock() } catch {}
+      buffer += decoder.decode()
+      emitLine(buffer)
+      reader.releaseLock()
+      await port.close().catch(() => {})
       if (!stopped) onStatus('disconnected')
     }
   })()
@@ -116,8 +145,7 @@ export async function createSerialLogStream(onLine, onStatus, options = {}) {
     async stop() {
       stopped = true
       try { await reader.cancel() } catch {}
-      try { await readableClosed } catch {}
-      try { await port.close() } catch {}
+      await reading
     },
     port,
   }
@@ -125,11 +153,12 @@ export async function createSerialLogStream(onLine, onStatus, options = {}) {
 
 /* ── Log line parser ───────────────────────────────────────── */
 // ESP-IDF log format: I (1234) tag: message
-const LOG_RE = /^([IWEDV])\s+\((\d+)\)\s+([\w\-]+):\s+(.*)$/
-
 export function parseLine(raw) {
-  const m = raw.match(LOG_RE)
-  if (!m) return { level: 'raw', ms: null, tag: null, text: raw, raw }
+  const text = raw.replace(ANSI_COLOR_RE, '')
+  const m = LOG_RE.exec(text)
+  if (!m || m.index !== 0) {
+    return { level: 'raw', ms: null, tag: null, text, raw }
+  }
   return {
     level: m[1],   // I W E D V
     ms:    parseInt(m[2]),

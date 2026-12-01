@@ -1,0 +1,27 @@
+{
+  "boardId": "szpi_esp32s3",
+  "espIdfVersion": "5.4.4",
+  "source": "src/App.jsx getDefaultFiles",
+  "files": [
+    {
+      "name": "flasher_args.json",
+      "size": 909,
+      "sha256": "5f5d9cf6cab4fd24e83c736bacd25e77350b3db83cf8822217615313bbdfabe5"
+    },
+    {
+      "name": "bootloader/bootloader.bin",
+      "size": 20928,
+      "sha256": "d4dabe1a52a2d6c1420ba4bd0bfc2d1a9bc950635c21adc9385a76e581cc8f90"
+    },
+    {
+      "name": "vibe_app.bin",
+      "size": 198736,
+      "sha256": "606b3dfe578d143c9d8330aef7c8b76b77fd29d1064012e6d5593419bc233749"
+    },
+    {
+      "name": "partition_table/partition-table.bin",
+      "size": 3072,
+      "sha256": "a7dfdccd649702098427a73dbc716db3ff9e51753271738f1d9d1f9ba0a5c67d"
+    }
+  ]
+}

@@ -1,4 +1,5 @@
-import { createHuangshanBuildEvidence } from '../domain/huangshan/buildEvidence'
+import { createHuangshanBuildEvidence } from '../domain/huangshan/buildEvidence.js'
+import { fetchHuangshanBinary } from './huangshanUsbFlash.js'
 
 function huangshanUrl(path, baseUrl = '') {
   const cleanPath = path.startsWith('/') ? path : `/${path}`
@@ -6,8 +7,8 @@ function huangshanUrl(path, baseUrl = '') {
   return `${base}${cleanPath}`
 }
 
-export async function loadHuangshanHealth({ baseUrl } = {}) {
-  const res = await fetch(huangshanUrl('/huangshan/health', baseUrl))
+export async function loadHuangshanHealth({ baseUrl, signal } = {}) {
+  const res = await fetch(huangshanUrl('/huangshan/health', baseUrl), { signal })
   if (!res.ok) throw new Error(`Failed to load Huangshan service health: HTTP ${res.status}`)
   return res.json()
 }
@@ -45,19 +46,24 @@ async function runHuangshanStream({ url, baseUrl, method = 'POST', body, initial
   })
   if (!res.ok) throw new Error(`Huangshan service connection failed: HTTP ${res.status}`)
 
-  return new Promise((resolve, reject) => {
-    const reader = res.body.getReader()
-    const decoder = new TextDecoder()
-    let buffer = ''
+  const reader = res.body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
 
-    function parseLine(line) {
-      if (!line.startsWith('data: ')) return
-      const msg = JSON.parse(line.slice(6))
-      if (msg.log !== undefined) {
-        logLines.push(msg.log)
-        onLog?.(msg.log)
-      }
-      if (msg.done) {
+  try {
+    while (true) {
+      const { done, value } = await reader.read()
+      buffer += done ? `${decoder.decode()}\n` : decoder.decode(value, { stream: true })
+      const lines = buffer.split('\n')
+      buffer = lines.pop()
+      for (const line of lines) {
+        if (!line.startsWith('data: ')) continue
+        const msg = JSON.parse(line.slice(6))
+        if (msg.log !== undefined) {
+          logLines.push(msg.log)
+          onLog?.(msg.log)
+        }
+        if (!msg.done) continue
         const evidence = createHuangshanBuildEvidence({
           status: msg.status || (msg.error ? 'failure' : 'success'),
           command: msg.command || './scripts/build.sh',
@@ -70,26 +76,16 @@ async function runHuangshanStream({ url, baseUrl, method = 'POST', body, initial
         if (msg.error) {
           const error = new Error(msg.error)
           error.buildEvidence = evidence
-          reject(error)
-        } else {
-          resolve({ evidence, message: msg })
+          throw error
         }
+        return { evidence, message: msg }
       }
+      if (done) throw new Error('黄山派服务提前断开，未返回操作结果。')
     }
-
-    function pump() {
-      reader.read().then(({ done, value }) => {
-        if (done) return
-        buffer += decoder.decode(value, { stream: true })
-        const lines = buffer.split('\n')
-        buffer = lines.pop()
-        for (const line of lines) parseLine(line)
-        pump()
-      }).catch(reject)
-    }
-
-    pump()
-  })
+  } finally {
+    await reader.cancel().catch(() => {})
+    reader.releaseLock()
+  }
 }
 
 export async function monitorHuangshanSerial({ port, baud = 1000000, signal, onStatus, onLog, baseUrl } = {}) {
@@ -104,23 +100,31 @@ export async function monitorHuangshanSerial({ port, baud = 1000000, signal, onS
   })
 }
 
-export async function buildHuangshanWorkspace({ files, onStatus, onLog, baseUrl } = {}) {
+export async function buildHuangshanWorkspace({ files, exampleId, onStatus, onLog, baseUrl } = {}) {
   const result = await runHuangshanStream({
     url: '/huangshan/build',
     baseUrl,
-    body: { files },
+    body: { files, exampleId },
     initialStatus: 'Connecting Huangshan build service...',
     onStatus,
     onLog,
   })
-  return result.evidence
+  const { buildId, firmware, firmwareError } = result.message
+  return { ...result.evidence, buildId, firmware, firmwareError }
 }
 
-export async function flashHuangshanWorkspace({ port, onStatus, onLog, baseUrl } = {}) {
+export function readHuangshanBuildFirmware(build, baseUrl) {
+  if (!build?.buildId || !build.firmware?.length) throw new Error(build?.firmwareError || '请先编译当前工程。')
+  return Promise.all(build.firmware.map((file, index) => fetchHuangshanBinary(
+    huangshanUrl(`/huangshan/firmware/${encodeURIComponent(build.buildId)}/${index}`, baseUrl), file,
+  )))
+}
+
+export async function flashHuangshanWorkspace({ port, exampleId, buildId, onStatus, onLog, baseUrl } = {}) {
   const result = await runHuangshanStream({
     url: '/huangshan/flash',
     baseUrl,
-    body: { port },
+    body: { port, exampleId, buildId },
     initialStatus: 'Connecting Huangshan flash service...',
     onStatus,
     onLog,

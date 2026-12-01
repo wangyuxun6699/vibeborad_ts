@@ -18,7 +18,7 @@ const layers = {
   adapters: ['adapters', 'application', 'domain'],
   composition: ['composition', 'presentation', 'http', 'application', 'domain', 'adapters'],
 }
-const sources = ['src', 'backend', 'apps/platform-api/src', 'modules/device-evidence', 'modules/mcp-capabilities']
+const sources = ['src', 'backend', 'apps/platform-api/src', 'modules/device-evidence', 'modules/mcp-capabilities', 'modules/huangshan']
 
 async function collect(dir, files) {
   const entries = await readdir(root + dir, {withFileTypes: true})

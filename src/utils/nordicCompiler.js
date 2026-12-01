@@ -1,5 +1,5 @@
-export async function checkNordicCompilerHealth() {
-  const response = await fetch('/nordic/health')
+export async function checkNordicCompilerHealth({ signal } = {}) {
+  const response = await fetch('/nordic/health', { signal })
   const payload = await response.json().catch(() => ({}))
   if (!response.ok) {
     throw new Error(payload.error || `Nordic compiler health failed: HTTP ${response.status}`)

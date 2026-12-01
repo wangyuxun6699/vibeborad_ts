@@ -1,6 +1,9 @@
 # ESP32 Cloud Compiler Service
 # Base: official ESP-IDF v5.4 image (~3GB, includes xtensa toolchain)
-FROM espressif/idf:v5.4
+ARG IDF_IMAGE=espressif/idf:v5.4
+FROM ${IDF_IMAGE}
+
+SHELL ["/bin/bash", "-c"]
 
 # Install preview/build deps and Python deps for the API server.
 RUN apt-get update && \
@@ -33,4 +36,4 @@ COPY server.py .
 EXPOSE 8760
 
 ENTRYPOINT ["/bin/bash", "-c", \
-    "source /opt/esp/idf/export.sh && gunicorn -w 2 -b 0.0.0.0:8760 --timeout 180 server:app"]
+    "source /opt/esp/idf/export.sh && exec gunicorn -w 1 --threads 4 -b 0.0.0.0:8760 --timeout \"${GUNICORN_TIMEOUT_SECONDS:-180}\" server:app"]

@@ -5,9 +5,12 @@ import { createDefaultNordicConfig, createNordicAppFiles, normalizeNordicAppName
 import { checkNordicCompilerHealth, compileNordicProject, downloadNordicArtifact, saveNordicArtifact, summarizeNordicBuildFailure } from '../utils/nordicCompiler'
 import { flashNordicOverSerial, nordicDfuUnavailableReason } from '../utils/nordicDfu'
 import { selectNordicDfuArtifact, selectNordicUf2Artifact } from '../utils/nordicDfuProtocol'
+import { BoardWorkspaceTabs } from './BoardQuickStart'
+import NordicQuickStart from './NordicQuickStart'
 import './NordicWorkspace.css'
 
 export default function NordicWorkspace({ settings, onOpenSettings }) {
+  const [advanced, setAdvanced] = useState(false)
   const [config, setConfig] = useState(createDefaultNordicConfig)
   const [files, setFiles] = useState(() => createNordicAppFiles(createDefaultNordicConfig()))
   const [activeFile, setActiveFile] = useState('src/main.c')
@@ -151,7 +154,7 @@ export default function NordicWorkspace({ settings, onOpenSettings }) {
     }
   }
 
-  return (
+  const advancedWorkspace = advanced ? (
     <div className="nordic-workspace">
       <aside className="nordic-sidebar">
         <div className="nordic-heading">Nordic</div>
@@ -333,6 +336,16 @@ export default function NordicWorkspace({ settings, onOpenSettings }) {
           <p>修改文件后使用左侧服务器构建和 DFU 工具验证，构建日志会保留给本地 Agent 继续修复。</p>
         </div>
       </aside>
+    </div>
+  ) : null
+
+  return (
+    <div className="board-platform-workspace">
+      <BoardWorkspaceTabs advanced={advanced} onChange={setAdvanced} />
+      {advanced ? <div className="board-platform-advanced">{advancedWorkspace}</div> : (
+        <NordicQuickStart board={selectedBoard.boardTarget.startsWith('xiao_ble') ? selectedBoard : boards[0]}
+          boards={boards.filter(board => board.boardTarget.startsWith('xiao_ble'))} onBoardChange={handleBoardChange} />
+      )}
     </div>
   )
 }
