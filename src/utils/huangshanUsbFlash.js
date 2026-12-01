@@ -1,5 +1,5 @@
 import { HUANGSHAN_BOARD_PROFILE } from '../domain/huangshan/boardProfile.js'
-import { HUANGSHAN_BUNDLED_EXAMPLES } from '../domain/huangshan/quickExamples.js'
+import { HUANGSHAN_BUNDLED_EXAMPLES } from '../../modules/huangshan-examples/index.js'
 
 // SiFli serial loading sequence, adapted from the MIT-licensed SiFli-Wiki Web Flasher.
 // The firmware loader, framing and CRC are provided by SiFli's WebAssembly module.

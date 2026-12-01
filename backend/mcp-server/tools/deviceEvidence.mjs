@@ -2,7 +2,7 @@ import {
   createDeliveryDeviceEvidence,
   createDeviceEvidence,
   createDeviceRepairContext,
-} from '../../../src/domain/evidence/deviceEvidence.js'
+} from '../../../modules/device-evidence/index.js'
 import { requireObject } from './validate.mjs'
 
 const DEFAULT_OTA_SERVICE_URL = 'http://127.0.0.1:8760'

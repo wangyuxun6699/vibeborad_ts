@@ -16,6 +16,7 @@
 
 /** Supported toolchains. Each maps to a builder strategy + flash strategy. */
 export const TOOLCHAINS = {
+  LINUX_KIOSK: 'linux-kiosk',
   ESP_IDF: 'esp-idf',        // idf.py build, esptool / web-serial flash
   SIFLI_SCONS: 'sifli-scons', // SCons build, SiFli flash tooling
   NCS_ZEPHYR: 'ncs-zephyr',   // west build, nRF Connect SDK / Zephyr

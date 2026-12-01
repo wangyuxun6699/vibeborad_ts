@@ -306,7 +306,7 @@ export default function NordicWorkspace({ settings, onOpenSettings }) {
             <Editor
               key={activeFile}
               language={languageForPath(activeFile)}
-              theme="vs-dark"
+              theme="vs"
               value={activeContent}
               onChange={value => setFiles(prev => ({ ...prev, [activeFile]: value || '' }))}
               options={{ minimap: { enabled: false }, fontSize: 13, scrollBeyondLastLine: false }}

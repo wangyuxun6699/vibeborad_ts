@@ -27,7 +27,6 @@
   color: var(--text-primary);
 }
 
-.log-icon { font: 700 16px var(--font-mono); color: var(--accent); }
 .log-header-right .icon-btn {
   min-width: 28px;
   min-height: 26px;
@@ -120,26 +119,6 @@
   white-space: nowrap;
 }
 
-.log-connection-state {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  color: var(--text-secondary);
-  font-size: 11px;
-  white-space: nowrap;
-}
-
-.conn-dot {
-  width: 8px; height: 8px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-.conn-dot.online     { background: var(--accent); box-shadow: 0 0 5px var(--accent); }
-.conn-dot.connecting { background: var(--orange); animation: pulse-dot 1s infinite; }
-.conn-dot.offline    { background: var(--text-muted); }
-.conn-dot.error      { background: var(--red); }
-@keyframes pulse-dot { 0%,100%{opacity:1} 50%{opacity:0.3} }
-
 .log-conn-btn {
   background: var(--accent);
   border: none;
@@ -218,19 +197,6 @@
   font-size: 13px;
   text-align: center;
 }
-.log-empty-sub { font-size: 11px; }
-.log-empty-prompt {
-  display: grid;
-  place-items: center;
-  margin-bottom: 8px;
-  width: 42px;
-  height: 38px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  color: var(--accent);
-  font-size: 21px;
-}
-
 .log-line {
   display: flex;
   align-items: baseline;
@@ -295,3 +261,67 @@
   z-index: 10;
 }
 .scroll-to-bottom:hover { background: var(--bg-hover); color: var(--text-primary); }
+
+.log-state {
+  font: 500 11px var(--font-sans);
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.log-state::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.log-state.online {
+  color: #17714c;
+}
+
+.log-state.connecting {
+  color: var(--orange);
+}
+
+.log-state.error {
+  color: var(--red);
+}
+
+.log-signal {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  background: var(--accent-muted);
+  border-radius: 12px;
+  font: 32px/1 var(--font-sans);
+  color: var(--accent);
+  margin-bottom: 8px;
+}
+
+.log-empty {
+  font-family: var(--font-sans);
+}
+
+.log-empty p {
+  font-size: 14px;
+  color: var(--text-primary);
+}
+
+.log-empty .log-empty-sub {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.log-header .icon-btn {
+  width: auto;
+  min-width: 26px;
+  padding: 3px;
+}
+
+.log-filter-bar {
+  flex-wrap: wrap;
+}

@@ -1,0 +1,12 @@
+[Unit]
+Description=VibeBoard Aura display
+After=local-fs.target chiform-fitness.service
+Conflicts=chiform-fitness.service
+
+[Service]
+ExecStart=/bin/sh /userdata/vibeboard/runtime/xorg-start.sh
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

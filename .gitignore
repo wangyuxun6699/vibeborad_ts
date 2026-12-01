@@ -9,6 +9,7 @@ __pycache__/
 .env.docker
 *.log
 .DS_Store
+._*
 
 # Local presentation/source-material workspaces
 outputs/

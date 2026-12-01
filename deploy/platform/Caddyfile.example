@@ -1,0 +1,9 @@
+# Use this site block on the small server when TLS terminates there.
+# Configure a certificate for the public host, including for a mapped high port.
+{$PLATFORM_PUBLIC_HOST}:{$PLATFORM_HTTPS_PORT:18443} {
+    tls {$PLATFORM_CERT_FILE} {$PLATFORM_KEY_FILE}
+    handle /api/v1/* {
+        reverse_proxy 127.0.0.1:{$PLATFORM_API_PORT:8080}
+    }
+    respond 404
+}

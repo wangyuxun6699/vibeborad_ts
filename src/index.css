@@ -5,25 +5,25 @@
 }
 
 :root {
-  --bg-primary: #0d1117;
-  --bg-secondary: #161b22;
-  --bg-tertiary: #21262d;
-  --bg-hover: #30363d;
-  --border: #30363d;
-  --border-muted: #21262d;
-  --text-primary: #e6edf3;
-  --text-secondary: #8b949e;
-  --text-muted: #6e7681;
-  --accent: #38bdf8;
-  --accent-hover: #7dd3fc;
-  --accent-muted: rgba(56, 189, 248, .15);
-  --blue: #58a6ff;
-  --blue-muted: #1f3554;
-  --orange: #f0883e;
-  --red: #f85149;
-  --purple: #bc8cff;
-  --font-mono: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace;
-  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --bg-primary: #f7f8fa;
+  --bg-secondary: #ffffff;
+  --bg-tertiary: #edf0f3;
+  --bg-hover: #e6edf8;
+  --border: #dce1e7;
+  --border-muted: #e4e8ed;
+  --text-primary: #20252d;
+  --text-secondary: #4e5968;
+  --text-muted: #626e7d;
+  --accent: #245dcb;
+  --accent-hover: #164ba9;
+  --accent-muted: #eaf1ff;
+  --blue: #245dcb;
+  --blue-muted: #e6efff;
+  --orange: #995b09;
+  --red: #ac3445;
+  --purple: #6d46ae;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
 }
 
 body {
@@ -55,3 +55,5 @@ button {
   cursor: pointer;
   font-family: var(--font-sans);
 }
+
+:where(button, a, select, input, summary):focus-visible { outline:2px solid var(--accent); outline-offset:2px; }

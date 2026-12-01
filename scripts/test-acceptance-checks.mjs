@@ -3,6 +3,7 @@ import { readFile, writeFile, mkdtemp, mkdir } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { createDeviceEvidence } from '../src/domain/evidence/deviceEvidence.js'
 
 const tmp = await mkdtemp(join(tmpdir(), 'vibeboard-acceptance-checks-'))
 
@@ -21,14 +22,11 @@ async function copyModule(relPath) {
 
 await copyModule('src/domain/workflow/outcome.js')
 await copyModule('src/domain/workflow/failureCategories.js')
-await copyModule('src/domain/evidence/devicePatterns.js')
-await copyModule('src/domain/evidence/deviceEvidence.js')
 await copyModule('src/domain/evidence/buildEvidence.js')
 await copyModule('src/domain/workflow/acceptanceChecks.js')
 
 const { WORKFLOW_STATUS } = await import(pathToFileURL(join(tmp, 'src/domain/workflow/outcome.js')).href)
 const { createBuildEvidence } = await import(pathToFileURL(join(tmp, 'src/domain/evidence/buildEvidence.js')).href)
-const { createDeviceEvidence } = await import(pathToFileURL(join(tmp, 'src/domain/evidence/deviceEvidence.js')).href)
 const {
   ACCEPTANCE_CHECK_STATUS,
   evaluateAcceptanceChecks,

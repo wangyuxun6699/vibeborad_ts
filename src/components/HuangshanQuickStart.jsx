@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import BoardQuickStart from './BoardQuickStart'
 import { HUANGSHAN_BOARD_PROFILE } from '../domain/huangshan/boardProfile'
-import { HUANGSHAN_BUNDLED_EXAMPLES } from '../domain/huangshan/quickExamples'
+import { HUANGSHAN_BUNDLED_EXAMPLES } from '../../modules/huangshan-examples/index.js'
 import { flashHuangshanOverUsb, readHuangshanBundledFirmware, readHuangshanFirmwareFolder } from '../utils/huangshanUsbFlash'
 
 export default function HuangshanQuickStart({ usb }) {

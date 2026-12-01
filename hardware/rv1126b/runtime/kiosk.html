@@ -1,0 +1,34 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>VibeBoard Aura</title>
+<style>*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;background:#020617;overflow:hidden;color:#94a3b8;font:12px sans-serif}iframe{position:absolute;left:80px;top:60px;width:480px;height:360px;border:0}header{position:absolute;top:20px;left:80px;letter-spacing:2px}nav{position:absolute;bottom:8px;left:80px;width:480px;display:flex;justify-content:space-between}button{background:#17233a;color:#cbd5e1;border:1px solid #334155;border-radius:6px;padding:8px 24px}</style>
+<header>VIBEBOARD · AURA / RV1126B</header><iframe title="VibeBoard App"></iframe>
+<nav><button data-key="KEY1">KEY1</button><button data-key="KEY2">KEY2</button><button data-key="KEY3">KEY3</button></nav>
+<script>
+const frame=document.querySelector('iframe');let seq=null;
+function emit(key,source){const w=frame.contentWindow;const detail={key,source};w.dispatchEvent(new w.CustomEvent('vibeboard:key',{detail}));const k={KEY1:'1',KEY2:'2',KEY3:'3'}[key];w.document.dispatchEvent(new w.KeyboardEvent('keydown',{key:k,code:'Digit'+k,bubbles:true}));w.document.dispatchEvent(new w.KeyboardEvent('keyup',{key:k,code:'Digit'+k,bubbles:true}));}
+document.querySelectorAll('button').forEach(b=>b.onclick=()=>emit(b.dataset.key,'touch-virtual'));
+async function poll(){try{const r=await fetch('/api/input/status?after='+(seq??0));const d=await r.json();if(seq!==null)for(const e of d.events||[])emit(e.key,e.source);seq=d.seq;}catch{}finally{setTimeout(poll,150)}}poll();
+
+// Reload the application when the updater switches the release symlink.
+let displayedRevision;
+async function refreshRelease() {
+  try {
+    const response = await fetch('/api/kiosk/release', {cache: 'no-store'});
+    const manifest = response.ok ? await response.json() : {};
+    const revision = manifest.revision || '';
+    if (revision !== displayedRevision) {
+      displayedRevision = revision;
+      frame.src = '/?release=' + encodeURIComponent(revision);
+    }
+    const marker = frame.contentDocument?.querySelector('meta[name="vibeboard-release"]')?.content;
+    if (marker && marker === manifest.sha256 && frame.contentDocument.readyState === 'complete' && new URL(frame.contentDocument.URL).searchParams.get('release') === revision) {
+      if (frame.dataset.confirmed !== revision) {
+        const ack = await fetch('/api/kiosk/loaded', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({sha256:marker, revision})});
+        if (ack.ok) frame.dataset.confirmed = revision;
+      }
+    } else {
+      delete frame.dataset.confirmed;
+    }
+  } catch {} finally { setTimeout(refreshRelease, 1500); }
+}
+refreshRelease();
+</script></html>

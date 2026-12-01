@@ -26,6 +26,7 @@ log = logging.getLogger(__name__)
 TEMPLATE_DIR = Path(os.environ.get("TEMPLATE_DIR", "/compiler/template"))
 EXAMPLES_DIR = Path(os.environ.get("EXAMPLES_DIR", "/compiler/examples"))
 OTA_RECEIVER_DIR = Path(os.environ.get("OTA_RECEIVER_DIR", "/compiler/ota_receiver"))
+PLATFORM_OTA_TEMPLATE_EXCLUDES = ("platform_v1", "._platform_v1")
 BLE_OTA_RECEIVER_DIR = Path(os.environ.get("BLE_OTA_RECEIVER_DIR", "/compiler/ble_ota_receiver"))
 BUILD_BASE   = Path(os.environ.get("BUILD_BASE", str(Path(tempfile.gettempdir()) / "builds")))
 REMOTE_OTA_DIR = Path(os.environ.get("REMOTE_OTA_DIR", str(Path(tempfile.gettempdir()) / "vibeboard-remote-ota")))
@@ -978,13 +979,16 @@ def project_signature(code: str, project_files: dict) -> str:
     return hashlib.sha256(raw).hexdigest()
 
 
-def directory_signature(source: Path) -> str:
+def directory_signature(source: Path, excluded_names=()) -> str:
     digest = hashlib.sha256()
-    files = sorted(
-        (p for p in source.rglob("*") if p.is_file()),
-        key=lambda p: str(p.relative_to(source)).replace("\\", "/"),
-    )
-    for path in files:
+    files = []
+    for root, directories, names in os.walk(source):
+        directories[:] = [name for name in directories if name not in excluded_names]
+        for name in names:
+            path = Path(root) / name
+            if name not in excluded_names and path.is_file():
+                files.append(path)
+    for path in sorted(files, key=lambda p: p.relative_to(source).as_posix()):
         rel = str(path.relative_to(source)).replace("\\", "/")
         digest.update(rel.encode("utf-8"))
         digest.update(b"\0")
@@ -1300,7 +1304,7 @@ def create_ota_receiver_project(build_dir: Path, wifi_ssid: str, wifi_password: 
     if server_url and not (server_url.startswith("http://") or server_url.startswith("https://")):
         raise ValueError("server URL must start with http:// or https://")
 
-    shutil.copytree(OTA_RECEIVER_DIR, build_dir)
+    shutil.copytree(OTA_RECEIVER_DIR, build_dir, ignore=shutil.ignore_patterns(*PLATFORM_OTA_TEMPLATE_EXCLUDES))
     config = build_dir / "main" / "vibeboard_wifi_config.h"
     version = version or f"vibeboard-ota-receiver-{uuid.uuid4().hex[:8]}"
     resolved_device_id = device_id
@@ -1325,7 +1329,7 @@ def create_ota_receiver_project(build_dir: Path, wifi_ssid: str, wifi_password: 
 
 def ota_receiver_signature(wifi_ssid: str, wifi_password: str, device_id: str, device_token: str, server_url: str):
     payload = {
-        "template": directory_signature(OTA_RECEIVER_DIR),
+        "template": directory_signature(OTA_RECEIVER_DIR, PLATFORM_OTA_TEMPLATE_EXCLUDES),
         "wifiSsid": str(wifi_ssid or DEFAULT_OTA_WIFI_SSID).strip(),
         "wifiPassword": str(wifi_password if wifi_password is not None else DEFAULT_OTA_WIFI_PASSWORD),
         "deviceId": str(device_id or "szpi-s3-ota-receiver"),

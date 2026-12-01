@@ -1,0 +1,6 @@
+/deploy/25-platform-proxy.sh text eol=lf
+/deploy/render-platform-proxy.sh text eol=lf
+/apps/platform-api/migrations/*.sql text eol=lf
+/hardware/rv1126b/apps/** text=auto eol=lf
+/hardware/rv1126b/runtime/*.sh text eol=lf
+/hardware/rv1126b/runtime/*.service text eol=lf
