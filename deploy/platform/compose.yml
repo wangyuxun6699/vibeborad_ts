@@ -11,6 +11,7 @@ services:
       PLATFORM_API_PORT: ${PLATFORM_API_PORT:-8080}
       PLATFORM_WRITE_LIMIT_PER_MINUTE: ${PLATFORM_WRITE_LIMIT_PER_MINUTE:-120}
       PLATFORM_CONFIG_FILE: /run/vibeboard/provisioning.json
+      PLATFORM_PUBLIC_API_URL: ${PLATFORM_PUBLIC_API_URL:-}
       DATABASE_URL: postgres://vibeboard:${POSTGRES_PASSWORD:?set a random hex password}@db:5432/vibeboard
       REDIS_URL: ${REDIS_URL:-}
     volumes:

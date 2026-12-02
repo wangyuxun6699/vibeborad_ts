@@ -30,6 +30,11 @@ export async function compileOfficialExample(exampleId, onStatus, onLog) {
   })
 }
 
+export function compileStoreApplication(projectFiles, version, onStatus, signal) {
+  return compileSse({ endpoint: '/compile', onStatus, signal,
+    payload: { profile: 'store-ota', boardId: 'szpi_esp32s3', projectFiles, version, code: '' } })
+}
+
 export async function compileOtaReceiver({ wifiSsid, wifiPassword, serverUrl, deviceId, deviceToken }, onStatus, onLog) {
   return compileSse({
     endpoint: '/compile-ota-receiver',
@@ -55,7 +60,7 @@ export async function loadOfficialExamples() {
   return Array.isArray(data.examples) ? data.examples : []
 }
 
-async function compileSse({ endpoint, payload, onStatus, onLog }) {
+async function compileSse({ endpoint, payload, onStatus, onLog, signal }) {
   onStatus?.('正在连接编译服务器...')
   const logLines = []
   const startedAt = Date.now()
@@ -63,7 +68,7 @@ async function compileSse({ endpoint, payload, onStatus, onLog }) {
   let reader
   try {
     const res = await fetch(workbenchUrl(endpoint), {
-      method: 'POST',
+      method: 'POST', signal,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     })

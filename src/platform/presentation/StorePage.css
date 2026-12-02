@@ -4,6 +4,12 @@
 .store-heading p, .store-project-heading p { margin-top: 8px; }
 .store-page p, .store-receipt small { color: var(--text-secondary); line-height: 1.65; overflow-wrap: anywhere; }
 .store-page h2 { font-size: 20px; }
+.import-actions, .store-delivery.import-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.import-form, .import-result { display: grid; gap: 14px; }
+.import-form ul { padding-left: 1.25rem; color: var(--text-secondary); line-height: 1.65; }
+.import-form .import-check { display: flex; gap: 8px; align-items: center; }
+.store-page .import-check input { width: auto; min-height: auto; }
+.import-result form { border-top: 1px solid var(--border); padding-top: 16px; }
 .store-page h3 { font-size: 17px; line-height: 1.4; }
 .store-layout { display: grid; grid-template-columns: minmax(192px, 224px) minmax(0, 1fr); gap: 32px; align-items: start; margin-top: 32px; }
 .store-models { display: grid; gap: 4px; padding: 8px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-secondary); }

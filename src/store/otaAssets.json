@@ -130,5 +130,13 @@
     "size": 1662496,
     "sha256": "75c6bf7351cd28a927c52d3cad0a0dbe0928f14066ed25ce8fd8bbad3ed67894",
     "usbMd5": "ebc02e3e0e062a9b5f52dbff6b2b5b33"
+  },
+  "13-human_face_detection": {
+    "boardId": "szpi_esp32s3",
+    "version": "1.0.34",
+    "filename": "human-face-detection.bin",
+    "size": 1905840,
+    "sha256": "1e9b3cccccfcc56beb8443e7cb37346ada27d6c390f73857d7d2063f76e7c336",
+    "usbMd5": "fff96d94dd6719de4cafbec48215f38f"
   }
 }

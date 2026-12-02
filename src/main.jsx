@@ -8,6 +8,7 @@ import './App.css'
 const Workbench = lazy(() => import('./App.jsx'))
 const FleetPage = lazy(() => import('./fleet/FleetPage.jsx'))
 const BoardStore = lazy(() => import('./store/BoardStore.jsx'))
+const ProjectImport = lazy(() => import('./store/ProjectImport.jsx'))
 const route = new URLSearchParams(window.location.search)
 const openStore = route.get('view') === 'store'
 const advanced = route.has('board') || ['tools', 'local'].includes(route.get('view'))
@@ -28,8 +29,8 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     {openStore ? <div className="app">
       <WorkspaceHeader current="store" />
       <Suspense fallback={<p role="status">正在读取例程…</p>}>
-        <BoardStore store={storefront} model={route.get('model')} projectId={route.get('project')} newRequestId={newRequestId}
-          initialInstallation={route.get('installation')} rememberInstallation={rememberInstallation} />
+        {route.has('import') ? <ProjectImport /> : <BoardStore store={storefront} model={route.get('model')} projectId={route.get('project')} newRequestId={newRequestId}
+          initialInstallation={route.get('installation')} rememberInstallation={rememberInstallation} />}
       </Suspense>
     </div> : <Suspense fallback={<p role="status">正在加载工作台…</p>}>
       {advanced ? <Workbench /> : <FleetPage addBoard={route.get('add')} />}

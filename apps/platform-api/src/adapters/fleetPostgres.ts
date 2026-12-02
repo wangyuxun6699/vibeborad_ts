@@ -1,5 +1,6 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { Problem } from '../domain/errors.ts'
+import { packageIdPattern } from '../application/projectPackages.ts'
 import { deviceReleaseId, type EspLinkClient } from './esplink.ts'
 import { compareVersions, imageVersion, isPan, panChecksum } from '../domain/fleetFirmware.ts'
 import type { BoardId } from '../domain/fleetFirmware.ts'
@@ -314,10 +315,13 @@ export function createFleetStore(pool: Query, transaction: Transaction, espLink?
         }
         if (existing) {
           if (existing.sha256 !== sha) throw new Problem('idempotency_conflict', '同一版本已发布其他镜像。')
-          if (projectId && existing.project_id && projectId !== existing.project_id) {
-            throw new Problem('idempotency_conflict', '同一版本已关联其他项目。请使用更高的固件版本。')
-          }
-          if (projectId && !existing.project_id) {
+          if (projectId && existing.project_id !== projectId) {
+            // A shared ZIP can contain the exact image already installed from the bundled catalog.
+            // Only catalog installs can adopt that identical image under its other project link.
+            const packageAlias = fromCatalog && (packageIdPattern.test(projectId) || packageIdPattern.test(existing.project_id ?? ''))
+            if (existing.project_id && !packageAlias) {
+              throw new Problem('idempotency_conflict', '同一版本已关联其他项目。请使用更高的固件版本。')
+            }
             await db.query('UPDATE fleet_releases SET project_id = $2 WHERE id = $1', [existing.id, projectId])
           }
           if (espLink) await espLink(id, existing, device.running_version, 'publish')

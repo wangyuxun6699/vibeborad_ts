@@ -4,6 +4,9 @@ import pg from 'pg'
 import type { Pool, PoolClient } from 'pg'
 import type { DeviceInstalls, PlatformSeed, PlatformStore } from '../application/ports.ts'
 import type { FleetRelease } from '../application/fleet.ts'
+import { packageStorageBytes } from '../application/projectPackages.ts'
+import type { ProjectPackage, ProjectPackageStore } from '../application/projectPackages.ts'
+import { Problem } from '../domain/errors.ts'
 import type { CatalogApp, Device, Install, Release } from '../domain/model.ts'
 import { createFleetStore } from './fleetPostgres.ts'
 import type { createEspLinkClient, EspLinkClient } from './esplink.ts'
@@ -117,7 +120,7 @@ async function readRelease(db: Pool | PoolClient, id: string) {
   return (await db.query<Release>(`SELECT ${releaseColumns} FROM platform_releases WHERE id = $1`, [id])).rows[0] ?? null
 }
 
-export async function createPostgresStore(databaseUrl: string, seed: PlatformSeed, espLink?: EspLinkClient): Promise<PlatformStore & { fleet: ReturnType<typeof createFleetStore> }> {
+export async function createPostgresStore(databaseUrl: string, seed: PlatformSeed, espLink?: EspLinkClient): Promise<PlatformStore & { fleet: ReturnType<typeof createFleetStore>, packages: ProjectPackageStore }> {
   const pool = new pg.Pool({ connectionString: databaseUrl, connectionTimeoutMillis: 5000 })
   pool.on('error', () => console.error('An idle platform database connection was lost.'))
   try {
@@ -131,6 +134,26 @@ export async function createPostgresStore(databaseUrl: string, seed: PlatformSee
   }
   return {
     fleet: createFleetStore(pool, work => inTransaction(pool, work), espLink),
+    packages: {
+      list: async () => (await pool.query<{ metadata: ProjectPackage }>(
+        'SELECT metadata FROM platform_project_packages ORDER BY created_at DESC, id')).rows.map(row => row.metadata),
+      archive: async id => (await pool.query('SELECT archive FROM platform_project_packages WHERE id=$1', [id])).rows[0]?.archive ?? null,
+      image: async (id, version) => (await pool.query(
+        "SELECT image FROM platform_project_packages WHERE id=$1 AND metadata->>'version'=$2", [id, version])).rows[0]?.image ?? null,
+      save: (project, archive, image, app) => inTransaction(pool, async client => {
+        await client.query('SELECT pg_advisory_xact_lock(184827975, 19)')
+        if (app) await bootstrap(client, { apps: [app], devices: [] })
+        if ((await client.query('SELECT 1 FROM platform_project_packages WHERE id=$1', [project.id])).rowCount) return false
+        const { rows: [usage] } = await client.query(
+          'SELECT coalesce(sum(octet_length(archive) + coalesce(octet_length(image), 0)), 0) AS bytes FROM platform_project_packages')
+        if (Number(usage.bytes) + archive.length + (image?.length ?? 0) > packageStorageBytes) {
+          throw new Problem('unavailable', '项目存储空间已满。')
+        }
+        await client.query('INSERT INTO platform_project_packages (id,metadata,archive,image) VALUES ($1,$2,$3,$4)',
+          [project.id, project, archive, image])
+        return true
+      }),
+    },
     async listApps() {
       const { rows } = await pool.query<CatalogApp>(`SELECT app.id, app.title, app.summary,
         COALESCE((SELECT jsonb_agg(to_jsonb(release) ORDER BY release.id) FROM

@@ -126,7 +126,7 @@ export default function FleetInstaller({ project, boardId }) {
   }
 
   return <>
-    <p>内置版本 <strong>{project.update.version}</strong>。选择设备后即可发布，板子重启后会回报运行版本。</p>
+    <p>{project.packageUrl ? '项目版本' : '内置版本'} <strong>{project.update.version}</strong>。选择设备后即可发布，板子重启后会回报运行版本。</p>
     {readError && <p role="alert">{readError} <button type="button" onClick={() => setRefresh(value => value + 1)}>重试</button></p>}
     {key && !devices && !readError && <p role="status">正在读取已添加设备…</p>}
     {(!key || devices && !matching.length) && <p>还没有在此浏览器添加的同型号设备。 <a href={`?view=workbench&add=${encodeURIComponent(boardId)}`}>通过 USB 添加设备</a></p>}

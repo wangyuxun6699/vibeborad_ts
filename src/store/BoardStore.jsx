@@ -3,6 +3,7 @@ import PlatformInstaller from '../platform/presentation/StorePage.tsx'
 import FleetInstaller from './FleetInstaller.jsx'
 import UsbInstaller from './UsbInstaller.jsx'
 import { groupProjects, projectUrl } from './catalog.js'
+import { listProjectPackages } from './projectPackages.js'
 import '../platform/presentation/StorePage.css'
 
 function ProjectDetail({ project, group, platformProps, onlinePending }) {
@@ -19,6 +20,9 @@ function ProjectDetail({ project, group, platformProps, onlinePending }) {
       <p>{project.summary}</p>
       {project.source && <a href={project.source} target="_blank" rel="noreferrer">例程出处 ↗</a>}
     </header>
+    {project.packageUrl && <section className="store-delivery"><h2>工程文件</h2>
+      <p>{project.sourceFiles} 个源码、配置和资源文件。</p>
+      <a className="store-button" href={project.packageUrl} download>下载项目 ZIP</a></section>}
     {project.usb && <section className="store-delivery" aria-labelledby="store-usb-title">
       <h2 id="store-usb-title">USB 烧录</h2>
       {project.usb === 'pair' ? <>
@@ -47,19 +51,25 @@ function ProjectDetail({ project, group, platformProps, onlinePending }) {
 }
 
 function installMethods(project) {
-  if (project.update) return project.usb === 'pair' ? 'USB 首刷 · OTA 更新' : 'USB 烧录 · OTA 更新'
+  if (project.packageUrl) return project.update ? '项目 ZIP · OTA 更新' : '源码 ZIP'
+  if (project.update) return project.usb === 'pair' ? 'USB 首刷 · OTA 更新' : project.usb ? 'USB 烧录 · OTA 更新' : 'OTA 更新'
   if (project.usb === 'aura') return 'USB / ADB · OTA 更新'
   return project.usb ? 'USB 烧录' : 'OTA 更新'
 }
 
 export default function BoardStore({ store, model, projectId, ...platformProps }) {
   const [online, setOnline] = useState([])
+  const [packages, setPackages] = useState([])
+  const [packageStatus, setPackageStatus] = useState('loading')
   const [onlineStatus, setOnlineStatus] = useState('loading')
   const [refresh, setRefresh] = useState(0)
   const [query, setQuery] = useState('')
 
   useEffect(() => {
     const controller = new AbortController()
+    listProjectPackages(controller.signal).then(rows => {
+      if (!controller.signal.aborted) { setPackages(rows); setPackageStatus('ready') }
+    }).catch(() => { if (!controller.signal.aborted) setPackageStatus('error') })
     store.listApps(controller.signal).then(apps => {
       if (!controller.signal.aborted) { setOnline(apps); setOnlineStatus('ready') }
     }).catch(() => {
@@ -68,7 +78,7 @@ export default function BoardStore({ store, model, projectId, ...platformProps }
     return () => controller.abort()
   }, [store, refresh])
 
-  const groups = groupProjects(online)
+  const groups = groupProjects(online, packages)
   const group = groups.find(board => board.id === model) || groups[0]
   const project = group.projects.find(item => item.id === projectId)
   const search = query.trim().toLowerCase()
@@ -77,7 +87,8 @@ export default function BoardStore({ store, model, projectId, ...platformProps }
   return <main className="store-page">
     <div className={`store-inner${project ? ' store-detail' : ''}`}>
       {project ? <ProjectDetail key={project.id} project={project} group={group} platformProps={installer} onlinePending={onlineStatus === 'loading'} /> : <>
-        <header className="store-heading"><h1>应用商店</h1><p>按开发板查找例程，打开项目查看烧录和更新方式。</p></header>
+        <header className="store-heading store-toolbar"><div><h1>应用商店</h1><p>按开发板查找例程和社区项目。</p></div>
+          <a className="store-button" href="?view=store&import=1">导入本地工程</a></header>
         <div className="store-layout">
           <nav className="store-models" aria-label="开发板型号">
             {groups.map(board => <a key={board.id} href={projectUrl(board.id)} aria-current={board.id === group.id ? 'page' : undefined}>
@@ -89,7 +100,7 @@ export default function BoardStore({ store, model, projectId, ...platformProps }
               <h2 id="store-catalog-title">{group.name}</h2>
               <input type="search" aria-label="搜索本板例程" value={query} onChange={event => setQuery(event.target.value)} placeholder="搜索本板例程" />
             </div>
-            {projectId && onlineStatus !== 'loading' && <p className="store-notice" role="status">没有找到该项目，可以从下方选择同板型例程。</p>}
+            {projectId && onlineStatus !== 'loading' && packageStatus !== 'loading' && <p className="store-notice" role="status">没有找到该项目，可以从下方选择同板型例程。</p>}
             {installer.initialInstallation && <section className="store-delivery" aria-label="查看安装记录"><h2>查看安装记录</h2>
               <PlatformInstaller {...installer} app={null} />
             </section>}
@@ -99,8 +110,9 @@ export default function BoardStore({ store, model, projectId, ...platformProps }
           </section>
         </div>
       </>}
-      {onlineStatus === 'error' && <p className="store-notice store-catalog-status" role="status">在线 OTA 目录暂不可用。 <button type="button"
-        onClick={() => { setOnlineStatus('loading'); setRefresh(value => value + 1) }}>重试读取</button></p>}
+      {(onlineStatus === 'error' || packageStatus === 'error') && <p className="store-notice store-catalog-status" role="status">
+        {onlineStatus === 'error' ? '在线 OTA 目录暂不可用。' : '社区项目暂不可用。'} <button type="button"
+        onClick={() => { setOnlineStatus('loading'); setPackageStatus('loading'); setRefresh(value => value + 1) }}>重试读取</button></p>}
     </div>
   </main>
 }

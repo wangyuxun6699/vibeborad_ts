@@ -1945,9 +1945,56 @@ def update_ota_job_status(job_id):
     return jsonify({"job": job})
 
 
+def compile_imported_application(data):
+    """Build application sources inside the same receiver used by paired SZPI boards."""
+    files = data.get("projectFiles")
+    version = data.get("version")
+    if (data.get("boardId") != "szpi_esp32s3" or not isinstance(version, str) or
+            not re.fullmatch(r"(?:0|[1-9][0-9]{0,5})(?:\.(?:0|[1-9][0-9]{0,5})){2}", version)):
+        return jsonify({"error": "请选择实战派 ESP32-S3 并填写三段数字版本号。"}), 400
+    if (not isinstance(files, dict) or not 1 <= len(files) <= 128 or
+            any(not re.fullmatch(r"main/[A-Za-z0-9_-][A-Za-z0-9_.-]{0,95}\.(?:c|cc|cpp|h|hpp)", name)
+                or not isinstance(content, str) for name, content in files.items()) or
+            sum(len(text.encode("utf-8")) for text in files.values()) > 1024 * 1024):
+        return jsonify({"error": "此编译模板支持 main/ 下的 C/C++ 源文件和头文件，合计上限为 1 MiB。"}), 400
+    sources = sorted(Path(name).name for name in files if Path(name).suffix in (".c", ".cc", ".cpp"))
+    if not sources:
+        return jsonify({"error": "工程缺少可编译的应用源文件。"}), 400
+
+    def generate():
+        with tempfile.TemporaryDirectory(prefix="store-", dir=BUILD_BASE) as temporary:
+            project = Path(temporary)
+            receiver = OTA_RECEIVER_DIR / "platform_v1"
+            main = project / "main"
+            imported = main / "imported"
+            imported.mkdir(parents=True)
+            shutil.copytree(receiver / "components/vb_platform_ota", project / "components/vb_platform_ota")
+            shutil.copyfile(OTA_RECEIVER_DIR / "partitions.csv", project / "partitions.csv")
+            for name in ("main.c", "wifi_setup.c", "wifi_setup.h", "CMakeLists.txt"):
+                shutil.copyfile(receiver / "main" / name, main / name)
+            shutil.copyfile(receiver / "examples/imported_app.c", main / "app.c")
+            root_cmake = (receiver / "CMakeLists.txt").read_text(encoding="utf-8")
+            (project / "CMakeLists.txt").write_text(f'set(PROJECT_VER "{version}")\n' + root_cmake, encoding="utf-8")
+            defaults = (receiver / "sdkconfig.defaults").read_text(encoding="utf-8")
+            (project / "sdkconfig.defaults").write_text(defaults.replace('"../partitions.csv"', '"partitions.csv"'), encoding="utf-8")
+            for name, content in files.items():
+                (imported / Path(name).name).write_text(content, encoding="utf-8")
+            with (main / "CMakeLists.txt").open("a", encoding="utf-8") as cmake:
+                units = " ".join("imported/" + name for name in sources)
+                cmake.write("\ntarget_sources(${COMPONENT_LIB} PRIVATE " + units + ")\n")
+                cmake.write(f"set_source_files_properties({units} PROPERTIES COMPILE_DEFINITIONS app_main=vb_imported_entry)\n")
+                cmake.write("target_include_directories(${COMPONENT_LIB} PRIVATE imported)\n")
+            yield from run_idf_build(project.name, project, cleanup=False)
+
+    return Response(generate(), content_type="text/event-stream",
+                    headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+
 @app.route("/compile", methods=["POST"])
 def compile_code():
     data = request.get_json(force=True)
+    if isinstance(data, dict) and data.get("profile") == "store-ota":
+        return compile_imported_application(data)
     code = data.get("code", "").strip()
     project_files = dict(data.get("projectFiles", {}))
     project_id = None if PUBLIC_BUILD_WORKER else normalized_project_id(data.get("projectId"))

@@ -20,6 +20,16 @@ export interface Provisioning extends PlatformSeed {
   credentials: Credential[]
 }
 
+export function packageApiUrl(publicApi?: string, fleetOrigin?: string) {
+  const value = publicApi || (fleetOrigin && new URL('/api/v1/', fleetOrigin).href)
+  if (!value) return undefined
+  const url = new URL(value)
+  const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
+  if (!(url.protocol === 'https:' || loopback && url.protocol === 'http:') || url.username || url.password ||
+      url.search || url.hash || !url.pathname.match(/\/api\/v1\/?$/)) throw new Error('Invalid public platform API URL.')
+  return url.href.replace(/\/?$/, '/')
+}
+
 function record(value: unknown, at: string): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid object at ' + at)
   return value as Record<string, unknown>
@@ -92,7 +102,7 @@ export function parseProvisioning(value: unknown): Provisioning {
     }
     if (row.type !== 'account') throw new Error('Invalid credential.type')
     const scopes = array(row.scopes, 'credential.scopes').map((scope): AccountScope => {
-      if (scope !== 'read' && scope !== 'install') throw new Error('Unknown account scope.')
+      if (scope !== 'read' && scope !== 'install' && scope !== 'publish') throw new Error('Unknown account scope.')
       return scope
     })
     return { type: 'account', id, sha256, scopes }

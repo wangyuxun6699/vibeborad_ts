@@ -1,0 +1,131 @@
+{
+  "01-boot_key": {
+    "name": "boot_key",
+    "counts": [
+      5,
+      4
+    ],
+    "inputs": [
+      "88f0f54b48ca4b3e7f38c8b5a6dff02f5b45a19f54854691988ccdf63d698435",
+      "7e1cbb889a14ccf0889ccb39d37ccf05e1c7315fdd2afa0affeec45b42f64b75"
+    ]
+  },
+  "02-attitude": {
+    "name": "attitude",
+    "counts": [
+      7,
+      6
+    ],
+    "inputs": [
+      "9cac6f6d629c5dc37b8e8a12bdabeb65d65eec1f35b30ee0d2cf0f34d9fe6c04",
+      "89d4f4ee3fa5d07d54b6c7db00755c09889e8189da2db6b7ee83603e93591e90"
+    ]
+  },
+  "03-micro_sd": {
+    "name": "micro_sd",
+    "counts": [
+      4
+    ],
+    "inputs": [
+      "53af94b180ee876fa476c6ba17b03f9d25bc462db32d8fe17a37f6721dc79755"
+    ]
+  },
+  "04-audio_es7210": {
+    "name": "audio_es7210",
+    "counts": [
+      8,
+      7
+    ],
+    "inputs": [
+      "7db1017d3bd5dfa98b7b7c3080790f4b3ab15436f4f681dddcfda43ba200d86d",
+      "dc53f5e7edacf9decd254b8320c18acbd7bbd8377cf0c7d81f5bbd3ec064a92c"
+    ]
+  },
+  "05-audio_es8311": {
+    "name": "audio_es8311",
+    "counts": [
+      10,
+      9
+    ],
+    "inputs": [
+      "e42cd1ae0333364b52c183043656250e91e975f593bec25e847b671a923e71bc",
+      "7d298cb9d12a19993d32e9269fa3b8ff0aee56709ae91a750ee02e0c0074c17c"
+    ]
+  },
+  "06-lcd": {
+    "name": "lcd",
+    "counts": [
+      9,
+      8
+    ],
+    "inputs": [
+      "98d45f66978c5a4058c2447f3821471d379b284b788120ecc60008db9018bd9c",
+      "157484a9f5650fb2375775040d533e86de0bff8d9b9e9921c6b3d4cc14fef8a1"
+    ]
+  },
+  "07-lcd_camera": {
+    "name": "lcd_camera",
+    "counts": [
+      11,
+      10
+    ],
+    "inputs": [
+      "993d1be067d4150f56580cc1134f45788243936cf318e61e8627fa4050881b8e",
+      "3da77390e4c11146ead19a90d293234659d14a720603ef4778b385576cb5e192"
+    ]
+  },
+  "08-lcd_lvgl": {
+    "name": "lvgl",
+    "counts": [
+      11,
+      10
+    ],
+    "inputs": [
+      "d449335dc410eda3d0bcc3fa53b5849d907ae855a57aad1b9d33bf205e39fe80",
+      "796def3b19e46232e5907ede145b74ca8c7c41ee8f1681ee94c206b113964b2b"
+    ]
+  },
+  "09-wifi_scan_connect": {
+    "name": "wifi_scan_connect",
+    "counts": [
+      13,
+      12
+    ],
+    "inputs": [
+      "8cd41e2fe0c921418bbc8a332ba5d330d63d4327f4cbbd18251c3aeee394e6d5",
+      "18509372bb169dfb7124cebcd43cdf4bbe3c57f881afc92d63be9b73bbef2fa4"
+    ]
+  },
+  "10-ble_hid_device": {
+    "name": "lvgl",
+    "counts": [
+      18,
+      17
+    ],
+    "inputs": [
+      "5c2e1d602236a22884a458fb47d0f6dbb3c214667d838b317b1f3c4541440332",
+      "3f71785f9d9418799df90d4afe024e9251ad782c19fdd23a7af1e237086030f5"
+    ]
+  },
+  "11-mp3_player": {
+    "name": "mp3_player",
+    "counts": [
+      15,
+      14
+    ],
+    "inputs": [
+      "52498c1509f2ff6855460053ee572915f438e08d4cb96cf6ec96f7e8e3189515",
+      "3f138336a8b94820d53e1bda6e762188bfdfafdef91a2a244f9daae33e1ea36c"
+    ]
+  },
+  "13-human_face_detection": {
+    "name": "human_face_detection",
+    "counts": [
+      1607
+    ],
+    "inputs": [
+      "87ceae3aebea014cf50275a09ac3afc90ff02e5481828cd25d6a9b6ed16deee6"
+    ],
+    "external": true
+  }
+}

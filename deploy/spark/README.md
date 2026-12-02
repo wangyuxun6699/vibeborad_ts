@@ -111,3 +111,16 @@ node --test scripts/test-sifli-pan-ota.mjs
 ```
 
 Spark 容器以只读方式挂载 OTA 发布目录。首刷包可发布到 `site/firmware/`。更新 `latest` 后从公网重新查询版本并下载文件，核对长度、CRC32 和 SHA-256。
+
+## 本地人脸检测工程的 OTA 构建
+
+在 ESP-IDF v5.4.4 环境运行以下命令。人脸检测沿用原工程的 ESP-DL v2.0.0 实战派库。摄像头依赖为 esp32-camera 2.1.4 和 esp_jpeg 1.3.1。已有这两个托管组件时可使用本地缓存离线编译。
+
+```sh
+python deploy/spark/build-store-esp-example.py 13-human_face_detection \
+  --source backend/compiler-service --project /path/to/13-human_face_detection \
+  --camera-cache /path/to/07-lcd_camera/managed_components --work /tmp/face-ota-build \
+  --output /tmp/face-ota/human-face-detection.bin --version 1.0.34
+```
+
+构建会校验实战派板型、嵌入版本和 OTA 槽大小。打入商店的 v1.0.34 镜像为 1,905,840 字节。导入页通过源码、配置和资源的内容摘要识别对应工程。

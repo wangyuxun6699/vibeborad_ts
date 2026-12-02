@@ -109,6 +109,8 @@ test('two API instances share atomic Redis counters, degrade during an outage, a
   assert.equal(results.filter(n => n === 30).length, 35)
   await first.write([{ id: 'cached', releases: [] }])
   assert.equal((await second.read())[0].id, 'cached')
+  await first.clearCatalog()
+  assert.equal(await second.read(), null)
   await stop()
   const fallback = createWriteLimiter(1, first.countWrites, clock)
   assert.equal(await fallback('device:offline'), 0)

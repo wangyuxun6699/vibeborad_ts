@@ -1,5 +1,8 @@
 import type { PlatformSeed, PlatformStore } from '../application/ports.ts'
 import type { Install } from '../domain/model.ts'
+import { packageStorageBytes } from '../application/projectPackages.ts'
+import type { ProjectPackage, ProjectPackageStore } from '../application/projectPackages.ts'
+import { Problem } from '../domain/errors.ts'
 
 function active(install: Install) {
   return ['queued', 'claimed', 'downloading', 'starting'].includes(install.status)
@@ -12,12 +15,39 @@ function sameIdentity(prior: Install, next: Install) {
     prior.version === next.version && prior.sha256 === next.sha256 && prior.createdAt === next.createdAt
 }
 
-export function createMemoryStore(seed: PlatformSeed): PlatformStore {
+export function createMemoryStore(seed: PlatformSeed): PlatformStore & { packages: ProjectPackageStore } {
   const { apps, devices } = structuredClone(seed)
   const releases = new Map(apps.flatMap(app => app.releases.map(r => [r.id, r] as const)))
   const installations = new Map<string, Install>()
   const locks = new Map<string, Promise<void>>()
+  const packages = new Map<string, { project: ProjectPackage, archive: Buffer, image: Buffer | null }>()
+  let packageBytes = 0
   return {
+    packages: {
+      list: async () => [...packages.values()].map(row => row.project).reverse(),
+      archive: async id => packages.get(id)?.archive ?? null,
+      image: async (id, version) => {
+        const row = packages.get(id)
+        return row?.project.version === version ? row.image : null
+      },
+      async save(project, archive, image, app) {
+        const exists = packages.has(project.id)
+        const bytes = archive.length + (image?.length ?? 0)
+        if (!exists && packageBytes + bytes > packageStorageBytes) throw new Problem('unavailable', '项目存储空间已满。')
+        if (app) {
+          const [release] = app.releases
+          const prior = releases.get(release.id)
+          if (prior && (prior.sha256 !== release.sha256 || prior.artifactUrl !== release.artifactUrl || prior.appId !== app.id)) {
+            throw new Problem('idempotency_conflict', '此发布标识已关联其他固件。')
+          }
+          if (!prior) { apps.push(app); releases.set(release.id, release) }
+        }
+        if (exists) return false
+        packages.set(project.id, { project, archive, image })
+        packageBytes += bytes
+        return true
+      },
+    },
     listApps: async () => structuredClone(apps),
     listDevices: async ownerId => structuredClone(devices.filter(d => d.ownerId === ownerId)),
     getDevice: async id => structuredClone(devices.find(d => d.id === id) ?? null),
