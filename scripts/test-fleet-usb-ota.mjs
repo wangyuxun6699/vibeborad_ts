@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import test from 'node:test'
+import { unzipSync } from 'fflate'
 import { panUsbOtaPlan, selectEspUsbSlot, writeEspUsbOta } from '../src/fleet/usbOta.js'
 import assets from '../src/store/otaAssets.json' with { type: 'json' }
 
@@ -43,30 +44,63 @@ test('all ESP OTA artifacts contain the shared OTA downloader and match the USB 
   }
 })
 
-test('ESP first flash includes the optimized downloader and preserves the existing boot layout', async () => {
+const retiredHost = Buffer.from('vibeboard.' + 'ldcx.tech')
+const mainOrigin = Buffer.from('https://ldcx.tech')
+
+test('published Huangshan application images and MP3 tracks use the main domain', async () => {
+  for (const [project, release] of Object.entries(assets)) {
+    if (release.boardId !== 'sf32lb52-lchspi-ulp' && project !== '11-mp3_player') continue
+    const folder = new URL(`../public/firmware/store/${release.boardId}/${release.version}/`, import.meta.url)
+    const app = await readFile(new URL(release.filename, folder))
+    assert.equal(app.length, release.size)
+    assert.equal(createHash('sha256').update(app).digest('hex'), release.sha256)
+    assert.equal(app.includes(retiredHost), false)
+    if (project === '11-mp3_player') {
+      for (const name of ['Canon.mp3', 'For_Elise.mp3', 'new_epic.mp3']) {
+        const track = await readFile(new URL(`assets/${name}`, folder))
+        assert.ok(app.includes(Buffer.from(`https://ldcx.tech/Vibeboard/firmware/store/${release.boardId}/${release.version}/assets/${name}`)))
+        assert.ok(app.includes(Buffer.from(createHash('sha256').update(track).digest('hex'))))
+      }
+    } else {
+      assert.ok(app.includes(mainOrigin))
+      assert.ok(app.includes(Buffer.from(`VIBEBOARD-FLEET/1/${release.boardId}|${release.version}|`)))
+    }
+  }
+})
+
+test('ESP first flash includes Wi-Fi verification and preserves the existing boot layout', async () => {
   const root = new URL('../public/firmware/fleet/szpi_esp32s3/', import.meta.url)
   const manifest = JSON.parse(await readFile(new URL('manifest.json', root), 'utf8'))
   assert.equal(manifest.version, '1.0.0')
+  assert.equal(manifest.wifiSetup, 'factory-softap-v1')
   assert.deepEqual(manifest.files.map(entry => entry.offset), [0, 0x8000, 0x10000, 0x610000])
   for (const entry of manifest.files) {
     const bytes = await readFile(new URL(entry.name, root))
     assert.equal(bytes.length, entry.size)
     assert.equal(createHash('sha256').update(bytes).digest('hex'), entry.sha256)
     if (entry.offset === 0x10000) {
+      assert.ok(bytes.length <= 0x200000)
+      assert.ok(bytes.includes(Buffer.from('VibeBoard-%02X%02X%02X')))
+      assert.ok(bytes.includes(Buffer.from('为开发板连接 Wi-Fi')))
+      assert.ok(bytes.includes(Buffer.from('setup_psk')))
       assert.ok(bytes.includes(Buffer.from('Flash prepared in ')))
       assert.ok(bytes.includes(Buffer.from('VIBEBOARD_WIFI1 BEGIN')))
+      assert.ok(bytes.includes(Buffer.from('VB_WIFI_PROBE ')))
+      assert.ok(bytes.includes(Buffer.from('VB_WIFI_TEST ')))
     }
   }
 })
 
-test('Huangshan USB OTA writes only the PAN app address', () => {
-  const { images, requiredLayout, fallbackLayout } = panUsbOtaPlan('demo.bin', new Uint8Array(32))
+test('Huangshan USB OTA writes only the PAN app address with all supported boot layouts', () => {
+  const { images, otaLayouts } = panUsbOtaPlan('demo.bin', new Uint8Array(32))
   assert.deepEqual(images.map(image => image.address), [0x12218000])
-  assert.deepEqual(requiredLayout.map(part => part.address), [0x12208000, 0x12008000, 0x12000000])
-  assert.deepEqual(fallbackLayout.map(part => part.address), requiredLayout.map(part => part.address))
+  assert.equal(otaLayouts.length, 3)
+  for (const layout of otaLayouts) {
+    assert.deepEqual(layout.map(part => part.address), [0x12208000, 0x12008000, 0x12000000])
+  }
 })
 
-test('Huangshan remote-console first-flash assets match the app-only USB layout checks', async () => {
+test('Huangshan first-flash assets for the main domain match the app-only USB layout checks', async () => {
   const root = new URL('../public/firmware/fleet/sf32lb52-lchspi-ulp/', import.meta.url)
   const manifest = JSON.parse(await readFile(new URL('manifest.json', root), 'utf8'))
   assert.equal(manifest.version, '1.0.0')
@@ -75,16 +109,47 @@ test('Huangshan remote-console first-flash assets match the app-only USB layout 
   await init({ module_or_path: wasm })
   const protocol = new Sf32Protocol()
   try {
-    const { fallbackLayout } = panUsbOtaPlan('demo.bin', new Uint8Array(32))
-    for (const part of fallbackLayout) {
+    const { otaLayouts: [currentLayout] } = panUsbOtaPlan('demo.bin', new Uint8Array(32))
+    for (const part of currentLayout) {
       const entry = manifest.files.find(file => file.address === part.address)
       const image = await readFile(new URL(entry.name, root))
       assert.equal(image.length, part.size)
       assert.equal(createHash('sha256').update(image).digest('hex'), entry.sha256)
       assert.equal(protocol.crc32(image) >>> 0, part.crc)
     }
+    for (const entry of manifest.files) {
+      const image = await readFile(new URL(entry.name, root))
+      assert.equal(image.includes(retiredHost), false)
+      if (/\/(main|dfu)\.bin$/.test(entry.name)) assert.ok(image.includes(mainOrigin))
+    }
   } finally {
     protocol.free()
+  }
+})
+
+test('LCD, Nano and standalone PAN starter packages carry main-domain application and DFU images', async () => {
+  const firmware = new URL('../public/firmware/', import.meta.url)
+  for (const board of ['sf32lb52-lcd_n16r8', 'sf32lb52-nano_a128r16']) {
+    const root = new URL(`fleet/${board}/`, firmware)
+    const manifest = JSON.parse(await readFile(new URL('manifest.json', root), 'utf8'))
+    assert.equal(manifest.boardId, board)
+    for (const entry of manifest.files) {
+      const image = await readFile(new URL(entry.name, root))
+      assert.equal(image.length, entry.size)
+      assert.equal(createHash('sha256').update(image).digest('hex'), entry.sha256)
+      assert.equal(image.includes(retiredHost), false)
+      if (/\/(main|dfu)\.bin$/.test(entry.name)) assert.ok(image.includes(mainOrigin))
+    }
+  }
+  const packages = ['huangshan-pan-ota-v1.0.zip', 'fleet/sf32lb52-nano_a128r16/vendor-first-flash.zip']
+  for (const path of packages) {
+    const archive = await readFile(new URL(path, firmware))
+    const entries = unzipSync(archive, { filter: ({ name }) => /\/(main|dfu)\.bin$/.test(name) })
+    assert.equal(Object.keys(entries).length, 2)
+    for (const image of Object.values(entries).map(bytes => Buffer.from(bytes))) {
+      assert.equal(image.includes(retiredHost), false)
+      assert.ok(image.includes(mainOrigin) || image.includes(Buffer.from('ldcx.tech\0')))
+    }
   }
 })
 

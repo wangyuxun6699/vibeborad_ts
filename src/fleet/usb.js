@@ -15,14 +15,18 @@ export function requestPort(board) {
     ? { filters: [{ usbVendorId: 0x1a86, usbProductId: 0x7523 }] } : undefined)
 }
 
-export async function flashStarter({ board, port, pairing, ssid, password, onProgress, onHardware }) {
+export async function flashStarter({ board, port, pairing, ssid, password, setupPassword, onProgress, onHardware, onIdentity }) {
   const { manifest, files } = await loadBundle(board)
   if (board.transport === 'wifi') {
     const { flashEsp32OverUsb } = await import('../utils/usbFlash.js')
     const origin = import.meta.env?.VITE_FLEET_DEVICE_ORIGIN || window.location.origin
-    const nvs = createEspNvs({ origin, ssid, password, token: pairing.token })
+    if (setupPassword && (board.id !== 'szpi_esp32s3' || manifest.wifiSetup !== 'factory-softap-v1' ||
+        !files.some(file => file.offset === 0x10000 && file.size <= 0x200000))) {
+      throw new Error('这个首刷包缺少实战派热点配网固件。请刷新工作台后重试。')
+    }
+    const nvs = createEspNvs({ origin, ssid, password, token: pairing.token, setupPassword })
     const expectedChip = espChips[manifest.target]
-    if (!expectedChip || files.some(file => file.offset >= NVS_OFFSET && file.offset < NVS_OFFSET + nvs.length)) {
+    if (!expectedChip || files.some(file => file.offset < NVS_OFFSET + nvs.length && file.offset + file.size > NVS_OFFSET)) {
       throw new Error('首刷包缺少正确的芯片或私有配置分区。')
     }
     const flashFiles = files.map(file => ({ name: file.name, offset: file.offset, blob: new Blob([file.data]) }))
@@ -30,7 +34,7 @@ export async function flashStarter({ board, port, pairing, ssid, password, onPro
     const flashSettings = manifest.flashSettings
     return flashEsp32OverUsb({ port, firmware: {
       expectedChip, flashSettings, flashFiles, allowManualReset: true,
-    }, onProgress, onHardware })
+    }, onProgress, onHardware, onIdentity })
   }
   const { flashHuangshanOverUsb } = await import('../utils/huangshanUsbFlash.js')
   return flashHuangshanOverUsb({ port, images: files, onProgress })

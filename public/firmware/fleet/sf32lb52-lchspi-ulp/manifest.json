@@ -7,28 +7,28 @@
   "version": "1.0.0",
   "files": [
     {
-      "name": "console-v1/bootloader/bootloader.bin",
+      "name": "main-origin-v1/bootloader/bootloader.bin",
       "address": 304119808,
       "size": 58704,
       "sha256": "22e019905b83bceb7117bf7ec4c6132945638904bd6f06877e02056be369b7ad"
     },
     {
-      "name": "console-v1/main.bin",
+      "name": "main-origin-v1/main.bin",
       "address": 304185344,
-      "size": 1503616,
-      "sha256": "19441a0dc9352d5421a5b3fecb635aae0a9db9bdef63a9082509f1b348945b6c"
+      "size": 1503464,
+      "sha256": "3f458463cf2bc86369c3d570fc685a225525015b1db9ecfbae7d5d49a3c9c10a"
     },
     {
-      "name": "console-v1/dfu/dfu.bin",
+      "name": "main-origin-v1/dfu/dfu.bin",
       "address": 302022656,
-      "size": 1563144,
-      "sha256": "aae54ad908704f2758aa68a72b8ef8be2fcc536e8574a43160ca3026a45bda59"
+      "size": 1563000,
+      "sha256": "0a9f6d57dc3f286b6aeeb91638c02cee8984fe03d391bc628f5a941c1b9f1807"
     },
     {
-      "name": "console-v1/ftab/ftab.bin",
+      "name": "main-origin-v1/ftab/ftab.bin",
       "address": 301989888,
       "size": 11288,
-      "sha256": "ebbcff14e64636f857da3739796362f301b194b338dd48531197ab870cba9905"
+      "sha256": "baaecbac46483a67bdce55ae3035e5bc8fbbea7efebb5a9a72fbb0d9dbbc307d"
     }
   ]
 }

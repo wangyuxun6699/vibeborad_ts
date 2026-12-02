@@ -3,10 +3,12 @@
 import argparse
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 
 
 SINGLE_IMAGE_EXAMPLES = (
@@ -120,12 +122,12 @@ def main():
     parser.add_argument("--work", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--version", required=True)
-    parser.add_argument("--origin", default="https://vibeboard.ldcx.tech")
+    parser.add_argument("--asset-base", "--origin", default="https://ldcx.tech/Vibeboard")
     parser.add_argument("--jobs", type=int, default=4)
     args = parser.parse_args()
     if (not re.fullmatch(r"(?:0|[1-9][0-9]{0,5})(?:\.(?:0|[1-9][0-9]{0,5})){2}", args.version) or
-            args.jobs < 1 or not re.fullmatch(r"https://[a-z0-9.-]+", args.origin)):
-        parser.error("Use a three-part version, positive job count, and HTTPS origin")
+            args.jobs < 1 or not re.fullmatch(r"https://[a-z0-9.-]+(?:/[A-Za-z0-9_-]+)*", args.asset_base)):
+        parser.error("Use a three-part version, positive job count, and HTTPS asset base URL")
 
     source = args.source.resolve()
     receiver = source / "ota_receiver/platform_v1"
@@ -163,7 +165,7 @@ bool vibe_application_start(void)
         files = sorted((project / "spiffs").glob("*.mp3"))
         if len(files) != 3 or any(not re.fullmatch(r"[\w-]{1,20}\.mp3", track.name, re.ASCII) for track in files):
             raise ValueError("Unexpected bundled MP3 resources")
-        assets = [f'    {{"vb_{track.name}", "{args.origin}/firmware/store/szpi_esp32s3/{args.version}/assets/{track.name}", '
+        assets = [f'    {{"vb_{track.name}", "{args.asset_base}/firmware/store/szpi_esp32s3/{args.version}/assets/{track.name}", '
                   f'"{sha256(track.read_bytes()).hexdigest()}", {track.stat().st_size}}},\n' for track in files]
         (app / "mp3_assets.inc").write_text("".join(assets), encoding="utf-8")
         shutil.copyfile(receiver / "examples/mp3_start.c", app / "fleet_example.c")
@@ -174,7 +176,7 @@ bool vibe_application_start(void)
 set_source_files_properties(main.c PROPERTIES COMPILE_DEFINITIONS app_main=vb_example_entry)
 target_sources(${COMPONENT_LIB} PRIVATE fleet_main.c wifi_setup.c fleet_example.c)
 target_compile_definitions(${COMPONENT_LIB} PRIVATE VB_HAS_APPLICATION=1)
-target_link_libraries(${COMPONENT_LIB} PRIVATE idf::vb_platform_ota)
+target_link_libraries(${COMPONENT_LIB} PRIVATE idf::vb_platform_ota idf::esp_driver_usb_serial_jtag idf::esp_timer)
 ''')
         if mp3:
             cmake.write('target_sources(${COMPONENT_LIB} PRIVATE mp3_assets.c)\n')
@@ -188,7 +190,8 @@ target_link_libraries(${COMPONENT_LIB} PRIVATE idf::vb_platform_ota)
     if mp3:
         settings += "\nCONFIG_ESP_MAIN_TASK_STACK_SIZE=12288\n"
     defaults.write_text(merge_defaults(defaults.read_text(encoding="utf-8"), settings), encoding="utf-8")
-    subprocess.run(["idf.py", "-DIDF_TARGET=esp32s3", f"-DPROJECT_VER={args.version}", "reconfigure"], cwd=project, check=True)
+    idf = [sys.executable, str(Path(os.environ["IDF_PATH"]) / "tools" / "idf.py")] if os.environ.get("IDF_PATH") else ["idf.py"]
+    subprocess.run([*idf, "-DIDF_TARGET=esp32s3", f"-DPROJECT_VER={args.version}", "reconfigure"], cwd=project, check=True)
     subprocess.run(["cmake", "--build", "build", "--parallel", str(args.jobs)], cwd=project, check=True)
     build = project / "build"
     image = (build / "vb_native_v1.bin").read_bytes()

@@ -2,7 +2,7 @@
 services:
   api:
     environment:
-      PLATFORM_FLEET_ORIGIN: https://vibeboard.ldcx.tech
+      PLATFORM_FLEET_ORIGIN: https://ldcx.tech
       PLATFORM_FLEET_FIRMWARE_DIR: /srv/vibeboard/fleet-firmware
     volumes:
       - ../vibeboard-spark/fleet-api/src:/srv/vibeboard/src:ro

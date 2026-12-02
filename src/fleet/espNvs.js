@@ -25,8 +25,11 @@ export function validateEspWifi(ssid, password) {
   }
 }
 
-export function createEspNvs({ origin, ssid, password, token }) {
-  validateEspWifi(ssid, password)
+export function createEspNvs({ origin, ssid, password, token, setupPassword }) {
+  if (setupPassword === undefined) validateEspWifi(ssid, password)
+  else if (typeof setupPassword !== 'string' || !/^(?:[0-9]{8}|[0-9a-f]{16})$/.test(setupPassword) || ssid || password) {
+    throw new Error('配网热点参数无效。')
+  }
   const address = new URL(origin)
   if (address.protocol !== 'https:' || address.origin !== origin || byteEncoder.encode(origin).length > 255) {
     throw new Error('平台地址无效。')
@@ -59,8 +62,10 @@ export function createEspNvs({ origin, ssid, password, token }) {
 
   append('vb_device')
   append('origin', origin)
-  append('ssid', ssid)
-  append('wifi_pass', password)
+  if (setupPassword === undefined) {
+    append('ssid', ssid)
+    append('wifi_pass', password)
+  } else append('setup_psk', setupPassword)
   append('bearer', token)
   return partition
 }

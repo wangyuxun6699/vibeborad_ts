@@ -4,7 +4,9 @@
 
 ## 首次配置
 
-运维先在平台配置该设备的板型、所有者和设备凭据摘要。每台板使用独立的随机 bearer。把对应的 bearer 原文、Wi-Fi 参数和平台地址写入该板自己的 NVS 镜像。地址形如 `https://store.example.com`，协议路由由组件拼接。
+网页自助接入时，从硬件工作台添加实战派 ESP32-S3，烧录 factory 基础固件与这块板的身份、平台地址和随机热点密码。手机连接工作台显示的 VibeBoard 热点，在浏览器选择路由器；也可以直接打开 http://192.168.4.1。设备取得 IP 后才写入路由器凭据，重启后通过 HTTPS 报到。正常 OTA 保留 factory 与 NVS。
+
+使用命令行预配时，运维先在平台配置该设备的板型、所有者和设备凭据摘要。每台板使用独立的随机 bearer。把对应的 bearer 原文、Wi-Fi 参数和平台地址写入该板自己的 NVS 镜像。地址形如 `https://store.example.com`，协议路由由组件拼接。
 
 在已激活的 ESP-IDF 环境中，从本目录生成镜像。选用个人私有目录存放文件，工具会以隐藏输入方式读取 Wi-Fi 密码和设备 bearer。
 
@@ -12,7 +14,7 @@
 python provision_nvs.py --origin https://store.example.com --ssid '内测网络' --out /private/tmp/device-nvs.bin
 ```
 
-NVS 命名空间为 `vb_device`，四个字符串键分别为 `origin`、`bearer`、`ssid` 和 `wifi_pass`。生成物为 0x6000 字节，目标分区起点为 0x9000。它含明文设备凭据，属于这台设备的私有首刷材料。后续正常换装只更新应用槽，保留 NVS。网页自助配对和密钥轮换需通过单独的配网流程接入。
+NVS 命名空间为 `vb_device`，已配网设备的字符串键包括 `origin`、`bearer`、`ssid` 和 `wifi_pass`。生成物为 0x6000 字节，目标分区起点为 0x9000。它含明文设备凭据，属于这台设备的私有首刷材料。后续正常换装只更新应用槽，保留 NVS。热点首刷使用附加的 setup_psk 键启动配网，设备身份与路由器密码分别处理。
 
 ## 原生应用接入
 

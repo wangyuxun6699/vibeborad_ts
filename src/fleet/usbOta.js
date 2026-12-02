@@ -21,6 +21,11 @@ const panConsoleBootLayout = [
   { name: 'PAN 升级程序', address: 0x12008000, size: 1563144, crc: 0xd55e262c },
   { name: '分区表', address: 0x12000000, size: 11288, crc: 0x6da237e9 },
 ]
+const panMainDomainBootLayout = [
+  panBootLayout[0],
+  { name: 'PAN 升级程序', address: 0x12008000, size: 1563000, crc: 0x4623892e },
+  { name: '分区表', address: 0x12000000, size: 11288, crc: 0xf55ead71 },
+]
 export const usbRecoveryHint = '未检测到兼容的 OTA 首刷布局。请在硬件工作台通过 USB 重新添加设备，然后再安装例程。'
 
 async function sha256(bytes) {
@@ -103,6 +108,8 @@ export async function writeEspUsbOta(loader, bytes, md5, onLog, onProgress) {
 }
 
 export function panUsbOtaPlan(filename, data) {
-  return { images: [{ address: 0x12218000, name: filename, data }], requiredLayout: panBootLayout,
-    fallbackLayout: panConsoleBootLayout }
+  return {
+    images: [{ address: 0x12218000, name: filename, data }],
+    otaLayouts: [panMainDomainBootLayout, panConsoleBootLayout, panBootLayout],
+  }
 }

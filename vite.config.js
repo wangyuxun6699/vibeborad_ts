@@ -19,6 +19,7 @@ function platformOrigin(value) {
 
 export default defineConfig(({ mode }) => ({
   plugins: [react(), auraStorePlugin(), localEditorPlugin(), workbenchReferencesPlugin(), boardPackagesPlugin()],
+  build: { rollupOptions: { input: ['index.html', 'wifi-scan.html'] } },
   server: {
     proxy: {
       '/api/v1/':     { target: platformOrigin(loadEnv(mode, process.cwd(), 'PLATFORM_').PLATFORM_PUBLIC_API_URL), changeOrigin: true },

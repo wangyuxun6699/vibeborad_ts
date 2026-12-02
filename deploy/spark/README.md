@@ -1,14 +1,14 @@
 # 在 Spark 发布 VibeBoard
 
-公网入口为 [ldcx.tech/Vibeboard/](https://ldcx.tech/Vibeboard/)，默认打开免登录硬件工作台。[vibeboard.ldcx.tech](https://vibeboard.ldcx.tech/) 也可访问同一工作台，并继续为设备提供 OTA。官网网关终止公网 HTTPS，经现有 FRP 转发和双向 TLS 到 `spark-0138`。访客可以编译、下载固件和使用浏览器 USB 烧录。公开编译服务使用独立内部网络和临时工作目录。应用商店目录公开，设备远程安装通过平台 API 核验账号与设备归属。
+公网工作台和应用商店位于 [ldcx.tech/Vibeboard/](https://ldcx.tech/Vibeboard/)。设备使用 `https://ldcx.tech` 报到、取固件和回报 OTA 状态。官网网关终止公网 HTTPS，经现有 FRP 转发和双向 TLS 到 `spark-0138`。访客可以编译、下载固件和使用浏览器 USB 烧录。公开编译服务使用独立内部网络和临时工作目录。应用商店目录公开，设备远程安装通过平台 API 核验账号与设备归属。
 
 ## 服务部署
 
-1. 在开发机运行 `npm ci`。将构建环境变量 `VITE_FLEET_DEVICE_ORIGIN` 设为 `https://vibeboard.ldcx.tech`，然后运行 `npm run build -- --base=./`。相对路径使两个公网入口使用同一份构建。验证打包的例程，在开发机打包 `dist/`，校验包大小及 SHA-256 后发布到 Spark 的 `~/vibeboard-spark/site/`。发布时先放置带哈希的资源，再切换 `index.html`。首刷时写入固件的设备地址由 `VITE_FLEET_DEVICE_ORIGIN` 决定。
+1. 在开发机运行 `npm ci`。将构建环境变量 `VITE_FLEET_DEVICE_ORIGIN` 设为 `https://ldcx.tech`，然后运行 `npm run build -- --base=./`。首刷写入这项地址，设备使用同一域名下的根路径 API。验证打包的例程，在开发机打包 `dist/`，校验包大小及 SHA-256 后发布到 Spark 的 `~/vibeboard-spark/site/`。发布时先放置带哈希的资源，再切换 `index.html`。
 2. 将本目录的 Compose、Nginx 和源站配置部署到 `~/vibeboard-spark/`。将 `backend/huangshan-service`、`modules/huangshan`、`modules/huangshan-examples`、`modules/lvgl-preview`、`backend/compiler-service/server.py` 和 `backend/compiler-service/ble_ota_receiver/main/main.c` 按仓库路径放到该目录的 `service/`。
 3. 确认 Spark 已有 Nginx、Node 和 ARM64 编译镜像，以及 `vibeboard-ota-test_default` 和 `vibeboard-compiler_default` 两个 Docker 网络。创建 `sifli-releases/`，按下节准备 SDK 和工作目录，启动三个 Compose 文件对应的服务。
-4. 将 [origin.conf](origin.conf) 合入 Spark 上 `~/vibeboard-ota-test/web.conf`，使用现有源站证书和客户端 CA。在官网网关启用 [edge-http.conf](edge-http.conf)，用 `certbot certonly --webroot -w /etc/letsencrypt/vibeboard-public/acme -d vibeboard.ldcx.tech` 签发子域名证书，再启用 [edge-https.conf](edge-https.conf)。先用 `nginx -t` 校验，再重载对应容器。官网网关保留 HTTP ACME 校验路由并定时续签子域名证书。
-5. 将 [edge-subpath.inc](edge-subpath.inc) 安装至官网网关的 `/etc/letsencrypt/vibeboard-spark-origin/subpath.inc`，由 `ldcx.tech` 的 HTTPS 配置引入，替换旧的 `/Vibeboard/` 静态发布路由。执行 `nginx -t` 并重载。从 `/Vibeboard/` 打开工作台、应用商店和高级工具，检查带前缀的 `/Vibeboard/api/v1/health` 和 `/Vibeboard/firmware/fleet/catalog.json`。两个公网入口使用各自浏览器域名下的设备管理凭据。
+4. 将 [origin.conf](origin.conf) 合入 Spark 上 `~/vibeboard-ota-test/web.conf`，使用现有源站证书和客户端 CA。保留其他设备使用的源站入口。
+5. 将 [edge-subpath.inc](edge-subpath.inc) 和 [edge-workbench-upstream.inc](edge-workbench-upstream.inc) 分别安装到官网网关的 `/etc/letsencrypt/vibeboard-spark-origin/subpath.inc` 和 `workbench-upstream.inc`，由 `ldcx.tech` 的 HTTPS 配置引入。执行 `nginx -t` 并重载。检查工作台 `/Vibeboard/api/v1/health`、首刷目录 `/Vibeboard/firmware/fleet/catalog.json`，以及根路径下设备报到接口 `POST /api/v1/fleet/board/check`。未携带设备凭据时，报到接口返回 401。
 
 ### 启用黄山派在线编译
 
@@ -42,7 +42,13 @@ docker compose -f compose.yml -f compiler.compose.yml -f public-workbench.compos
 
 ## 工作台添加设备与发布
 
-公网工作台首页显示「我的设备」。使用桌面版 Chrome 或 Edge，插上 USB 数据线，从「添加设备」选实际板型。Spark 的 `site/firmware/fleet/catalog.json` 只列出已有完整首刷包的型号。网页校验每个分段的大小和 SHA-256。为 ESP 添加 Wi-Fi 时，在 Windows 运行 `npm run wifi:scan`，或下载网页提供的扫描助手，用 Node.js 运行。在网页点击「扫描附近 Wi-Fi」并为板子选择支持 2.4 GHz 的网络，再填写密码。选择 USB 串口后，网页把配网信息和首刷镜像一起写入板卡。隐藏网络可以手动输入。黄山派通过手机的蓝牙网络共享联网，连接 `sifli_pan` 后保持 USB 连接并点「完成添加」。SiFli Nano 的 NAND 首刷包通过同一对话框下载，先用包内的思澈脚本烧录，再选串口完成接入。
+公网工作台首页显示「我的设备」。使用 Windows 或 macOS 上的桌面版 Chrome 或 Edge，插上 USB 数据线，从「添加设备」选实际板型。Spark 的 `site/firmware/fleet/catalog.json` 列出已发布首刷包的型号。网页校验每个分段的大小和 SHA-256。
+
+实战派 ESP32-S3 使用[手机热点配网](https://ldcx.tech/Vibeboard/?view=workbench&add=szpi_esp32s3)。在电脑上点「烧录手机配网程序」，手机连接工作台显示的 VibeBoard 热点。保持连接，在弹出的网页选择 2.4 GHz 路由器，或手动打开 http://192.168.4.1。获得 IP 后，板子保存 Wi-Fi 并重启，使用首刷时写入的设备凭据向平台报到。新添加的设备需要在配对凭据的 15 分钟有效期内首次报到。
+
+热点网页、DHCP 和 HTTP 重定向基于 ESP-IDF v5.4.4 的 [Captive Portal 示例](https://github.com/espressif/esp-idf/tree/v5.4.4/examples/protocols/http_server/captive_portal)。网页由开发板提供。热点使用每次首刷生成的 WPA2 密码。程序保存在 0x10000 的 2 MiB factory 分区，Wi-Fi 与设备凭据保存在 NVS。正常 OTA 和应用商店的兼容 USB 更新只使用两个 OTA 槽。整片擦除或写入其他分区表仍可能覆盖基础固件。普通 4 MiB ESP 的首刷布局提供 USB 扫描或手动填写网络。
+
+黄山派通过手机的蓝牙网络共享联网，连接 `sifli_pan` 后保持 USB 连接并点「完成添加」。SiFli Nano 的 NAND 首刷包通过同一对话框下载，先用包内的思澈脚本烧录，再选串口完成接入。
 
 Spark 沿用平台 API 的 PostgreSQL 实例。应用新迁移并启动带有 `PLATFORM_FLEET_ORIGIN` 的 API。首次部署把 `apps/platform-api/src` 和 `apps/platform-api/migrations` 发布至 `~/vibeboard-spark/fleet-api/`，把本目录的 `fleet-api.compose.yml` 放在现有 `~/vibeboard-ota-test/compose.yaml` 旁边。部署时从对应目录运行 `docker compose -f compose.yaml -f fleet-api.compose.yml up -d --pull never --no-deps api`。网页设备管理凭据保存在添加设备时所用的浏览器。
 
@@ -63,21 +69,21 @@ python deploy/spark/build-sifli-pan.py --sdk "$SIFLI_SDK" --ca /path/to/isrgroot
   --output /tmp/vb-sifli-release --fleet-board sf32lb52-lchspi-ulp --version 1.0.1 --ota-only
 ```
 
-生成首刷包时使用 `1.0.0`，省略 `--ota-only`。按板型目录发布到 `site/firmware/fleet/`，运行 `python deploy/spark/prepare-fleet-catalog.py site/firmware/fleet` 校验并写出目录。发布更新时打开应用商店的项目详情，选择同板型设备。Spark 本地校验该例程的镜像并创建任务。设备重新联网并确认新版本后，工作台将它显示为「当前项目」。初次接入和没有项目记录的旧发布显示「未识别」。ESP 可以切换已校验的内置例程，启动确认会核对分区、版本和完整镜像 SHA-256。SiFli DFU 需要递增版本，检查写入后的 CRC32，重启后回报运行版本。
+生成首刷包时使用 `1.0.0`，省略 `--ota-only`。实战派构建用仓库首刷包中的引导和分区表，让已有 USB 应用更新继续识别布局。按板型目录发布到 `site/firmware/fleet/`，运行 `python deploy/spark/prepare-fleet-catalog.py site/firmware/fleet` 校验并写出目录。实战派发布验收覆盖 Windows 和 macOS 浏览器 USB 首刷、手机连接板载热点、密码错误后重试，以及平台收到同一块板的首次报到。手机未自动打开配网页时，用 http://192.168.4.1 验证直接访问。发布更新时打开应用商店的项目详情，选择同板型设备。Spark 本地校验该例程的镜像并创建任务。设备重新联网并确认新版本后，工作台将它显示为「当前项目」。初次接入和没有项目记录的旧发布显示「未识别」。ESP 可以切换已校验的内置例程，启动确认会核对分区、版本和完整镜像 SHA-256。SiFli DFU 需要递增版本，检查写入后的 CRC32，重启后回报运行版本。
 
 ## ESP32-S3 HTTPS OTA
 
 实战派首刷包和内置 HTTPS OTA 例程共用 `vb_platform_ota`。接收器用 4 KiB HTTP 接收缓冲和最多 8 KiB 写入缓冲，按已知镜像长度擦除目标区域，传输期间临时关闭 Wi-Fi 省电。完整镜像 SHA-256、启动自检和回滚仍由接收器处理。优化由板上当前运行的固件执行，装入新版后的下一次 OTA 才使用优化的下载路径。 [Espressif OTA 性能调优](https://github.com/espressif/esp-idf/blob/v5.4.4/docs/en/api-reference/system/ota.rst#tuning-ota-performance)
 
-沿用 [平台原生 OTA 接收器](../../backend/compiler-service/ota_receiver/platform_v1/README.md)。新板首次通过 USB 配置平台地址 `https://vibeboard.ldcx.tech` 和独立设备凭据。在应用商店使用有安装权限的账号发起安装，设备从 `/api/v1/device/jobs/claim` 领取版本并下载 HTTPS 固件。板端校验镜像及摘要，切换分区，启动自检通过后回报成功。
+沿用 [平台原生 OTA 接收器](../../backend/compiler-service/ota_receiver/platform_v1/README.md)。新板首次通过 USB 配置平台地址 `https://ldcx.tech` 和独立设备凭据。已经写入停用域名的 ESP 设备需要通过 USB 更新配网配置。在应用商店使用有安装权限的账号发起安装，设备从 `/api/v1/device/jobs/claim` 领取版本并下载 HTTPS 固件。板端校验镜像及摘要，切换分区，启动自检通过后回报成功。
 
 以下入口可复验部署。已配置设备只在明确指定的测试板上发起安装。
 
 ```sh
-curl -fsS https://vibeboard.ldcx.tech/health
-curl -fsS https://vibeboard.ldcx.tech/api/v1/health
-curl -fsS https://vibeboard.ldcx.tech/api/v1/apps
-curl -fsSI https://vibeboard.ldcx.tech/vibeboard-ota/firmware/vb-native-1.0.1.bin
+curl -fsS https://ldcx.tech/Vibeboard/health
+curl -fsS https://ldcx.tech/Vibeboard/api/v1/health
+curl -fsS https://ldcx.tech/Vibeboard/api/v1/apps
+curl -fsSI https://ldcx.tech/vibeboard-ota/firmware/vb-native-1.0.1.bin
 ```
 
 设备通过平台 v1 路径执行公网 OTA。应用商店继续接受设备所有者的访问令牌。
@@ -86,21 +92,21 @@ curl -fsSI https://vibeboard.ldcx.tech/vibeboard-ota/firmware/vb-native-1.0.1.bi
 
 黄山派 ULP 的「远程串口」使用同一个设备会话接收应用和 DFU 升级程序的输出。首刷过旧版的板卡需要从「硬件工作台 → 添加设备」用 USB 写入新版首刷包，更新相互配套的 DFU 和分区表。保持手机蓝牙网络共享开启，打开设备下的远程串口，再从商店发布 PAN OTA 连通性测试或版本更高的例程。普通 OTA 仍只更新 HCPU 应用，设备重启并回报目标版本后才显示安装完成。
 
-目标为 `sf32lb52-lchspi-ulp`。板卡通过手机蓝牙网络共享访问 Spark。PAN 例程和 DFU loader 构建时使用该子域名以及验证证书链所需的 ISRG Root X1。[SiFli PAN 例程](https://docs.sifli.com/projects/sdk/latest/sf32lb52x/example/bt/pan_ota/README.html) · [DFU PAN 协议](https://docs.sifli.com/projects/sdk/latest/sf32lb52x/middleware/dfu_service/dfu_pan_firmware_generation.html)
+目标为 `sf32lb52-lchspi-ulp`。板卡通过手机蓝牙网络共享访问主站的 PAN 服务。PAN 例程和 DFU loader 使用 `https://ldcx.tech` 和用于验证证书链的 ISRG Root X1。[SiFli PAN 例程](https://docs.sifli.com/projects/sdk/latest/sf32lb52x/example/bt/pan_ota/README.html) · [DFU PAN 协议](https://docs.sifli.com/projects/sdk/latest/sf32lb52x/middleware/dfu_service/dfu_pan_firmware_generation.html)
 
-1. 在开发机准备包含子模块的 SiFli SDK `v2.5.2` 并激活工具链。将 [ISRG Root X1](https://letsencrypt.org/certs/isrgrootx1.pem) 存为 PEM。用以下命令生成 `usb-v1.0/` 首刷目录和 `v1.1/` OTA 发布目录。
+1. 在开发机准备包含子模块的 SiFli SDK `v2.5.2` 并激活工具链。将 [ISRG Root X1](https://letsencrypt.org/certs/isrgrootx1.pem) 存为 PEM。用以下命令生成 `usb-v1.0/` 首刷目录和 `v1.2/` OTA 发布目录。
 
    ```sh
    python deploy/spark/build-sifli-pan.py --sdk /path/to/SiFli-SDK --ca /path/to/isrgrootx1.pem --output /path/to/pan-release
    ```
 
-2. 校验 `v1.1/manifest.json` 内的应用大小、CRC32、SHA-256 和分区范围。将完整的 `v1.1/` 放到 Spark 的 `~/vibeboard-spark/sifli-releases/`，然后将内容为 `v1.1` 的临时文件原子重命名为该目录的 `latest`。保留先前发布目录供已领取的任务下载。每个版本目录对应一份固定产物。
-3. 解压线上首刷包，用工作台选择黄山派，打开 `build_sf32lb52-lchspi-ulp_hcpu/` 固件文件夹并通过 USB 首刷。手机开启蓝牙网络共享，与板端配对。串口收到 PAN 连接成功后运行 `check_dynamic_cmd`，确认发现 `v1.1`，再运行 `reset_to_dload_cmd`。记录升级日志和重启后 `show_version_cmd` 的版本。[v1.0 首刷包](https://vibeboard.ldcx.tech/firmware/huangshan-pan-ota-v1.0.zip)
+2. 校验 `v1.2/manifest.json` 内的应用大小、CRC32、SHA-256 和分区范围。将完整的 `v1.2/` 放到 Spark 的 `~/vibeboard-spark/sifli-releases/`，然后将内容为 `v1.2` 的临时文件原子重命名为该目录的 `latest`。保留先前发布目录供已领取的任务下载。每个版本目录对应一份固定产物。
+3. 解压[主站版 PAN 首刷包](https://ldcx.tech/Vibeboard/firmware/huangshan-pan-ota-v1.0.zip)，用工作台选择黄山派，打开 `build_sf32lb52-lchspi-ulp_hcpu/` 固件文件夹并通过 USB 首刷。手机开启蓝牙网络共享，与板端配对。串口收到 PAN 连接成功后运行 `check_dynamic_cmd`，确认发现 `v1.2`，再运行 `reset_to_dload_cmd`。记录升级日志和重启后 `show_version_cmd` 的版本。已安装旧域名版本的设备需要先更新首刷包中的 PAN 引导程序。
 
 服务可通过版本查询检查。设备注册请求校验板型和标识格式。固件清单只分发这套分区布局的单应用镜像，应用分区起点为 `0x12218000`，上限 3 MiB。
 
 ```sh
-curl -fsS 'https://vibeboard.ldcx.tech/sifli-ota/v2/example/pan_ota/SF32LB52_ULP_NOR_TFT_CO5300/sf32lb52-lchspi-ulp?chip_id=01234567-89ab-cdef-0123-456789abcdef&version=latest'
+curl -fsS 'https://ldcx.tech/sifli-ota/v2/example/pan_ota/SF32LB52_ULP_NOR_TFT_CO5300/sf32lb52-lchspi-ulp?chip_id=01234567-89ab-cdef-0123-456789abcdef&version=latest'
 node --test scripts/test-sifli-pan-ota.mjs
 ```
 

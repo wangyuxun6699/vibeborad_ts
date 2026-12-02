@@ -9,6 +9,7 @@
 #include "nvs_flash.h"
 #include "vb_platform_ota.h"
 #include "wifi_setup.h"
+#include "portal.h"
 
 #ifndef VB_BOARD_ID
 #define VB_BOARD_ID "szpi_esp32s3"
@@ -84,6 +85,9 @@ void app_main(void)
     ESP_ERROR_CHECK(esp_wifi_set_storage(WIFI_STORAGE_RAM));
     ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA));
     if (!configured) {
+#ifdef VB_FACTORY_PORTAL
+        if (vb_start_phone_portal()) return;
+#endif
         ESP_ERROR_CHECK(esp_wifi_start());
         vb_wifi_setup_scan(VB_BOARD_ID);
         return;
