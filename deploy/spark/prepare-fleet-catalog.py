@@ -46,6 +46,7 @@ def main():
     catalog = {"boards": [verify(root / model, model) for model in MODELS]}
     temp = root / "catalog.pending.json"
     temp.write_text(json.dumps(catalog, indent=2, ensure_ascii=False) + "\n", encoding="utf8")
+    temp.chmod(0o644)
     temp.replace(root / "catalog.json")
     print(f"Verified {len(catalog['boards'])} first-flash packages")
 
