@@ -44,7 +44,7 @@ docker compose -f compose.yml -f compiler.compose.yml -f public-workbench.compos
 
 公网工作台首页显示「我的设备」。使用 Windows 或 macOS 上的桌面版 Chrome 或 Edge，插上 USB 数据线，从「添加设备」选实际板型。Spark 的 `site/firmware/fleet/catalog.json` 列出已发布首刷包的型号。网页校验每个分段的大小和 SHA-256。
 
-实战派 ESP32-S3 从[工作台首刷入口](https://ldcx.tech/Vibeboard/?view=workbench&add=szpi_esp32s3)选择「USB 烧录蓝牙配网固件」。烧录后记录 Device-XXXXXX 和六位蓝牙配对码。在本页或安卓 Chrome 的[蓝牙配网页](https://ldcx.tech/Vibeboard/wifi-scan.html)填写 2.4 GHz Wi-Fi，选择同名设备，并在系统配对窗口输入六位码。板子取得 IP 后保存网络并重启，使用 USB 注入的专属凭据报到。首次报到的配对凭据有效期为 15 分钟。
+实战派 ESP32-S3 从[工作台首刷入口](https://ldcx.tech/Vibeboard/?view=workbench&add=szpi_esp32s3)选择「USB 烧录蓝牙配网固件」。烧录后记录 Device-XXXXXX 和六位蓝牙配对码。首刷完成后，在同一个电脑工作台点击「连接开发板蓝牙」。使用 Chrome 或 Edge 选择同名设备，在系统提示中输入六位配对码，随后工作台显示板子扫描到的 2.4 GHz Wi-Fi。已刷入 BluFi 固件且正在等待配网的板子可直接点工作台的「蓝牙配网」。选择网络并输入路由器密码，隐藏网络可以手动填写。旧版 BluFi 首刷固件可在连接蓝牙后手动填写网络。板子取得 IP 后保存网络并重启，使用 USB 注入的专属凭据报到。首次报到的配对凭据有效期为 15 分钟。
 
 浏览器复用 integrations/EspLink 中的 BluFi 分帧、连接指令及结果通知。板端使用 ESP-IDF 5.4.4 的 NimBLE BluFi，网页在认证加密的 GATT 读取完成后写入路由器凭据。尚未配网的板子每次上电开放蓝牙 10 分钟。factory 分区起点为 0x10000，容量为 2 MiB。普通 OTA 和应用商店的兼容 USB 更新只写 OTA 槽。其他 4 MiB ESP 继续使用各自的 USB 配网流程。
 

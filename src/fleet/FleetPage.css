@@ -255,7 +255,7 @@
 .fleet-scan-page { max-width: 640px; }
 .fleet-scan-page h1 { margin: 28px 0 8px; font-size: clamp(24px, 4vw, 34px); }
 .fleet-scan-page p { line-height: 1.6; color: var(--text-secondary); }
-.fleet-scan-page .fleet-form {
+.fleet-scan-page > .fleet-form {
   margin-top: 24px;
   padding: 20px;
   border: 1px solid var(--border);

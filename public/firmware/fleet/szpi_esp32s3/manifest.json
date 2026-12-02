@@ -24,10 +24,10 @@
       "sha256": "b6c1419817e1f5ada5b5aea2348ca0f4d1feaba8d5ab3ca79b225cda1ebda576"
     },
     {
-      "name": "factory-blufi-v1/010000-4836c62506cf.bin",
+      "name": "factory-blufi-v1/010000-14cc0c1dfaed.bin",
       "offset": 65536,
-      "size": 1185104,
-      "sha256": "4836c62506cf8633bb231349fdbdd06b8be53932e4e81ec74382d05ebe52c740"
+      "size": 1186960,
+      "sha256": "14cc0c1dfaed2c1b49884bcb65da3e5ec1d64404d14a2972146cf388f8e7cd59"
     },
     {
       "name": "610000.bin",

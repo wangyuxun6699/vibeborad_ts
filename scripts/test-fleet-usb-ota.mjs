@@ -82,6 +82,7 @@ test('ESP first flash includes Wi-Fi verification and preserves the existing boo
       assert.ok(bytes.length <= 0x200000)
       assert.ok(bytes.includes(Buffer.from('Device-%02X%02X%02X')))
       assert.ok(bytes.includes(Buffer.from('BluFi setup: %s')))
+      assert.ok(bytes.includes(Buffer.from('62cf76db70ee5e9bd447f5d0b0a7985e', 'hex')))
       assert.ok(bytes.includes(Buffer.from('ble_pin')))
       assert.equal(bytes.includes(Buffer.from('setup_psk')), false)
       assert.ok(bytes.includes(Buffer.from('Flash prepared in ')))

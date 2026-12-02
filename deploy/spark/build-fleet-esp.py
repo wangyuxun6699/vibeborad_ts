@@ -75,7 +75,9 @@ def main():
     for marker in (b"VIBEBOARD_WIFI1 BEGIN", b"VB_WIFI_PROBE ", b"VB_WIFI_TEST "):
         if marker not in app:
             raise ValueError("Missing USB Wi-Fi setup protocol in release")
-    if not generic and (b"ble_pin" not in app or b"Device-%02X%02X%02X" not in app or len(app) > 0x200000):
+    scan_uuid = bytes.fromhex("62cf76db70ee5e9bd447f5d0b0a7985e")
+    if not generic and (b"ble_pin" not in app or b"Device-%02X%02X%02X" not in app
+                        or scan_uuid not in app or len(app) > 0x200000):
         raise ValueError("Invalid factory BluFi provisioning image")
     flash_files = {int(address, 0): name for address, name in flash["flash_files"].items()}
     # The browser's application-only USB updater checks the published SZPI boot bytes.
