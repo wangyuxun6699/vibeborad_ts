@@ -21,7 +21,7 @@ services:
     command: ["node", "backend/huangshan-service/server.mjs"]
     environment:
       HUANGSHAN_SERVICE_HOST: 0.0.0.0
-      SIFLI_OTA_ORIGIN: https://vibeboard.ldcx.tech
+      SIFLI_OTA_ORIGIN: https://ldcx.tech
       SIFLI_OTA_ROOT: /releases
     read_only: true
     security_opt: [no-new-privileges:true]

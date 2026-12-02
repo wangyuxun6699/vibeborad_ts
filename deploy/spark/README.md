@@ -1,14 +1,14 @@
 # 在 Spark 发布 VibeBoard
 
-公网入口为 [ldcx.tech/Vibeboard/](https://ldcx.tech/Vibeboard/)，默认打开免登录硬件工作台。[vibeboard.ldcx.tech](https://vibeboard.ldcx.tech/) 也可访问同一工作台，并继续为设备提供 OTA。官网网关终止公网 HTTPS，经现有 FRP 转发和双向 TLS 到 `spark-0138`。访客可以编译、下载固件和使用浏览器 USB 烧录。公开编译服务使用独立内部网络和临时工作目录。应用商店目录公开，设备远程安装通过平台 API 核验账号与设备归属。
+公网工作台和应用商店位于 [ldcx.tech/Vibeboard/](https://ldcx.tech/Vibeboard/)。设备使用 `https://ldcx.tech` 报到、取固件和回报 OTA 状态。官网网关终止公网 HTTPS，经现有 FRP 转发和双向 TLS 到 `spark-0138`。访客可以编译、下载固件和使用浏览器 USB 烧录。公开编译服务使用独立内部网络和临时工作目录。应用商店目录公开，设备远程安装通过平台 API 核验账号与设备归属。
 
 ## 服务部署
 
-1. 在开发机运行 `npm ci`。将构建环境变量 `VITE_FLEET_DEVICE_ORIGIN` 设为 `https://vibeboard.ldcx.tech`，然后运行 `npm run build -- --base=./`。相对路径使两个公网入口使用同一份构建。验证打包的例程，在开发机打包 `dist/`，校验包大小及 SHA-256 后发布到 Spark 的 `~/vibeboard-spark/site/`。发布时先放置带哈希的资源，再切换 `index.html`。首刷时写入固件的设备地址由 `VITE_FLEET_DEVICE_ORIGIN` 决定。
+1. 在开发机运行 `npm ci`。将构建环境变量 `VITE_FLEET_DEVICE_ORIGIN` 设为 `https://ldcx.tech`，然后运行 `npm run build -- --base=./`。首刷写入这项地址，设备使用同一域名下的根路径 API。验证打包的例程，在开发机打包 `dist/`，校验包大小及 SHA-256 后发布到 Spark 的 `~/vibeboard-spark/site/`。发布时先放置带哈希的资源，再切换 `index.html`。
 2. 将本目录的 Compose、Nginx 和源站配置部署到 `~/vibeboard-spark/`。将 `backend/huangshan-service`、`modules/huangshan`、`modules/huangshan-examples`、`modules/lvgl-preview`、`backend/compiler-service/server.py` 和 `backend/compiler-service/ble_ota_receiver/main/main.c` 按仓库路径放到该目录的 `service/`。
 3. 确认 Spark 已有 Nginx、Node 和 ARM64 编译镜像，以及 `vibeboard-ota-test_default` 和 `vibeboard-compiler_default` 两个 Docker 网络。创建 `sifli-releases/`，按下节准备 SDK 和工作目录，启动三个 Compose 文件对应的服务。
-4. 将 [origin.conf](origin.conf) 合入 Spark 上 `~/vibeboard-ota-test/web.conf`，使用现有源站证书和客户端 CA。在官网网关启用 [edge-http.conf](edge-http.conf)，用 `certbot certonly --webroot -w /etc/letsencrypt/vibeboard-public/acme -d vibeboard.ldcx.tech` 签发子域名证书，再启用 [edge-https.conf](edge-https.conf)。先用 `nginx -t` 校验，再重载对应容器。官网网关保留 HTTP ACME 校验路由并定时续签子域名证书。
-5. 将 [edge-subpath.inc](edge-subpath.inc) 安装至官网网关的 `/etc/letsencrypt/vibeboard-spark-origin/subpath.inc`，由 `ldcx.tech` 的 HTTPS 配置引入，替换旧的 `/Vibeboard/` 静态发布路由。执行 `nginx -t` 并重载。从 `/Vibeboard/` 打开工作台、应用商店和高级工具，检查带前缀的 `/Vibeboard/api/v1/health` 和 `/Vibeboard/firmware/fleet/catalog.json`。两个公网入口使用各自浏览器域名下的设备管理凭据。
+4. 将 [origin.conf](origin.conf) 合入 Spark 上 `~/vibeboard-ota-test/web.conf`，使用现有源站证书和客户端 CA。保留其他设备使用的源站入口。
+5. 将 [edge-subpath.inc](edge-subpath.inc) 和 [edge-workbench-upstream.inc](edge-workbench-upstream.inc) 分别安装到官网网关的 `/etc/letsencrypt/vibeboard-spark-origin/subpath.inc` 和 `workbench-upstream.inc`，由 `ldcx.tech` 的 HTTPS 配置引入。执行 `nginx -t` 并重载。检查工作台 `/Vibeboard/api/v1/health`、首刷目录 `/Vibeboard/firmware/fleet/catalog.json`，以及根路径下设备报到接口 `POST /api/v1/fleet/board/check`。未携带设备凭据时，报到接口返回 401。
 
 ### 启用黄山派在线编译
 
@@ -73,15 +73,15 @@ python deploy/spark/build-sifli-pan.py --sdk "$SIFLI_SDK" --ca /path/to/isrgroot
 
 实战派首刷包和内置 HTTPS OTA 例程共用 `vb_platform_ota`。接收器用 4 KiB HTTP 接收缓冲和最多 8 KiB 写入缓冲，按已知镜像长度擦除目标区域，传输期间临时关闭 Wi-Fi 省电。完整镜像 SHA-256、启动自检和回滚仍由接收器处理。优化由板上当前运行的固件执行，装入新版后的下一次 OTA 才使用优化的下载路径。 [Espressif OTA 性能调优](https://github.com/espressif/esp-idf/blob/v5.4.4/docs/en/api-reference/system/ota.rst#tuning-ota-performance)
 
-沿用 [平台原生 OTA 接收器](../../backend/compiler-service/ota_receiver/platform_v1/README.md)。新板首次通过 USB 配置平台地址 `https://vibeboard.ldcx.tech` 和独立设备凭据。在应用商店使用有安装权限的账号发起安装，设备从 `/api/v1/device/jobs/claim` 领取版本并下载 HTTPS 固件。板端校验镜像及摘要，切换分区，启动自检通过后回报成功。
+沿用 [平台原生 OTA 接收器](../../backend/compiler-service/ota_receiver/platform_v1/README.md)。新板首次通过 USB 配置平台地址 `https://ldcx.tech` 和独立设备凭据。已经写入停用域名的 ESP 设备需要通过 USB 更新配网配置。在应用商店使用有安装权限的账号发起安装，设备从 `/api/v1/device/jobs/claim` 领取版本并下载 HTTPS 固件。板端校验镜像及摘要，切换分区，启动自检通过后回报成功。
 
 以下入口可复验部署。已配置设备只在明确指定的测试板上发起安装。
 
 ```sh
-curl -fsS https://vibeboard.ldcx.tech/health
-curl -fsS https://vibeboard.ldcx.tech/api/v1/health
-curl -fsS https://vibeboard.ldcx.tech/api/v1/apps
-curl -fsSI https://vibeboard.ldcx.tech/vibeboard-ota/firmware/vb-native-1.0.1.bin
+curl -fsS https://ldcx.tech/Vibeboard/health
+curl -fsS https://ldcx.tech/Vibeboard/api/v1/health
+curl -fsS https://ldcx.tech/Vibeboard/api/v1/apps
+curl -fsSI https://ldcx.tech/vibeboard-ota/firmware/vb-native-1.0.1.bin
 ```
 
 设备通过平台 v1 路径执行公网 OTA。应用商店继续接受设备所有者的访问令牌。
@@ -99,12 +99,12 @@ curl -fsSI https://vibeboard.ldcx.tech/vibeboard-ota/firmware/vb-native-1.0.1.bi
    ```
 
 2. 校验 `v1.1/manifest.json` 内的应用大小、CRC32、SHA-256 和分区范围。将完整的 `v1.1/` 放到 Spark 的 `~/vibeboard-spark/sifli-releases/`，然后将内容为 `v1.1` 的临时文件原子重命名为该目录的 `latest`。保留先前发布目录供已领取的任务下载。每个版本目录对应一份固定产物。
-3. 解压线上首刷包，用工作台选择黄山派，打开 `build_sf32lb52-lchspi-ulp_hcpu/` 固件文件夹并通过 USB 首刷。手机开启蓝牙网络共享，与板端配对。串口收到 PAN 连接成功后运行 `check_dynamic_cmd`，确认发现 `v1.1`，再运行 `reset_to_dload_cmd`。记录升级日志和重启后 `show_version_cmd` 的版本。[v1.0 首刷包](https://vibeboard.ldcx.tech/firmware/huangshan-pan-ota-v1.0.zip)
+3. 解压使用当前平台地址构建的首刷包，用工作台选择黄山派，打开 `build_sf32lb52-lchspi-ulp_hcpu/` 固件文件夹并通过 USB 首刷。手机开启蓝牙网络共享，与板端配对。串口收到 PAN 连接成功后运行 `check_dynamic_cmd`，确认发现 `v1.1`，再运行 `reset_to_dload_cmd`。记录升级日志和重启后 `show_version_cmd` 的版本。
 
 服务可通过版本查询检查。设备注册请求校验板型和标识格式。固件清单只分发这套分区布局的单应用镜像，应用分区起点为 `0x12218000`，上限 3 MiB。
 
 ```sh
-curl -fsS 'https://vibeboard.ldcx.tech/sifli-ota/v2/example/pan_ota/SF32LB52_ULP_NOR_TFT_CO5300/sf32lb52-lchspi-ulp?chip_id=01234567-89ab-cdef-0123-456789abcdef&version=latest'
+curl -fsS 'https://ldcx.tech/sifli-ota/v2/example/pan_ota/SF32LB52_ULP_NOR_TFT_CO5300/sf32lb52-lchspi-ulp?chip_id=01234567-89ab-cdef-0123-456789abcdef&version=latest'
 node --test scripts/test-sifli-pan-ota.mjs
 ```
 

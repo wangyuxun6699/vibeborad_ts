@@ -96,11 +96,11 @@ test('the starter refuses ESP writes before Wi-Fi has been verified', async () =
 })
 
 test('keeps the ESP-IDF NVS format and rejects invalid inputs', () => {
-  const data = createEspNvs({ origin: 'https://vibeboard.ldcx.tech', ssid: 'Fixture WiFi',
+  const data = createEspNvs({ origin: 'https://ldcx.tech', ssid: 'Fixture WiFi',
     password: 'fixture-password', token: 'vbd_' + 'a'.repeat(64) })
   assert.equal(data.length, 0x6000)
   assert.equal(createHash('sha256').update(data.slice(4, 4096)).digest('hex'),
-    '1ae5aa956921407fd7289604888ea1097eeb463d2c141cc38521c22d66c5c018')
+    'b0eb1109abf7aa7c6b7acd4bc9de7ab6e47fab18596b1f350d46f392a7153a9a')
   assert.throws(() => validateEspWifi('中文'.repeat(7), 'test-password'), /Wi-Fi/)
 })
 

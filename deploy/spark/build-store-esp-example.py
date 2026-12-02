@@ -120,12 +120,12 @@ def main():
     parser.add_argument("--work", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--version", required=True)
-    parser.add_argument("--origin", default="https://vibeboard.ldcx.tech")
+    parser.add_argument("--asset-base", "--origin", default="https://ldcx.tech/Vibeboard")
     parser.add_argument("--jobs", type=int, default=4)
     args = parser.parse_args()
     if (not re.fullmatch(r"(?:0|[1-9][0-9]{0,5})(?:\.(?:0|[1-9][0-9]{0,5})){2}", args.version) or
-            args.jobs < 1 or not re.fullmatch(r"https://[a-z0-9.-]+", args.origin)):
-        parser.error("Use a three-part version, positive job count, and HTTPS origin")
+            args.jobs < 1 or not re.fullmatch(r"https://[a-z0-9.-]+(?:/[A-Za-z0-9_-]+)*", args.asset_base)):
+        parser.error("Use a three-part version, positive job count, and HTTPS asset base URL")
 
     source = args.source.resolve()
     receiver = source / "ota_receiver/platform_v1"
@@ -163,7 +163,7 @@ bool vibe_application_start(void)
         files = sorted((project / "spiffs").glob("*.mp3"))
         if len(files) != 3 or any(not re.fullmatch(r"[\w-]{1,20}\.mp3", track.name, re.ASCII) for track in files):
             raise ValueError("Unexpected bundled MP3 resources")
-        assets = [f'    {{"vb_{track.name}", "{args.origin}/firmware/store/szpi_esp32s3/{args.version}/assets/{track.name}", '
+        assets = [f'    {{"vb_{track.name}", "{args.asset_base}/firmware/store/szpi_esp32s3/{args.version}/assets/{track.name}", '
                   f'"{sha256(track.read_bytes()).hexdigest()}", {track.stat().st_size}}},\n' for track in files]
         (app / "mp3_assets.inc").write_text("".join(assets), encoding="utf-8")
         shutil.copyfile(receiver / "examples/mp3_start.c", app / "fleet_example.c")

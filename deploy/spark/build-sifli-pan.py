@@ -66,7 +66,7 @@ def main():
     parser.add_argument("--sdk", type=Path, required=True)
     parser.add_argument("--ca", type=Path, required=True, help="Official Let's Encrypt ISRG Root X1 PEM")
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--origin", default="https://vibeboard.ldcx.tech")
+    parser.add_argument("--origin", default="https://ldcx.tech")
     parser.add_argument("--jobs", type=int, default=8)
     parser.add_argument("--fleet-board", choices=FLEET_BOARDS)
     parser.add_argument("--version", default="1.0.0")
