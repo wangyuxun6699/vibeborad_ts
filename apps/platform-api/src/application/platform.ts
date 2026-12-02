@@ -17,9 +17,10 @@ interface Dependencies {
   newId: () => string
   cache?: CatalogCache
   supportsRelease: (release: Release) => boolean
+  authorizeRollout?: (deviceId: string, installId: string, release: Release, operation: 'publish' | 'check') => Promise<boolean>
 }
 
-export function createPlatform({ store, clock, newId, cache, supportsRelease }: Dependencies) {
+export function createPlatform({ store, clock, newId, cache, supportsRelease, authorizeRollout }: Dependencies) {
   function publishedCatalog(apps: CatalogApp[]) {
     return apps.map(app => ({ ...app, releases: app.releases.filter(supportsRelease) }))
       .filter(app => app.releases.length > 0)
@@ -69,25 +70,27 @@ export function createPlatform({ store, clock, newId, cache, supportsRelease }: 
           requestedReleaseId: input.releaseId ?? null, releaseId: release.id, appId: release.appId,
           version: release.version, sha256: release.sha256, status: 'queued', createdAt: now, updatedAt: now, error: null,
         }
+        if (authorizeRollout) await authorizeRollout(input.deviceId, install.id, release, 'publish')
         await locked.save(install)
         return { install, created: true }
       })
     },
     async claim(deviceId: string) {
-      const install = await store.withDevice(deviceId, async locked => {
+      const pinned = await store.withDevice(deviceId, async locked => {
         if (!locked.device) throw new Problem('not_found', 'Device not found.')
         const job = await locked.active()
         if (!job || job.ownerId !== locked.device.ownerId) return null
-        if (job.status !== 'queued') return job
-        const claimed = { ...job, status: 'claimed' as const, updatedAt: clock() }
-        await locked.save(claimed)
-        return claimed
+        const release = await locked.getRelease(job.releaseId)
+        if (!release || release.version !== job.version || release.sha256 !== job.sha256) {
+          throw new Problem('unavailable', 'The pinned installation artifact is unavailable.')
+        }
+        if (authorizeRollout && !await authorizeRollout(deviceId, job.id, release, 'check')) return null
+        const install = job.status === 'queued' ? { ...job, status: 'claimed' as const, updatedAt: clock() } : job
+        if (install !== job) await locked.save(install)
+        return { install, release }
       })
-      if (!install) return null
-      const release = await store.getRelease(install.releaseId)
-      if (!release || release.version !== install.version || release.sha256 !== install.sha256) {
-        throw new Problem('unavailable', 'The pinned installation artifact is unavailable.')
-      }
+      if (!pinned) return null
+      const { install, release } = pinned
       return {
         installId: install.id, releaseId: release.id, appId: release.appId, version: release.version, sha256: release.sha256,
         boardId: release.boardId, kind: release.kind, artifactUrl: release.artifactUrl, status: install.status,

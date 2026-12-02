@@ -2,6 +2,8 @@
 
 ## 应用商店与公网后端
 
+工作台和应用商店使用 EspLink 按设备登记和领取 OTA。员工从工作台的「设备运维」进入 device-ops，查看设备、用户和绑定关系。生产服务位于 Spark。[本地启动、服务边界与迁移验收](deploy/management/README.md)
+
 首页通过同源 `/api/v1/` 连接可独立部署的 Node.js 平台。公开目录、授权设备、创建安装、领取任务和启动回报共用一个可配置的 HTTPS 端口，PostgreSQL 保存任务。网页端可从“硬件工作台”和“Aura 本地体验”进入原有工具。[小服务器部署、凭据和读写示例](deploy/platform/README.md)
 
 ## 本地部署

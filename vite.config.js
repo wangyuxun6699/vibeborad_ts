@@ -22,6 +22,8 @@ export default defineConfig(({ mode }) => ({
   build: { rollupOptions: { input: ['index.html', 'wifi-scan.html'] } },
   server: {
     proxy: {
+      '/ops/':        'http://127.0.0.1:8089',
+      '/api/v1/ops/': 'http://127.0.0.1:8089',
       '/api/v1/':     { target: platformOrigin(loadEnv(mode, process.cwd(), 'PLATFORM_').PLATFORM_PUBLIC_API_URL), changeOrigin: true },
       '/api/':        'http://127.0.0.1:8760',
       '/compile':     'http://127.0.0.1:8760',

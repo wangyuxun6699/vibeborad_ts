@@ -259,6 +259,7 @@ export default function FleetPage({ addBoard }) {
     <main className="fleet-main">
       <div className="fleet-heading"><h1>我的设备</h1>
         <div className="fleet-actions">
+          <a href="/ops/overview">设备运维</a>
           <a href="./wifi-scan.html">手机热点配网</a>
           <button className="fleet-primary" onClick={() => { setNotice(''); setAdding(true) }}>添加设备</button>
         </div>

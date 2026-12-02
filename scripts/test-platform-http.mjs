@@ -11,6 +11,7 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
+const serialVersion = JSON.parse(await readFile(new URL('../src/store/otaAssets.json', import.meta.url), 'utf8'))['esp-serial'].version
 const requireApi = createRequire(new URL('../apps/platform-api/package.json', import.meta.url))
 
 async function fixture(t) {
@@ -258,10 +259,10 @@ test('development proxy routes the platform and legacy APIs to distinct services
       const starter = process.env.VIBEBOARD_TEST_ESP_STARTER
       const revision = '23a440a1-cbce-4c24-86b5-1e65371f136b'
       await page.route('**/api/v1/fleet/devices', route => route.fulfill({ json: { devices: [
-        { id: 'esp-fixture', name: '工作台 ESP', boardId: 'szpi_esp32s3', version: serviceStage === 'confirmed' ? '1.0.2' : '1.0.0',
+        { id: 'esp-fixture', name: '工作台 ESP', boardId: 'szpi_esp32s3', version: serviceStage === 'confirmed' ? serialVersion : '1.0.0',
           projectId: usbRecord?.projectId ?? (serviceStage === 'confirmed' ? 'esp-serial' : null),
           desiredReleaseId: !usbRecord && serviceStage ? 'release-fixture' : null,
-          desiredVersion: !usbRecord && serviceStage ? '1.0.2' : null,
+          desiredVersion: !usbRecord && serviceStage ? serialVersion : null,
           desiredProjectId: !usbRecord && serviceStage ? 'esp-serial' : null,
           projectSource: usbRecord ? 'usb' : null, projectRevision: revision, updateStage: usbRecord ? null : serviceStage,
           usbOtaVersion: usbRecord?.otaVersion,
@@ -320,7 +321,7 @@ test('development proxy routes the platform and legacy APIs to distinct services
         assert.equal(route.request().method(), 'PUT')
         const body = route.request().postDataJSON()
         if (body.otaVersion) {
-          assert.equal(body.otaVersion, '1.0.2')
+          assert.equal(body.otaVersion, serialVersion)
           assert.equal(body.projectId, 'esp-serial')
           assert.deepEqual(await page.evaluate(() => window.testManagedWrites), [0x210000, 0x610000])
           assert.equal(await page.evaluate(() => window.testManagedReset), undefined)
@@ -342,7 +343,7 @@ test('development proxy routes the platform and legacy APIs to distinct services
       const pendingPublish = new Promise(resolve => { finishPublish = resolve })
       await page.route('**/api/v1/fleet/devices/esp-fixture/releases/published', async route => {
         assert.equal(route.request().method(), 'PUT')
-        assert.deepEqual(route.request().postDataJSON(), { projectId: 'esp-serial', version: '1.0.2' })
+        assert.deepEqual(route.request().postDataJSON(), { projectId: 'esp-serial', version: serialVersion })
         await pendingPublish
         serviceStage = 'queued'
         return route.abort('connectionreset') // The lightweight request was committed, but the response was lost.
@@ -394,7 +395,7 @@ test('development proxy routes the platform and legacy APIs to distinct services
       serviceStage = 'starting'
       await page.getByText('固件已写入，等待设备重启并通过启动检查。', { exact: true }).waitFor()
       serviceStage = 'confirmed'
-      await page.getByText('设备已启动并确认版本 1.0.2', {exact: true}).waitFor()
+      await page.getByText('设备已启动并确认版本 ' + serialVersion, {exact: true}).waitFor()
       assert.equal(await page.locator('.store-ota-steps [data-state=complete]').count(), 4)
       assert.equal(uploadedFirmware, false)
       await page.getByRole('link', { name: '到硬件工作台查看设备' }).click()
@@ -447,12 +448,12 @@ test('development proxy routes the platform and legacy APIs to distinct services
         await dialog.getByText('已取消选择，可以重新选择接口。').waitFor()
         await dialog.getByRole('button', { name: '选择串口', exact: true }).click()
         await dialog.getByRole('button', { name: '开始烧录', exact: true }).click()
-        await dialog.getByText('已写入「串口心跳」。等待「工作台 ESP」重启联网并回报 1.0.2。').waitFor({ timeout: 8000 })
+        await dialog.getByText('已写入「串口心跳」。等待「工作台 ESP」重启联网并回报 ' + serialVersion + '。').waitFor({ timeout: 8000 })
           .catch(async error => { throw new Error(await dialog.innerText(), { cause: error }) })
         await dialog.getByRole('button', { name: '完成' }).waitFor()
         assert.equal(await page.evaluate(() => window.testManagedReset), true)
         await dialog.getByRole('link', { name: '到硬件工作台查看设备' }).click()
-        await fleetDevice.getByText('等待设备重启联网并回报 1.0.2').waitFor()
+        await fleetDevice.getByText('等待设备重启联网并回报 ' + serialVersion).waitFor()
       }
 
       await page.goto(base + '/?view=store&model=huangshan_pi_sf32lb52&project=sifli-hello')

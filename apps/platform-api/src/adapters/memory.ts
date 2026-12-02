@@ -39,6 +39,7 @@ export function createMemoryStore(seed: PlatformSeed): PlatformStore {
         const result = await work({
           device: structuredClone(device),
           active: async () => find(active),
+          getRelease: async releaseId => structuredClone(releases.get(releaseId) ?? null),
           get: async jobId => structuredClone(staged.get(jobId) ?? null),
           findByKey: async key => find(job => job.idempotencyKey === key),
           async save(job) {

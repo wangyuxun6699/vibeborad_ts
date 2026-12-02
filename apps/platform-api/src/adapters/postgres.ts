@@ -3,8 +3,10 @@ import { readdir, readFile } from 'node:fs/promises'
 import pg from 'pg'
 import type { Pool, PoolClient } from 'pg'
 import type { DeviceInstalls, PlatformSeed, PlatformStore } from '../application/ports.ts'
+import type { FleetRelease } from '../application/fleet.ts'
 import type { CatalogApp, Device, Install, Release } from '../domain/model.ts'
 import { createFleetStore } from './fleetPostgres.ts'
+import type { createEspLinkClient, EspLinkClient } from './esplink.ts'
 
 const migrations = new URL('../../migrations/', import.meta.url)
 const releaseColumns = 'id, app_id AS "appId", version, board_id AS "boardId", kind, artifact_url AS "artifactUrl", sha256'
@@ -86,6 +88,7 @@ async function readInstall(db: Pool | PoolClient, where: string, values: string[
 function deviceInstalls(client: PoolClient, deviceId: string, device: Device | null): DeviceInstalls {
   return {
     device,
+    getRelease: id => readRelease(client, id),
     findByKey: key => readInstall(client, 'device_id = $1 AND idempotency_key = $2', [deviceId, key]),
     active: () => readInstall(client, `device_id = $1 AND ${activeCondition}`, [deviceId]),
     get: id => readInstall(client, 'device_id = $1 AND id = $2', [deviceId, id]),
@@ -108,7 +111,11 @@ function deviceInstalls(client: PoolClient, deviceId: string, device: Device | n
   }
 }
 
-export async function createPostgresStore(databaseUrl: string, seed: PlatformSeed): Promise<PlatformStore & { fleet: ReturnType<typeof createFleetStore> }> {
+async function readRelease(db: Pool | PoolClient, id: string) {
+  return (await db.query<Release>(`SELECT ${releaseColumns} FROM platform_releases WHERE id = $1`, [id])).rows[0] ?? null
+}
+
+export async function createPostgresStore(databaseUrl: string, seed: PlatformSeed, espLink?: EspLinkClient): Promise<PlatformStore & { fleet: ReturnType<typeof createFleetStore> }> {
   const pool = new pg.Pool({ connectionString: databaseUrl, connectionTimeoutMillis: 5000 })
   pool.on('error', () => console.error('An idle platform database connection was lost.'))
   try {
@@ -121,7 +128,7 @@ export async function createPostgresStore(databaseUrl: string, seed: PlatformSee
     throw error
   }
   return {
-    fleet: createFleetStore(pool, work => inTransaction(pool, work)),
+    fleet: createFleetStore(pool, work => inTransaction(pool, work), espLink),
     async listApps() {
       const { rows } = await pool.query<CatalogApp>(`SELECT app.id, app.title, app.summary,
         COALESCE((SELECT jsonb_agg(to_jsonb(release) ORDER BY release.id) FROM
@@ -136,7 +143,7 @@ export async function createPostgresStore(databaseUrl: string, seed: PlatformSee
       return (await pool.query<Device>(`SELECT ${deviceColumns} FROM platform_devices WHERE id = $1`, [id])).rows[0] ?? null
     },
     async getRelease(id) {
-      return (await pool.query<Release>(`SELECT ${releaseColumns} FROM platform_releases WHERE id = $1`, [id])).rows[0] ?? null
+      return readRelease(pool, id)
     },
     getInstall: id => readInstall(pool, 'id = $1', [id]),
     withDevice: (id, work) => inTransaction(pool, async client => {
@@ -144,5 +151,22 @@ export async function createPostgresStore(databaseUrl: string, seed: PlatformSee
       return work(deviceInstalls(client, id, rows[0] ?? null))
     }),
     close: () => pool.end(),
+  }
+}
+
+export async function importManagementHistory(databaseUrl: string, gateway: ReturnType<typeof createEspLinkClient>) {
+  const db = new pg.Client({ connectionString: databaseUrl })
+  await db.connect()
+  try {
+    const fleet = await db.query<FleetRelease & { device_id: string }>(`SELECT r.id, r.device_id, d.board_id,
+      r.version, r.sha256, r.crc32, r.size FROM fleet_releases r JOIN fleet_devices d ON d.id=r.device_id`)
+    for (const row of fleet.rows) await gateway.fleet(row.device_id, row, row.version, 'check')
+    const catalog = await db.query<Release & { device: string, job: string }>(`SELECT i.device_id AS device, i.id AS job,
+      r.id, r.app_id AS "appId", r.board_id AS "boardId", r.kind, r.version, r.sha256, r.artifact_url AS "artifactUrl"
+      FROM platform_installations i JOIN platform_releases r ON r.id=i.release_id`)
+    for (const row of catalog.rows) await gateway.catalog(row.device, row.job, row, 'check')
+    console.log('EspLink metadata reconciled:', fleet.rowCount, 'fleet releases,', catalog.rowCount, 'catalog installations.')
+  } finally {
+    await db.end()
   }
 }

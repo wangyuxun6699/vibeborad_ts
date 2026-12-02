@@ -1,0 +1,39 @@
+x-runtime: &runtime
+  image: ${MANAGEMENT_NODE_IMAGE:-node:24-alpine}
+  restart: unless-stopped
+  user: node
+  working_dir: /app
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  tmpfs: [/tmp]
+  volumes:
+    - ${MANAGEMENT_RUNTIME:?set built runtime directory}:/app:ro
+
+services:
+  esplink:
+    <<: *runtime
+    command: [node, backend/src/esplink.cjs]
+    environment:
+      HOST: 0.0.0.0
+      NODE_ENV: ${MANAGEMENT_ENV:-production}
+      PRISMA_QUERY_ENGINE_LIBRARY: /app/${MANAGEMENT_ENGINE:?set engine filename}
+      DATABASE_URL: postgresql://vb_esplink:${MGMT_OTA_PASSWORD:?}@db:5432/vibeboard?schema=esplink
+      ESPLINK_SERVICE_TOKEN: ${ESPLINK_SERVICE_TOKEN:?}
+      PLATFORM_FLEET_ORIGIN: ${PLATFORM_FLEET_ORIGIN:?}
+  device-ops:
+    <<: *runtime
+    command: [node, backend/src/server.cjs]
+    environment:
+      HOST: 0.0.0.0
+      PORT: 8089
+      NODE_ENV: production
+      PRISMA_QUERY_ENGINE_LIBRARY: /app/${MANAGEMENT_ENGINE:?set engine filename}
+      DATABASE_URL: postgresql://vb_ops_staff:${MGMT_STAFF_PASSWORD:?}@db:5432/vibeboard?schema=device_ops
+      ESPLINK_DATABASE_URL: postgresql://vb_ops_reader:${MGMT_READER_PASSWORD:?}@db:5432/vibeboard?schema=esplink
+      JWT_SECRET: ${MGMT_JWT_SECRET:?}
+      REDIS_HOST: management-redis
+  management-redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: [redis-server, --save, "", --appendonly, "no"]

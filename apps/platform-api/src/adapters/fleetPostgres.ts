@@ -1,5 +1,6 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { Problem } from '../domain/errors.ts'
+import { deviceReleaseId, type EspLinkClient } from './esplink.ts'
 import { compareVersions, imageVersion, isPan, panChecksum } from '../domain/fleetFirmware.ts'
 import type { BoardId } from '../domain/fleetFirmware.ts'
 import type { ConsoleChunk, FleetRelease, FleetStore, FleetUpdatePhase, UsbDevice } from '../application/fleet.ts'
@@ -44,7 +45,7 @@ function publicRelease(release: FleetRelease) {
   return { id, version, sha256, size }
 }
 
-export function createFleetStore(pool: Query, transaction: Transaction): FleetStore {
+export function createFleetStore(pool: Query, transaction: Transaction, espLink?: EspLinkClient): FleetStore {
   return {
     start(key, board, name) {
       return transaction(async db => {
@@ -238,7 +239,8 @@ export function createFleetStore(pool: Query, transaction: Transaction): FleetSt
             usb_boot_confirmed = false, project_revision = gen_random_uuid()
             WHERE id = $1 AND usb_ota_version IS NOT NULL AND usb_boot_confirmed`, [deviceId])
         }
-        const offered = desired && !failed && !completed ? desired : null
+        const eligible = desired && !failed && !completed
+        const offered = eligible && (!espLink || await espLink(deviceId, desired, input.version, 'check')) ? desired : null
         await db.query(`UPDATE fleet_devices SET running_version = $2, last_seen = now(),
           update_phase = CASE WHEN $3 AND update_phase IS NULL THEN 'claimed' ELSE update_phase END
           WHERE id = $1 AND (running_version <> $2 OR last_seen < now() - interval '20 seconds'
@@ -318,6 +320,7 @@ export function createFleetStore(pool: Query, transaction: Transaction): FleetSt
           if (projectId && !existing.project_id) {
             await db.query('UPDATE fleet_releases SET project_id = $2 WHERE id = $1', [existing.id, projectId])
           }
+          if (espLink) await espLink(id, existing, device.running_version, 'publish')
           if (device.desired_id !== existing.id) {
             await db.query(`UPDATE fleet_devices SET desired_id = $2, failed_id = NULL, failure = NULL,
               update_phase = NULL WHERE id = $1`, [id, existing.id])
@@ -330,8 +333,10 @@ export function createFleetStore(pool: Query, transaction: Transaction): FleetSt
         if (Number(usage.bytes) + image.length > 512 * 1024 * 1024) {
           throw new Problem('unavailable', '发布存储已满，请联系平台运维。')
         }
-        const releaseId = randomUUID()
+        const releaseId = deviceReleaseId(id, version)
         const crc = isPan(device.board_id) ? panChecksum(image) : ''
+        if (espLink) await espLink(id, { id: releaseId, board_id: device.board_id, version, sha256: sha,
+          size: image.length, crc32: crc }, device.running_version, 'publish')
         await db.query(`INSERT INTO fleet_releases (id, device_id, version, sha256, crc32, size, image, project_id)
           VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`, [releaseId, id, version, sha, crc, image.length, image, projectId])
         await db.query('UPDATE fleet_devices SET desired_id = $2, failure = NULL, update_phase = NULL WHERE id = $1', [id, releaseId])

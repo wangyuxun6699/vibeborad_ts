@@ -1,0 +1,34 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: vibeboard
+      POSTGRES_USER: vibeboard
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    volumes: [management-db:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U vibeboard]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  platform:
+    depends_on:
+      db: { condition: service_healthy }
+    ports: ["127.0.0.1:8080:8080"]
+    volumes:
+      - ./apps/platform-api/src:/srv/vibeboard/src:ro
+      - ./apps/platform-api/migrations:/srv/vibeboard/migrations:ro
+      - ./public/firmware/store/szpi_esp32s3:/firmware/szpi_esp32s3:ro
+      - ./public/firmware/store/sf32lb52-lchspi-ulp:/firmware/sf32lb52-lchspi-ulp:ro
+      - ./src/store/otaAssets.json:/firmware/releases.json:ro
+    environment:
+      PLATFORM_STORE: postgres
+      DATABASE_URL: postgresql://vibeboard:${POSTGRES_PASSWORD:?}@db:5432/vibeboard
+      PLATFORM_FLEET_ORIGIN: ${PLATFORM_FLEET_ORIGIN:?}
+      PLATFORM_FLEET_FIRMWARE_DIR: /firmware
+      ESPLINK_URL: http://esplink:8088
+      ESPLINK_SERVICE_TOKEN: ${ESPLINK_SERVICE_TOKEN:?}
+  device-ops:
+    ports: ["127.0.0.1:8089:8089"]
+volumes:
+  management-db:
