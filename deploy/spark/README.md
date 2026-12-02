@@ -69,7 +69,7 @@ python deploy/spark/build-sifli-pan.py --sdk "$SIFLI_SDK" --ca /path/to/isrgroot
   --output /tmp/vb-sifli-release --fleet-board sf32lb52-lchspi-ulp --version 1.0.1 --ota-only
 ```
 
-生成首刷包时使用 `1.0.0`，省略 `--ota-only`。实战派构建用仓库首刷包中的引导和分区表，让已有 USB 应用更新继续识别布局。按板型目录发布到 `site/firmware/fleet/`，运行 `python deploy/spark/prepare-fleet-catalog.py site/firmware/fleet` 校验并写出目录。ESP 配网页面发布前，分别用 Windows 和 macOS 扫描 Wi-Fi，并用运行独立固件的板子验证 USB 写入和联网报到。发布更新时打开应用商店的项目详情，选择同板型设备。Spark 本地校验该例程的镜像并创建任务。设备重新联网并确认新版本后，工作台将它显示为「当前项目」。初次接入和没有项目记录的旧发布显示「未识别」。ESP 可以切换已校验的内置例程，启动确认会核对分区、版本和完整镜像 SHA-256。SiFli DFU 需要递增版本，检查写入后的 CRC32，重启后回报运行版本。
+生成首刷包时使用 `1.0.0`，省略 `--ota-only`。实战派构建用仓库首刷包中的引导和分区表，让已有 USB 应用更新继续识别布局。按板型目录发布到 `site/firmware/fleet/`，运行 `python deploy/spark/prepare-fleet-catalog.py site/firmware/fleet` 校验并写出目录。实战派发布验收覆盖 Windows 和 macOS 浏览器 USB 首刷、手机连接板载热点、密码错误后重试，以及平台收到同一块板的首次报到。手机未自动打开配网页时，用 http://192.168.4.1 验证直接访问。发布更新时打开应用商店的项目详情，选择同板型设备。Spark 本地校验该例程的镜像并创建任务。设备重新联网并确认新版本后，工作台将它显示为「当前项目」。初次接入和没有项目记录的旧发布显示「未识别」。ESP 可以切换已校验的内置例程，启动确认会核对分区、版本和完整镜像 SHA-256。SiFli DFU 需要递增版本，检查写入后的 CRC32，重启后回报运行版本。
 
 ## ESP32-S3 HTTPS OTA
 
