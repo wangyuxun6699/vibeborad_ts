@@ -24,10 +24,10 @@
       "sha256": "b6c1419817e1f5ada5b5aea2348ca0f4d1feaba8d5ab3ca79b225cda1ebda576"
     },
     {
-      "name": "factory-softap-v1/010000.bin",
+      "name": "factory-softap-v1/010000-ee5257d3eef5.bin",
       "offset": 65536,
-      "size": 988224,
-      "sha256": "0c6d6dce2a75c148837f751facceed169cb67bf3a20effb095953a79e047142e"
+      "size": 988272,
+      "sha256": "ee5257d3eef5a79e055fee1370a45295c8a25b758db9ffa95b28109df6456958"
     },
     {
       "name": "610000.bin",

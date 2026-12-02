@@ -129,8 +129,8 @@ function AddDevice({ onClose, onComplete, initialBoard }) {
       setPort(selectedPort)
       const pending = await preparePairing()
       if (wifi) {
-        const setupPassword = phoneSetup ? Array.from(crypto.getRandomValues(new Uint8Array(8)),
-          byte => byte.toString(16).padStart(2, '0')).join('') : undefined
+        const setupPassword = phoneSetup
+          ? String(crypto.getRandomValues(new Uint32Array(1))[0] % 100000000).padStart(8, '0') : undefined
         const result = await flashStarter({ board, port: selectedPort, pairing: pending, ssid, password, setupPassword,
           onIdentity: phoneSetup ? mac => {
             if (!/^[a-f0-9]{12}$/.test(mac)) throw new Error('未能读取热点名称，请重新连接开发板。')

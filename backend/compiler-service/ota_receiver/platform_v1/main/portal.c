@@ -211,7 +211,8 @@ bool vb_start_phone_portal(void)
     size_t len = sizeof(ap.ap.password);
     esp_err_t err = nvs_get_str(settings, "setup_psk", (char *)ap.ap.password, &len);
     nvs_close(settings);
-    if (err != ESP_OK || len != 17) return false;
+    if (err != ESP_OK || (len != 17 &&
+        (len != 9 || strspn((const char *)ap.ap.password, "0123456789") != 8))) return false;
     uint8_t mac[6];
     ESP_ERROR_CHECK(esp_efuse_mac_get_default(mac));
     snprintf((char *)ap.ap.ssid, sizeof(ap.ap.ssid), "VibeBoard-%02X%02X%02X", mac[3], mac[4], mac[5]);

@@ -27,7 +27,9 @@ export function validateEspWifi(ssid, password) {
 
 export function createEspNvs({ origin, ssid, password, token, setupPassword }) {
   if (setupPassword === undefined) validateEspWifi(ssid, password)
-  else if (!/^[0-9a-f]{16}$/.test(setupPassword) || ssid || password) throw new Error('配网热点参数无效。')
+  else if (typeof setupPassword !== 'string' || !/^(?:[0-9]{8}|[0-9a-f]{16})$/.test(setupPassword) || ssid || password) {
+    throw new Error('配网热点参数无效。')
+  }
   const address = new URL(origin)
   if (address.protocol !== 'https:' || address.origin !== origin || byteEncoder.encode(origin).length > 255) {
     throw new Error('平台地址无效。')
