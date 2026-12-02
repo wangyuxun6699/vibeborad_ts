@@ -33,13 +33,15 @@ async function inTransaction<T>(pool: Pool, work: (client: PoolClient) => Promis
   }
 }
 
-async function migrate(client: PoolClient) {
+async function migrate(client: PoolClient, managementEnabled: boolean) {
   // Two service replicas may start at the same time, before the ledger exists.
   await client.query('SELECT pg_advisory_xact_lock(184827975, 1)')
   await client.query(`CREATE TABLE IF NOT EXISTS platform_migrations
     (name text PRIMARY KEY, sha256 text NOT NULL, applied_at timestamptz NOT NULL DEFAULT now())`)
   const files = (await readdir(migrations)).filter(name => /^\d+_[a-z0-9_]+\.sql$/.test(name)).sort()
   for (const name of files) {
+    // The optional staff and OTA schemas are shared only by deployments which run the two services.
+    if (name === '008_esplink_management.sql' && !managementEnabled) continue
     const sql = await readFile(new URL(name, migrations), 'utf8')
     const digest = createHash('sha256').update(sql).digest('hex')
     const { rows } = await client.query<{ sha256: string }>('SELECT sha256 FROM platform_migrations WHERE name = $1', [name])
@@ -120,7 +122,7 @@ export async function createPostgresStore(databaseUrl: string, seed: PlatformSee
   pool.on('error', () => console.error('An idle platform database connection was lost.'))
   try {
     await inTransaction(pool, async client => {
-      await migrate(client)
+      await migrate(client, Boolean(espLink))
       await bootstrap(client, seed)
     })
   } catch (error) {
