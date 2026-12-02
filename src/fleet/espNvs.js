@@ -25,10 +25,10 @@ export function validateEspWifi(ssid, password) {
   }
 }
 
-export function createEspNvs({ origin, ssid, password, token, setupPassword }) {
-  if (setupPassword === undefined) validateEspWifi(ssid, password)
-  else if (typeof setupPassword !== 'string' || !/^(?:[0-9]{8}|[0-9a-f]{16})$/.test(setupPassword) || ssid || password) {
-    throw new Error('配网热点参数无效。')
+export function createEspNvs({ origin, ssid, password, token, bluetoothPin }) {
+  if (bluetoothPin === undefined) validateEspWifi(ssid, password)
+  else if (typeof bluetoothPin !== 'string' || !/^\d{6}$/.test(bluetoothPin) || ssid || password) {
+    throw new Error('蓝牙配对码无效。')
   }
   const address = new URL(origin)
   if (address.protocol !== 'https:' || address.origin !== origin || byteEncoder.encode(origin).length > 255) {
@@ -62,10 +62,10 @@ export function createEspNvs({ origin, ssid, password, token, setupPassword }) {
 
   append('vb_device')
   append('origin', origin)
-  if (setupPassword === undefined) {
+  if (bluetoothPin === undefined) {
     append('ssid', ssid)
     append('wifi_pass', password)
-  } else append('setup_psk', setupPassword)
+  } else append('ble_pin', bluetoothPin)
   append('bearer', token)
   return partition
 }

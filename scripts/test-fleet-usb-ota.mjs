@@ -72,7 +72,7 @@ test('ESP first flash includes Wi-Fi verification and preserves the existing boo
   const root = new URL('../public/firmware/fleet/szpi_esp32s3/', import.meta.url)
   const manifest = JSON.parse(await readFile(new URL('manifest.json', root), 'utf8'))
   assert.equal(manifest.version, '1.0.0')
-  assert.equal(manifest.wifiSetup, 'factory-softap-v1')
+  assert.equal(manifest.wifiSetup, 'factory-blufi-v1')
   assert.deepEqual(manifest.files.map(entry => entry.offset), [0, 0x8000, 0x10000, 0x610000])
   for (const entry of manifest.files) {
     const bytes = await readFile(new URL(entry.name, root))
@@ -80,9 +80,10 @@ test('ESP first flash includes Wi-Fi verification and preserves the existing boo
     assert.equal(createHash('sha256').update(bytes).digest('hex'), entry.sha256)
     if (entry.offset === 0x10000) {
       assert.ok(bytes.length <= 0x200000)
-      assert.ok(bytes.includes(Buffer.from('VibeBoard-%02X%02X%02X')))
-      assert.ok(bytes.includes(Buffer.from('为开发板连接 Wi-Fi')))
-      assert.ok(bytes.includes(Buffer.from('setup_psk')))
+      assert.ok(bytes.includes(Buffer.from('Device-%02X%02X%02X')))
+      assert.ok(bytes.includes(Buffer.from('BluFi setup: %s')))
+      assert.ok(bytes.includes(Buffer.from('ble_pin')))
+      assert.equal(bytes.includes(Buffer.from('setup_psk')), false)
       assert.ok(bytes.includes(Buffer.from('Flash prepared in ')))
       assert.ok(bytes.includes(Buffer.from('VIBEBOARD_WIFI1 BEGIN')))
       assert.ok(bytes.includes(Buffer.from('VB_WIFI_PROBE ')))

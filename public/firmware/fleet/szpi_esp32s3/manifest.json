@@ -4,7 +4,7 @@
   "target": "esp32s3",
   "transport": "wifi",
   "version": "1.0.0",
-  "wifiSetup": "factory-softap-v1",
+  "wifiSetup": "factory-blufi-v1",
   "flashSettings": {
     "flashMode": "dio",
     "flashFreq": "80m",
@@ -24,10 +24,10 @@
       "sha256": "b6c1419817e1f5ada5b5aea2348ca0f4d1feaba8d5ab3ca79b225cda1ebda576"
     },
     {
-      "name": "factory-softap-v1/010000-ee5257d3eef5.bin",
+      "name": "factory-blufi-v1/010000-4836c62506cf.bin",
       "offset": 65536,
-      "size": 988272,
-      "sha256": "ee5257d3eef5a79e055fee1370a45295c8a25b758db9ffa95b28109df6456958"
+      "size": 1185104,
+      "sha256": "4836c62506cf8633bb231349fdbdd06b8be53932e4e81ec74382d05ebe52c740"
     },
     {
       "name": "610000.bin",

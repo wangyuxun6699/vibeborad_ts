@@ -41,9 +41,13 @@ def verify(directory, model):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
+    parser.add_argument("--available-only", action="store_true", help="Catalog only bundled models for a local checkout")
     args = parser.parse_args()
     root = args.directory.resolve()
-    catalog = {"boards": [verify(root / model, model) for model in MODELS]}
+    models = [m for m in MODELS if not args.available_only or (root / m / "manifest.json").is_file()]
+    if not models:
+        parser.error("No first-flash manifests found")
+    catalog = {"boards": [verify(root / model, model) for model in models]}
     temp = root / "catalog.pending.json"
     temp.write_text(json.dumps(catalog, indent=2, ensure_ascii=False) + "\n", encoding="utf8")
     temp.chmod(0o644)

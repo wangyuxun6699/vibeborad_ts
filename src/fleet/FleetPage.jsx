@@ -5,6 +5,7 @@ import UsbConnectionInfo from '../components/UsbConnectionInfo.jsx'
 import WorkspaceHeader from '../components/WorkspaceHeader.jsx'
 import DeviceConsole from './DeviceConsole.jsx'
 import WifiSetup from './WifiSetup.jsx'
+import BluetoothSetup from './BluetoothSetup.jsx'
 import { flashStarter, provisionPan, requestPort, usbUnavailable } from './usb'
 import { validateEspWifi } from './espNvs'
 import './FleetPage.css'
@@ -44,11 +45,12 @@ function AddDevice({ onClose, onComplete, initialBoard }) {
   const [catalogRetry, setCatalogRetry] = useState(0)
   const [wifiSsid, setWifiSsid] = useState('')
   const [wifiScanning, setWifiScanning] = useState(false)
-  const [hotspot, setHotspot] = useState(null)
+  const [bluetooth, setBluetooth] = useState(null)
   const pairing = useRef(null)
   const deviceName = useRef('')
   const board = catalog.find(item => item.id === selected)
   const phoneSetup = board?.id === 'szpi_esp32s3'
+  const needsDeviceOrigin = phoneSetup && !(import.meta.env.VITE_FLEET_DEVICE_ORIGIN || location.origin).startsWith('https://')
   const busy = phase === 'flash' || phase === 'provision'
   const serialIssue = usbUnavailable()
 
@@ -122,19 +124,19 @@ function AddDevice({ onClose, onComplete, initialBoard }) {
     setProgress(null)
     setPort(null)
     setHardware(null)
-    setHotspot(null)
+    setBluetooth(null)
     setPhase('flash')
     try {
       const selectedPort = await requestPort(board)
       setPort(selectedPort)
       const pending = await preparePairing()
       if (wifi) {
-        const setupPassword = phoneSetup
-          ? String(crypto.getRandomValues(new Uint32Array(1))[0] % 100000000).padStart(8, '0') : undefined
-        const result = await flashStarter({ board, port: selectedPort, pairing: pending, ssid, password, setupPassword,
+        const bluetoothPin = phoneSetup
+          ? String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, '0') : undefined
+        const result = await flashStarter({ board, port: selectedPort, pairing: pending, ssid, password, bluetoothPin,
           onIdentity: phoneSetup ? mac => {
-            if (!/^[a-f0-9]{12}$/.test(mac)) throw new Error('未能读取热点名称，请重新连接开发板。')
-            setHotspot({ name: 'VibeBoard-' + mac.slice(-6).toUpperCase(), password: setupPassword })
+            if (!/^[a-f0-9]{12}$/.test(mac)) throw new Error('未能读取开发板的蓝牙名称，请重新连接开发板。')
+            setBluetooth({ name: 'Device-' + mac.slice(-6).toUpperCase(), pin: bluetoothPin })
           } : undefined,
           onProgress: setProgress, onHardware: setHardware })
         if (!result.automaticReset) setError('固件已写入，请按一下板上的 RESET。')
@@ -178,7 +180,7 @@ function AddDevice({ onClose, onComplete, initialBoard }) {
             </optgroup>)}
           </select></label>
           <label>设备名称<input name="name" maxLength={48} placeholder={board.name} /></label>
-          {phoneSetup ? <p>首刷会替换板上固件。烧录后用手机连接开发板热点，选择 2.4 GHz Wi-Fi。普通 OTA 更新会保留配网程序和网络设置。</p>
+          {phoneSetup ? <p>首刷会替换板上固件。烧录后通过蓝牙把 2.4 GHz Wi-Fi 发给开发板。开发板联网后即可接收发给这台设备的 OTA。</p>
             : board.transport === 'wifi' ? <WifiSetup key={board.id} boardId={board.id} ssid={wifiSsid} setSsid={setWifiSsid}
             scanning={wifiScanning} onBusy={setWifiScanning} /> : <>
             <p>黄山派通过手机的蓝牙网络共享联网。插上 USB 数据线，烧录后在手机上配对 sifli_pan。</p>
@@ -189,8 +191,9 @@ function AddDevice({ onClose, onComplete, initialBoard }) {
             {board.browserFlash && <p>烧录会替换板上的固件。</p>}
           </>}
           {serialIssue && <p>{serialIssue}</p>}
-          <button className="fleet-primary" disabled={Boolean(serialIssue) || wifiScanning || (board.transport === 'wifi' && !phoneSetup && !wifiSsid)}>
-            {phoneSetup ? '烧录手机配网程序' : board.transport === 'wifi' || board.browserFlash ? '选择串口并烧录' : '选择串口并添加'}
+          {needsDeviceOrigin && <p>本机回环服务仅供模拟设备使用。真板可从 <a href="https://ldcx.tech/Vibeboard/?view=workbench&amp;add=szpi_esp32s3">Spark 工作台首刷</a>，也可为本地平台配置开发板能访问的 HTTPS 地址。</p>}
+          <button className="fleet-primary" disabled={Boolean(serialIssue) || needsDeviceOrigin || wifiScanning || (board.transport === 'wifi' && !phoneSetup && !wifiSsid)}>
+            {phoneSetup ? 'USB 烧录蓝牙配网固件' : board.transport === 'wifi' || board.browserFlash ? '选择串口并烧录' : '选择串口并添加'}
           </button>
         </fieldset>
       </form>}
@@ -207,11 +210,11 @@ function AddDevice({ onClose, onComplete, initialBoard }) {
       </div>
     </div>}
     {(phase === 'wait' || phase === 'retry') && <div className="fleet-form" role="status">
-      {phoneSetup && hotspot && <section className="fleet-wifi">
-        <h3>用手机连接开发板热点</h3>
-        <p>热点名称 <strong>{hotspot.name}</strong><br />热点密码 <code>{hotspot.password}</code></p>
-        <p>手机提示热点无互联网时，选择保持连接。在弹出的页面选择路由器并输入密码。如果没有弹出，请在手机浏览器打开 <strong>http://192.168.4.1</strong>。</p>
-        <p>请保持开发板供电，在首刷配对的 15 分钟内完成首次报到。</p>
+      {phoneSetup && bluetooth && phase === 'wait' && <section className="fleet-wifi">
+        <h3>通过蓝牙连接 {bluetooth.name}</h3>
+        <p>系统蓝牙配对码 <strong>{bluetooth.pin}</strong>。请保持开发板供电。</p>
+        <p>可在本页配网，也可用安卓 Chrome 打开 <a href="./wifi-scan.html" target="_blank" rel="noreferrer">蓝牙配网页</a>。上电后 10 分钟内可连接蓝牙，按 RESET 可重新开启。请在首刷后 15 分钟内完成首次报到。</p>
+        <BluetoothSetup deviceName={bluetooth.name} />
       </section>}
       <p>等待板子联网并向 Spark 报到…</p>
       {phase === 'retry' && <div className="fleet-actions">
@@ -260,7 +263,7 @@ export default function FleetPage({ addBoard }) {
       <div className="fleet-heading"><h1>我的设备</h1>
         <div className="fleet-actions">
           <a href="/ops/overview">设备运维</a>
-          <a href="./wifi-scan.html">手机热点配网</a>
+          <a href="./wifi-scan.html">蓝牙配网</a>
           <button className="fleet-primary" onClick={() => { setNotice(''); setAdding(true) }}>添加设备</button>
         </div>
       </div>

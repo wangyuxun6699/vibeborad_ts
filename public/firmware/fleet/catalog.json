@@ -1,0 +1,35 @@
+{
+  "boards": [
+    {
+      "id": "szpi_esp32s3",
+      "name": "立创实战派 ESP32-S3",
+      "target": "esp32s3",
+      "transport": "wifi",
+      "flashSize": "16MB"
+    },
+    {
+      "id": "sf32lb52-lchspi-ulp",
+      "name": "立创黄山派 ULP",
+      "target": "SF32LB52",
+      "transport": "pan",
+      "baudRate": 1000000,
+      "browserFlash": true
+    },
+    {
+      "id": "sf32lb52-lcd_n16r8",
+      "name": "SiFli SF32LB52 LCD N16R8",
+      "target": "SF32LB52",
+      "transport": "pan",
+      "baudRate": 1000000,
+      "browserFlash": true
+    },
+    {
+      "id": "sf32lb52-nano_a128r16",
+      "name": "SiFli SF32LB52 Nano A128R16",
+      "target": "SF32LB52",
+      "transport": "pan",
+      "baudRate": 1000000,
+      "browserFlash": false
+    }
+  ]
+}

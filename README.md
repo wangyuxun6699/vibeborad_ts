@@ -17,6 +17,7 @@
 3. 打开 PowerShell，进入当前整合分支中包含 `compose.yaml` 的仓库根目录，执行下列命令。首次构建需要联网拉取镜像和依赖。
 
    ```powershell
+   git submodule update --init integrations/EspLink
    docker compose config --quiet
    ```
 
@@ -48,6 +49,8 @@ Invoke-RestMethod http://localhost:5173/health
 | `compiler` | `http://127.0.0.1:8760` | ESP-IDF 编译、固件产物和 LVGL 预览。网页通过同源接口访问 |
 
 ### 3. 选板、首次安装和后续更新
+
+在「我的设备」接入实战派 ESP32-S3 时，用 USB 烧录 BluFi 基础固件，再通过蓝牙发送路由器信息。设备联网后按单台领取商店应用。下表的板卡调试入口还可独立烧录和更新应用。
 
 打开[硬件工作台](http://localhost:5173/?view=workbench)，在「开发板」选择准确型号。每款板的「基础固件」（Aura 为「基础运行时」）都能下载离线 ZIP，包内有首装说明、板型和 SHA-256 清单。网页直接首刷和下载到电脑是两个独立操作。
 
