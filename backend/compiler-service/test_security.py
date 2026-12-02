@@ -135,7 +135,24 @@ def test_system_config_is_generated_from_skills():
     assert "factory,  app,  factory" in partitions
 
 
+def test_store_build_uses_only_application_inputs():
+    client = server.app.test_client()
+    base = {"profile": "store-ota", "boardId": "szpi_esp32s3", "version": "2.0.1", "code": "",
+            "projectFiles": {"main/main.c": "void app_main(void) {}"}}
+    invalid = [
+        {"boardId": "esp32s3"}, {"version": "wrong"},
+        {"projectFiles": {"main/CMakeLists.txt": ""}},
+        {"projectFiles": {"main/../main.c": ""}},
+        {"projectFiles": {"components/vb_platform_ota/agent.c": ""}},
+        {"projectFiles": {"main/data.h": ""}},
+    ]
+    for change in invalid:
+        response = client.post("/compile", json={**base, **change})
+        assert response.status_code == 400, change
+
+
 TESTS = [
+    ("imported OTA builds validate application files and board", test_store_build_uses_only_application_inputs),
     ("client CMakeLists.txt ignored", test_client_cmakelists_is_ignored),
     ("client sdkconfig rejected", test_client_sdkconfig_rejected),
     ("path traversal rejected", test_path_traversal_rejected),

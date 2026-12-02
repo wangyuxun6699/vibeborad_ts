@@ -81,7 +81,7 @@ static void hex(const uint8_t *bytes, size_t len, char *text)
     text[2 * len] = '\0';
 }
 
-static bool compatible(wifi_auth_mode_t auth)
+bool vb_wifi_auth_supported(wifi_auth_mode_t auth)
 {
 #if CONFIG_ESP_WIFI_ENABLE_WPA3_SAE
     if (auth == WIFI_AUTH_WPA3_PSK) return true;
@@ -103,7 +103,7 @@ static void scan(const char *board_id, const char *device)
     for (uint16_t i = 0; i < count; i++) {
         const wifi_ap_record_t *ap = &records[i];
         size_t size = strnlen((const char *)ap->ssid, 32);
-        if (!size || !compatible(ap->authmode)) continue;
+        if (!size || !vb_wifi_auth_supported(ap->authmode)) continue;
         char ssid[65];
         hex(ap->ssid, size, ssid);
         snprintf(line, sizeof(line), FRAME "AP %s %d\n", ssid, ap->rssi);

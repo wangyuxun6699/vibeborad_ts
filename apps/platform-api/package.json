@@ -2,7 +2,9 @@
   "name": "@vibeboard/platform-api",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=24" },
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "start": "node src/main.ts",
     "typecheck": "tsc --noEmit",
@@ -10,11 +12,13 @@
   },
   "dependencies": {
     "pg": "^8.16.3",
-    "redis": "^5.8.3"
+    "redis": "^5.8.3",
+    "yauzl": "^3.3.0"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
     "@types/pg": "^8.15.5",
+    "@types/yauzl": "^2.10.3",
     "typescript": "~5.9.3"
   }
 }

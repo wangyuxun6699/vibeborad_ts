@@ -5,6 +5,7 @@ import UsbConnectionInfo from '../components/UsbConnectionInfo.jsx'
 import WorkspaceHeader from '../components/WorkspaceHeader.jsx'
 import DeviceConsole from './DeviceConsole.jsx'
 import WifiSetup from './WifiSetup.jsx'
+import BluetoothSetup from './BluetoothSetup.jsx'
 import { flashStarter, provisionPan, requestPort, usbUnavailable } from './usb'
 import { validateEspWifi } from './espNvs'
 import './FleetPage.css'
@@ -32,7 +33,7 @@ function Dialog({ title, busy, children, onCancel }) {
   </dialog>
 }
 
-function AddDevice({ onClose, onComplete, initialBoard }) {
+function AddDevice({ onClose, onComplete, onUseBluetooth, initialBoard }) {
   const [catalog, setCatalog] = useState([])
   const [selected, setSelected] = useState('')
   const [phase, setPhase] = useState('form')
@@ -44,11 +45,12 @@ function AddDevice({ onClose, onComplete, initialBoard }) {
   const [catalogRetry, setCatalogRetry] = useState(0)
   const [wifiSsid, setWifiSsid] = useState('')
   const [wifiScanning, setWifiScanning] = useState(false)
-  const [hotspot, setHotspot] = useState(null)
+  const [bluetooth, setBluetooth] = useState(null)
   const pairing = useRef(null)
   const deviceName = useRef('')
   const board = catalog.find(item => item.id === selected)
-  const phoneSetup = board?.id === 'szpi_esp32s3'
+  const usesBlufi = board?.id === 'szpi_esp32s3'
+  const needsDeviceOrigin = usesBlufi && !(import.meta.env.VITE_FLEET_DEVICE_ORIGIN || location.origin).startsWith('https://')
   const busy = phase === 'flash' || phase === 'provision'
   const serialIssue = usbUnavailable()
 
@@ -80,10 +82,10 @@ function AddDevice({ onClose, onComplete, initialBoard }) {
         if (controller.signal.aborted) return
         if (Date.now() - started > 15_000) setError(err.message)
       }
-      if (phoneSetup && Date.now() - pairing.current.created > 15 * 60_000) {
+      if (usesBlufi && Date.now() - pairing.current.created > 15 * 60_000) {
         setError('首次报到的配对时间已结束，请重新添加设备以更新配对凭据。')
         setPhase('retry')
-      } else if (!phoneSetup && Date.now() - started > 90_000) {
+      } else if (!usesBlufi && Date.now() - started > 90_000) {
         setError(board.transport === 'wifi' ? '还没收到设备回报。请确认网络支持 2.4 GHz 且密码正确，重启板子后再检查。'
           : '还没收到设备回报。请确认手机仍已连接 sifli_pan，并能访问互联网。')
         setPhase('retry')
@@ -91,7 +93,7 @@ function AddDevice({ onClose, onComplete, initialBoard }) {
     }
     void refresh()
     return () => { controller.abort(); clearTimeout(timer) }
-  }, [phase, board, phoneSetup, onComplete])
+  }, [phase, board, usesBlufi, onComplete])
 
   async function preparePairing() {
     if (!pairing.current || Date.now() - pairing.current.created > 13 * 60_000) {
@@ -109,7 +111,7 @@ function AddDevice({ onClose, onComplete, initialBoard }) {
     const password = form.get('password')
     const wifi = board.transport === 'wifi'
     setError('')
-    if (wifi && !phoneSetup) {
+    if (wifi && !usesBlufi) {
       try {
         validateEspWifi(ssid, password)
       } catch (err) {
@@ -122,19 +124,19 @@ function AddDevice({ onClose, onComplete, initialBoard }) {
     setProgress(null)
     setPort(null)
     setHardware(null)
-    setHotspot(null)
+    setBluetooth(null)
     setPhase('flash')
     try {
       const selectedPort = await requestPort(board)
       setPort(selectedPort)
       const pending = await preparePairing()
       if (wifi) {
-        const setupPassword = phoneSetup
-          ? String(crypto.getRandomValues(new Uint32Array(1))[0] % 100000000).padStart(8, '0') : undefined
-        const result = await flashStarter({ board, port: selectedPort, pairing: pending, ssid, password, setupPassword,
-          onIdentity: phoneSetup ? mac => {
-            if (!/^[a-f0-9]{12}$/.test(mac)) throw new Error('未能读取热点名称，请重新连接开发板。')
-            setHotspot({ name: 'VibeBoard-' + mac.slice(-6).toUpperCase(), password: setupPassword })
+        const bluetoothPin = usesBlufi
+          ? String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, '0') : undefined
+        const result = await flashStarter({ board, port: selectedPort, pairing: pending, ssid, password, bluetoothPin,
+          onIdentity: usesBlufi ? mac => {
+            if (!/^[a-f0-9]{12}$/.test(mac)) throw new Error('未能读取开发板的蓝牙名称，请重新连接开发板。')
+            setBluetooth({ name: 'Device-' + mac.slice(-6).toUpperCase(), pin: bluetoothPin })
           } : undefined,
           onProgress: setProgress, onHardware: setHardware })
         if (!result.automaticReset) setError('固件已写入，请按一下板上的 RESET。')
@@ -163,7 +165,7 @@ function AddDevice({ onClose, onComplete, initialBoard }) {
     }
   }
 
-  return <Dialog title="通过 USB 添加设备" busy={busy} onCancel={onClose}>
+  return <Dialog title={usesBlufi && phase === 'wait' ? '实战派蓝牙配网' : '通过 USB 添加设备'} busy={busy} onCancel={onClose}>
     {loading ? <p role="status">正在读取 Spark 上的首刷固件…</p> : !board
       ? <button type="button" onClick={() => { setLoading(true); setError(''); setCatalogRetry(value => value + 1) }}>重新读取</button>
       : <form onSubmit={add} hidden={phase !== 'form'}>
@@ -178,7 +180,7 @@ function AddDevice({ onClose, onComplete, initialBoard }) {
             </optgroup>)}
           </select></label>
           <label>设备名称<input name="name" maxLength={48} placeholder={board.name} /></label>
-          {phoneSetup ? <p>首刷会替换板上固件。烧录后用手机连接开发板热点，选择 2.4 GHz Wi-Fi。普通 OTA 更新会保留配网程序和网络设置。</p>
+          {usesBlufi ? <p>USB 首刷会替换板上固件。烧录后留在本页，用电脑蓝牙连接开发板，再选择 2.4 GHz Wi-Fi 并输入密码。</p>
             : board.transport === 'wifi' ? <WifiSetup key={board.id} boardId={board.id} ssid={wifiSsid} setSsid={setWifiSsid}
             scanning={wifiScanning} onBusy={setWifiScanning} /> : <>
             <p>黄山派通过手机的蓝牙网络共享联网。插上 USB 数据线，烧录后在手机上配对 sifli_pan。</p>
@@ -189,9 +191,11 @@ function AddDevice({ onClose, onComplete, initialBoard }) {
             {board.browserFlash && <p>烧录会替换板上的固件。</p>}
           </>}
           {serialIssue && <p>{serialIssue}</p>}
-          <button className="fleet-primary" disabled={Boolean(serialIssue) || wifiScanning || (board.transport === 'wifi' && !phoneSetup && !wifiSsid)}>
-            {phoneSetup ? '烧录手机配网程序' : board.transport === 'wifi' || board.browserFlash ? '选择串口并烧录' : '选择串口并添加'}
+          {needsDeviceOrigin && <p>本机回环服务仅供模拟设备使用。真板可从 <a href="https://ldcx.tech/Vibeboard/?view=workbench&amp;add=szpi_esp32s3">Spark 工作台首刷</a>，也可为本地平台配置开发板能访问的 HTTPS 地址。</p>}
+          <button className="fleet-primary" disabled={Boolean(serialIssue) || needsDeviceOrigin || wifiScanning || (board.transport === 'wifi' && !usesBlufi && !wifiSsid)}>
+            {usesBlufi ? 'USB 烧录蓝牙配网固件' : board.transport === 'wifi' || board.browserFlash ? '选择串口并烧录' : '选择串口并添加'}
           </button>
+          {usesBlufi && <button type="button" onClick={onUseBluetooth}>已刷入 BluFi 固件，直接配网</button>}
         </fieldset>
       </form>}
     {phase !== 'form' && <UsbConnectionInfo board={board.name} port={port} hardware={hardware} />}
@@ -207,16 +211,16 @@ function AddDevice({ onClose, onComplete, initialBoard }) {
       </div>
     </div>}
     {(phase === 'wait' || phase === 'retry') && <div className="fleet-form" role="status">
-      {phoneSetup && hotspot && <section className="fleet-wifi">
-        <h3>用手机连接开发板热点</h3>
-        <p>热点名称 <strong>{hotspot.name}</strong><br />热点密码 <code>{hotspot.password}</code></p>
-        <p>手机提示热点无互联网时，选择保持连接。在弹出的页面选择路由器并输入密码。如果没有弹出，请在手机浏览器打开 <strong>http://192.168.4.1</strong>。</p>
-        <p>请保持开发板供电，在首刷配对的 15 分钟内完成首次报到。</p>
+      {usesBlufi && bluetooth && phase === 'wait' && <section className="fleet-wifi">
+        <h3>通过蓝牙连接 {bluetooth.name}</h3>
+        <p>系统蓝牙配对码 <strong>{bluetooth.pin}</strong>。请保持开发板供电。</p>
+        <p>请用本机蓝牙选择上方的设备，在系统配对窗口输入六位码，再在本页选择 Wi-Fi。若上电已超过 10 分钟，请按 RESET 重新开启蓝牙。首刷后 15 分钟内需完成首次报到。</p>
+        <BluetoothSetup deviceName={bluetooth.name} />
       </section>}
       <p>等待板子联网并向 Spark 报到…</p>
       {phase === 'retry' && <div className="fleet-actions">
         <button className="fleet-primary" onClick={() => { setError(''); setPhase('wait') }}>继续检查</button>
-        {board.transport === 'wifi' && <button type="button" onClick={() => { setError(''); setPhase('form') }}>{phoneSetup ? '重新添加设备' : '修改 Wi-Fi 并重试'}</button>}
+        {board.transport === 'wifi' && <button type="button" onClick={() => { setError(''); setPhase('form') }}>{usesBlufi ? '重新添加设备' : '修改 Wi-Fi 并重试'}</button>}
       </div>}
     </div>}
     {error && <p className="fleet-error" role="alert">{error}</p>}
@@ -226,7 +230,7 @@ function AddDevice({ onClose, onComplete, initialBoard }) {
 export default function FleetPage({ addBoard }) {
   const [devices, setDevices] = useState([])
   const [refresh, setRefresh] = useState(0)
-  const [adding, setAdding] = useState(Boolean(addBoard))
+  const [dialog, setDialog] = useState(addBoard ? 'add' : null)
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
 
@@ -250,7 +254,7 @@ export default function FleetPage({ addBoard }) {
 
   const addComplete = useCallback(() => {
     setNotice('设备已联网并添加成功。')
-    setAdding(false)
+    setDialog(null)
     setRefresh(value => value + 1)
   }, [])
 
@@ -259,8 +263,9 @@ export default function FleetPage({ addBoard }) {
     <main className="fleet-main">
       <div className="fleet-heading"><h1>我的设备</h1>
         <div className="fleet-actions">
-          <a href="./wifi-scan.html">手机热点配网</a>
-          <button className="fleet-primary" onClick={() => { setNotice(''); setAdding(true) }}>添加设备</button>
+          <a href="/ops/overview">设备运维</a>
+          <button type="button" onClick={() => setDialog('bluetooth')}>蓝牙配网</button>
+          <button className="fleet-primary" onClick={() => { setNotice(''); setDialog('add') }}>添加设备</button>
         </div>
       </div>
       {notice && <p className="fleet-notice" role="status">{notice}</p>}
@@ -291,6 +296,11 @@ export default function FleetPage({ addBoard }) {
       </ul>}
       {devices.length > 0 && <p className="fleet-hint">设备管理凭据保存在当前浏览器。</p>}
     </main>
-    {adding && <AddDevice initialBoard={addBoard} onClose={() => setAdding(false)} onComplete={addComplete} />}
+    {dialog === 'add' && <AddDevice initialBoard={addBoard} onClose={() => setDialog(null)} onComplete={addComplete}
+      onUseBluetooth={() => setDialog('bluetooth')} />}
+    {dialog === 'bluetooth' && <Dialog title="实战派蓝牙配网" onCancel={() => setDialog(null)}>
+      <p>给已刷入 BluFi 固件、等待配网的开发板供电，准备好首刷时显示的六位配对码。在本页连接 Device- 设备后即可选择 Wi-Fi。</p>
+      <BluetoothSetup />
+    </Dialog>}
   </div>
 }

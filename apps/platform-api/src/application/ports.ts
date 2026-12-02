@@ -9,6 +9,7 @@ export interface DeviceInstalls {
   device: Device | null
   findByKey(key: string): Promise<Install | null>
   active(): Promise<Install | null>
+  getRelease(id: string): Promise<Release | null>
   get(id: string): Promise<Install | null>
   save(install: Install): Promise<void>
 }

@@ -33,6 +33,11 @@ async function sha256(bytes) {
   return Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('')
 }
 
+export async function matchesEspFleetPartitions(bytes) {
+  const table = espBootLayout.find(segment => segment.offset === 0x8000)
+  return bytes.length === table.size && await sha256(bytes) === table.sha256
+}
+
 export async function loadUsbOtaImage(release, boardId) {
   const limit = boardId === ESP ? 0x200000 : 0x300000
   if (![ESP, PAN].includes(boardId) || release.boardId !== boardId || release.size < 1024 || release.size > limit ||

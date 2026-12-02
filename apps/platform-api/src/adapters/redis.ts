@@ -4,6 +4,7 @@ import type { CatalogApp } from '../domain/model.ts'
 
 export interface PlatformRedis extends CatalogCache {
   countWrites: CountWrites
+  clearCatalog(): Promise<void>
 }
 
 const prefix = 'vibeboard:platform:v1:'
@@ -39,6 +40,7 @@ export async function createRedisSupport(url: string): Promise<PlatformRedis> {
     async write(apps) {
       await ready().set(key, JSON.stringify(apps), { EX: 15 })
     },
+    async clearCatalog() { await ready().del(key) },
     async countWrites(identity, minute) {
       const hits = await ready().eval(incrementMinute, { keys: [prefix + 'writes:' + minute + ':' + identity] })
       if (typeof hits !== 'number' || !Number.isSafeInteger(hits) || hits < 1) throw new Error('Invalid Redis write count')

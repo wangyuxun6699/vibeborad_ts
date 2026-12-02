@@ -1,5 +1,6 @@
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
+import { fileURLToPath } from 'node:url'
 
 import { boardPackagesPlugin } from './scripts/board-base-packages.mjs'
 import { auraStorePlugin } from './scripts/aura-store.mjs'
@@ -19,9 +20,16 @@ function platformOrigin(value) {
 
 export default defineConfig(({ mode }) => ({
   plugins: [react(), auraStorePlugin(), localEditorPlugin(), workbenchReferencesPlugin(), boardPackagesPlugin()],
-  build: { rollupOptions: { input: ['index.html', 'wifi-scan.html'] } },
+  resolve: { alias: { 'esplink-blufi': fileURLToPath(new URL('./integrations/EspLink/esplink-app/utils/blufi.js', import.meta.url)) } },
+  optimizeDeps: { include: ['esplink-blufi'] },
+  build: {
+    commonjsOptions: { include: [/node_modules/, /esplink-app[/\\]utils[/\\]blufi\.js$/] },
+    rollupOptions: { input: ['index.html', 'wifi-scan.html'] },
+  },
   server: {
     proxy: {
+      '/ops/':        'http://127.0.0.1:8089',
+      '/api/v1/ops/': 'http://127.0.0.1:8089',
       '/api/v1/':     { target: platformOrigin(loadEnv(mode, process.cwd(), 'PLATFORM_').PLATFORM_PUBLIC_API_URL), changeOrigin: true },
       '/api/':        'http://127.0.0.1:8760',
       '/compile':     'http://127.0.0.1:8760',

@@ -1,0 +1,8 @@
+services:
+  api:
+    volumes:
+      - ${MANAGEMENT_RUNTIME:?}/../platform/src:/srv/vibeboard/src:ro
+      - ${MANAGEMENT_RUNTIME:?}/../platform/migrations:/srv/vibeboard/migrations:ro
+    environment:
+      ESPLINK_URL: http://esplink:8088
+      ESPLINK_SERVICE_TOKEN: ${ESPLINK_SERVICE_TOKEN:?}

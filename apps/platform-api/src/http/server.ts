@@ -9,6 +9,8 @@ import { Problem } from '../domain/errors.ts'
 import type { ProblemCode } from '../domain/errors.ts'
 import type { Install } from '../domain/model.ts'
 import type { FleetHandler } from './fleet.ts'
+import { maxPackageBytes, packageIdPattern, packageCatalogApp } from '../application/projectPackages.ts'
+import type { ProjectPackageStore, InspectPackage } from '../application/projectPackages.ts'
 
 const statusFor: Record<ProblemCode, number> = {
   invalid_input: 400, payload_too_large: 413, unauthenticated: 401, permission_denied: 403, not_found: 404,
@@ -92,7 +94,22 @@ function deviceReport(fields: Record<string, unknown>): DeviceReport {
   }
 }
 
-export function createPlatformServer(platform: Platform, authenticate: Authenticate, limitWrite?: LimitWrite, fleet?: FleetHandler) {
+async function zipBody(req: IncomingMessage) {
+  if (req.headers['content-type']?.split(';')[0].trim() !== 'application/zip') throw new Problem('invalid_input', '请选择 ZIP 文件。')
+  const tooLarge = () => new Problem('payload_too_large', '项目 ZIP 超过 128 MiB。')
+  if (Number(req.headers['content-length']) > maxPackageBytes) throw tooLarge()
+  let size = 0
+  const chunks: Buffer[] = []
+  for await (const chunk of req.iterator({ destroyOnReturn: false })) {
+    size += chunk.length
+    if (size > maxPackageBytes) { req.resume(); throw tooLarge() }
+    chunks.push(chunk)
+  }
+  return Buffer.concat(chunks, size)
+}
+
+export function createPlatformServer(platform: Platform, authenticate: Authenticate, limitWrite?: LimitWrite, fleet?: FleetHandler,
+  packages?: { store: ProjectPackageStore, inspect: InspectPackage, api?: string, clearCatalog?: () => Promise<void> }) {
   async function limited(req: IncomingMessage, res: ServerResponse, identity: string) {
     const seconds = limitWrite ? await limitWrite(identity) : 0
     if (!seconds) return false
@@ -105,6 +122,35 @@ export function createPlatformServer(platform: Platform, authenticate: Authentic
     try {
       const path = (req.url ?? '').split('?')[0]
       const method = req.method
+      if (packages && path === '/api/v1/project-packages') {
+        if (method === 'GET') return json(res, 200, { projects: await packages.store.list() })
+        if (method === 'POST') {
+          const publisher = account(req, authenticate, 'publish')
+          if (await limited(req, res, 'account:' + publisher)) return
+          const archive = await zipBody(req)
+          const { project, image } = await packages.inspect(archive)
+          const app = packageCatalogApp(project, packages.api)
+          const created = await packages.store.save(project, archive, image, app)
+          if (app) await packages.clearCatalog?.().catch(() => undefined)
+          return json(res, created ? 201 : 200, { project })
+        }
+      }
+      const artifact = /^\/api\/v1\/project-packages\/(pkg-[a-f0-9]{64})\/([0-9.]{5,20})\.bin$/.exec(path)
+      if (artifact && packages && (method === 'GET' || method === 'HEAD')) {
+        const image = await packages.store.image(artifact[1], artifact[2])
+        if (!image) throw new Problem('not_found', '未找到该版本的应用镜像。')
+        res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': image.length,
+          'Cache-Control': 'public, immutable, max-age=31536000', 'X-Content-Type-Options': 'nosniff' })
+        return res.end(method === 'GET' ? image : undefined)
+      }
+      if (packages && method === 'GET' && path.startsWith('/api/v1/project-packages/') && path.endsWith('.zip')) {
+        const id = path.slice('/api/v1/project-packages/'.length, -4)
+        const archive = packageIdPattern.test(id) && await packages.store.archive(id)
+        if (!archive) throw new Problem('not_found', '找不到这个项目包。')
+        res.writeHead(200, { 'Content-Type': 'application/zip', 'Content-Length': archive.length,
+          'Content-Disposition': 'attachment; filename="' + id + '.zip"', 'X-Content-Type-Options': 'nosniff' })
+        return res.end(archive)
+      }
       if (fleet && path.startsWith('/api/v1/fleet/')) {
         await fleet(req, res, path)
         return

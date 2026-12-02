@@ -1,0 +1,7 @@
+[submodule "integrations/EspLink"]
+	path = integrations/EspLink
+	url = https://github.com/lingdong-tech/EspLink.git
+[submodule "integrations/device-ops"]
+	path = integrations/device-ops
+	url = https://github.com/lingdong-tech/device-ops.git
+	branch = dev

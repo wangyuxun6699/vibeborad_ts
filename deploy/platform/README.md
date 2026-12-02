@@ -4,6 +4,10 @@
 
 ## 准备初始目录和访问凭据
 
+发布工程 ZIP 时，在发布者的 `accounts[].scopes` 中加入 `publish`，按下文生成凭据。该账号使用自己的 `account-*.token` 在商店导入页上传。匿名用户可以浏览或下载已发布项目。PostgreSQL 原子保存项目清单、ZIP 和已校验的应用镜像，重复上传同一 ZIP 返回同一个项目链接。内存模式的数据随进程退出清空。
+
+平台账号设备安装上传的项目时，通过 `PLATFORM_PUBLIC_API_URL` 配置设备可访问的 HTTPS API 根地址（以 `/api/v1/` 结尾）。使用 Fleet 的部署也可以从 `PLATFORM_FLEET_ORIGIN` 获取这个地址。包含兼容固件的项目同时进入公开应用目录。网关需要将 `/api/v1/project-packages` 转给平台，ZIP 上传上限为 128 MiB。
+
 在仓库根目录使用 Node 24。把 [inventory.example.json](inventory.example.json) 复制到自己的运维目录，改成实际账号与设备。每个账号分配 `read`（查看自己的设备和安装）或 `install`（创建安装）权限，网页玩家需要两项。不同程序可使用不同账号或为已有账号配置单独的凭据。公共应用目录支持匿名浏览。
 
 ```sh

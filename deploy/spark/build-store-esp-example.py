@@ -14,7 +14,7 @@ import sys
 SINGLE_IMAGE_EXAMPLES = (
     "02-attitude", "03-micro_sd", "04-audio_es7210", "05-audio_es8311",
     "06-lcd", "07-lcd_camera", "08-lcd_lvgl", "09-wifi_scan_connect", "10-ble_hid_device",
-    "11-mp3_player",
+    "11-mp3_player", "13-human_face_detection",
 )
 
 
@@ -119,6 +119,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("example", choices=SINGLE_IMAGE_EXAMPLES)
     parser.add_argument("--source", type=Path, required=True)
+    parser.add_argument("--project", type=Path, help="Original local project (defaults to the compiler example directory)")
+    parser.add_argument("--camera-cache", type=Path, help="Offline managed_components with esp32-camera 2.1.4 and esp_jpeg 1.3.1 for face detection")
     parser.add_argument("--work", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--version", required=True)
@@ -132,8 +134,32 @@ def main():
     source = args.source.resolve()
     receiver = source / "ota_receiver/platform_v1"
     project = args.work.resolve()
-    shutil.copytree(source / "examples" / args.example, project,
-                    ignore=shutil.ignore_patterns("build", "sdkconfig", "managed_components"))
+    original = args.project or source / "examples" / args.example
+    face = args.example == "13-human_face_detection"
+    env = os.environ.copy()
+    if args.camera_cache and not face:
+        parser.error("--camera-cache applies to face detection")
+    excluded = ["build", "sdkconfig", "managed_components", ".git", ".vscode"]
+    if face:
+        excluded.append("esp-dl")
+    shutil.copytree(original, project, ignore=shutil.ignore_patterns(*excluded))
+    if face:
+        # Only the S3 headers and inference libraries are build inputs.
+        dl = Path("components/esp-dl")
+        for name in ("include", "lib/esp32s3"):
+            shutil.copytree(original / dl / name, project / dl / name)
+        for name in ("CMakeLists.txt", "LICENSE"):
+            shutil.copyfile(original / dl / name, project / dl / name)
+        if args.camera_cache:
+            for component, version in (("espressif__esp32-camera", "2.1.4"), ("espressif__esp_jpeg", "1.3.1")):
+                cached = args.camera_cache / component
+                manifest = (cached / "idf_component.yml").read_text(encoding="utf-8")
+                if not re.search(r"(?m)^version:\s*['\"]?" + re.escape(version) + r"['\"]?\s*$", manifest):
+                    raise ValueError(f"Expected {component} {version}")
+                shutil.copytree(cached, project / "components" / component)
+            env["IDF_COMPONENT_MANAGER"] = "0"
+            with (project / "components/espressif__esp32-camera/CMakeLists.txt").open("a", encoding="utf-8") as cmake:
+                cmake.write("\ntarget_link_libraries(${COMPONENT_LIB} PUBLIC idf::espressif__esp_jpeg)\n")
     shutil.copytree(receiver / "components/vb_platform_ota", project / "components/vb_platform_ota")
     shutil.copyfile(receiver.parent / "partitions.csv", project / "partitions.csv")
     app = project / "main"
@@ -172,8 +198,9 @@ bool vibe_application_start(void)
         cmake = app / "CMakeLists.txt"
         cmake.write_text(re.sub(r"(?m)^spiffs_create_partition_image\([^\n]+\)\n?", "", cmake.read_text(encoding="utf-8")), encoding="utf-8")
     with (app / "CMakeLists.txt").open("a", encoding="utf-8") as cmake:
+        entry = "main.cpp" if face else "main.c"
+        cmake.write(f"\nset_source_files_properties({entry} PROPERTIES COMPILE_DEFINITIONS app_main=vb_example_entry)\n")
         cmake.write('''
-set_source_files_properties(main.c PROPERTIES COMPILE_DEFINITIONS app_main=vb_example_entry)
 target_sources(${COMPONENT_LIB} PRIVATE fleet_main.c wifi_setup.c fleet_example.c)
 target_compile_definitions(${COMPONENT_LIB} PRIVATE VB_HAS_APPLICATION=1)
 target_link_libraries(${COMPONENT_LIB} PRIVATE idf::vb_platform_ota idf::esp_driver_usb_serial_jtag idf::esp_timer)
@@ -191,8 +218,8 @@ target_link_libraries(${COMPONENT_LIB} PRIVATE idf::vb_platform_ota idf::esp_dri
         settings += "\nCONFIG_ESP_MAIN_TASK_STACK_SIZE=12288\n"
     defaults.write_text(merge_defaults(defaults.read_text(encoding="utf-8"), settings), encoding="utf-8")
     idf = [sys.executable, str(Path(os.environ["IDF_PATH"]) / "tools" / "idf.py")] if os.environ.get("IDF_PATH") else ["idf.py"]
-    subprocess.run([*idf, "-DIDF_TARGET=esp32s3", f"-DPROJECT_VER={args.version}", "reconfigure"], cwd=project, check=True)
-    subprocess.run(["cmake", "--build", "build", "--parallel", str(args.jobs)], cwd=project, check=True)
+    subprocess.run([*idf, "-DIDF_TARGET=esp32s3", f"-DPROJECT_VER={args.version}", "reconfigure"], cwd=project, env=env, check=True)
+    subprocess.run(["cmake", "--build", "build", "--parallel", str(args.jobs)], cwd=project, env=env, check=True)
     build = project / "build"
     image = (build / "vb_native_v1.bin").read_bytes()
     flash = json.loads((build / "flasher_args.json").read_bytes())

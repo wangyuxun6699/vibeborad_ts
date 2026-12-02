@@ -10,7 +10,9 @@ if ! printf '%s\n' "$endpoint" | grep -Eq '^(https://[A-Za-z0-9][A-Za-z0-9.-]*|h
     echo "Expected an HTTPS origin followed by /api/v1/ (HTTP allowed on loopback and Docker Desktop's host)." >&2
     exit 1
 fi
-printf 'proxy_pass %s/;\n' "${endpoint%/}"
+suffix=/
+if [ "${1:-}" = project-packages ]; then suffix=/project-packages; fi
+printf 'proxy_pass %s%s;\n' "${endpoint%/}" "$suffix"
 cat <<'NGINX'
 proxy_http_version 1.1;
 proxy_set_header Host $proxy_host;

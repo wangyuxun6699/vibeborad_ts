@@ -52,6 +52,7 @@ function allowedPackage(file, owner, spec) {
   if (owner.layer === 'http') return spec === 'node:http'
   if (['composition','adapters'].includes(owner.layer) && isBuiltin(spec)) return true
   return (file === backend + 'adapters/postgres.ts' && spec === 'pg') ||
+    (file === backend + 'adapters/projectArchive.ts' && spec === 'yauzl') ||
     (file === backend + 'adapters/redis.ts' && spec === 'redis')
 }
 

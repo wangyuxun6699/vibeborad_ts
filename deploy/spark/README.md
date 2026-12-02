@@ -44,9 +44,9 @@ docker compose -f compose.yml -f compiler.compose.yml -f public-workbench.compos
 
 公网工作台首页显示「我的设备」。使用 Windows 或 macOS 上的桌面版 Chrome 或 Edge，插上 USB 数据线，从「添加设备」选实际板型。Spark 的 `site/firmware/fleet/catalog.json` 列出已发布首刷包的型号。网页校验每个分段的大小和 SHA-256。
 
-实战派 ESP32-S3 使用[手机热点配网](https://ldcx.tech/Vibeboard/?view=workbench&add=szpi_esp32s3)。在电脑上点「烧录手机配网程序」，手机连接工作台显示的 VibeBoard 热点。保持连接，在弹出的网页选择 2.4 GHz 路由器，或手动打开 http://192.168.4.1。获得 IP 后，板子保存 Wi-Fi 并重启，使用首刷时写入的设备凭据向平台报到。新添加的设备需要在配对凭据的 15 分钟有效期内首次报到。
+实战派 ESP32-S3 从[工作台首刷入口](https://ldcx.tech/Vibeboard/?view=workbench&add=szpi_esp32s3)选择「USB 烧录蓝牙配网固件」。烧录后记录 Device-XXXXXX 和六位蓝牙配对码。首刷完成后，在同一个电脑工作台点击「连接开发板蓝牙」。使用 Chrome 或 Edge 选择同名设备，在系统提示中输入六位配对码，随后工作台显示板子扫描到的 2.4 GHz Wi-Fi。已刷入 BluFi 固件且正在等待配网的板子可直接点工作台的「蓝牙配网」。选择网络并输入路由器密码，隐藏网络可以手动填写。旧版 BluFi 首刷固件可在连接蓝牙后手动填写网络。板子取得 IP 后保存网络并重启，使用 USB 注入的专属凭据报到。首次报到的配对凭据有效期为 15 分钟。
 
-热点网页、DHCP 和 HTTP 重定向基于 ESP-IDF v5.4.4 的 [Captive Portal 示例](https://github.com/espressif/esp-idf/tree/v5.4.4/examples/protocols/http_server/captive_portal)。网页由开发板提供。热点使用每次首刷生成的 WPA2 密码。程序保存在 0x10000 的 2 MiB factory 分区，Wi-Fi 与设备凭据保存在 NVS。正常 OTA 和应用商店的兼容 USB 更新只使用两个 OTA 槽。整片擦除或写入其他分区表仍可能覆盖基础固件。普通 4 MiB ESP 的首刷布局提供 USB 扫描或手动填写网络。
+浏览器复用 integrations/EspLink 中的 BluFi 分帧、连接指令及结果通知。板端使用 ESP-IDF 5.4.4 的 NimBLE BluFi，网页在认证加密的 GATT 读取完成后写入路由器凭据。尚未配网的板子每次上电开放蓝牙 10 分钟。factory 分区起点为 0x10000，容量为 2 MiB。普通 OTA 和应用商店的兼容 USB 更新只写 OTA 槽。其他 4 MiB ESP 继续使用各自的 USB 配网流程。
 
 黄山派通过手机的蓝牙网络共享联网，连接 `sifli_pan` 后保持 USB 连接并点「完成添加」。SiFli Nano 的 NAND 首刷包通过同一对话框下载，先用包内的思澈脚本烧录，再选串口完成接入。
 
@@ -69,7 +69,7 @@ python deploy/spark/build-sifli-pan.py --sdk "$SIFLI_SDK" --ca /path/to/isrgroot
   --output /tmp/vb-sifli-release --fleet-board sf32lb52-lchspi-ulp --version 1.0.1 --ota-only
 ```
 
-生成首刷包时使用 `1.0.0`，省略 `--ota-only`。实战派构建用仓库首刷包中的引导和分区表，让已有 USB 应用更新继续识别布局。按板型目录发布到 `site/firmware/fleet/`，运行 `python deploy/spark/prepare-fleet-catalog.py site/firmware/fleet` 校验并写出目录。实战派发布验收覆盖 Windows 和 macOS 浏览器 USB 首刷、手机连接板载热点、密码错误后重试，以及平台收到同一块板的首次报到。手机未自动打开配网页时，用 http://192.168.4.1 验证直接访问。发布更新时打开应用商店的项目详情，选择同板型设备。Spark 本地校验该例程的镜像并创建任务。设备重新联网并确认新版本后，工作台将它显示为「当前项目」。初次接入和没有项目记录的旧发布显示「未识别」。ESP 可以切换已校验的内置例程，启动确认会核对分区、版本和完整镜像 SHA-256。SiFli DFU 需要递增版本，检查写入后的 CRC32，重启后回报运行版本。
+生成首刷包时使用 `1.0.0`，省略 `--ota-only`。实战派构建用仓库首刷包中的引导和分区表，让已有 USB 应用更新继续识别布局。按板型目录发布到 `site/firmware/fleet/`，运行 `python deploy/spark/prepare-fleet-catalog.py site/firmware/fleet` 校验并写出目录。实战派真机验收覆盖 USB 首刷、按广播名和六位码配对、错误路由器密码后重试、取得 IP 后重启及平台收到本台设备首次报到。发布更新时打开应用商店的项目详情，选择同板型设备。Spark 本地校验该例程的镜像并创建任务。设备重新联网并确认新版本后，工作台将它显示为「当前项目」。初次接入和没有项目记录的旧发布显示「未识别」。ESP 可以切换已校验的内置例程，启动确认会核对分区、版本和完整镜像 SHA-256。SiFli DFU 需要递增版本，检查写入后的 CRC32，重启后回报运行版本。
 
 ## ESP32-S3 HTTPS OTA
 
@@ -111,3 +111,16 @@ node --test scripts/test-sifli-pan-ota.mjs
 ```
 
 Spark 容器以只读方式挂载 OTA 发布目录。首刷包可发布到 `site/firmware/`。更新 `latest` 后从公网重新查询版本并下载文件，核对长度、CRC32 和 SHA-256。
+
+## 本地人脸检测工程的 OTA 构建
+
+在 ESP-IDF v5.4.4 环境运行以下命令。人脸检测沿用原工程的 ESP-DL v2.0.0 实战派库。摄像头依赖为 esp32-camera 2.1.4 和 esp_jpeg 1.3.1。已有这两个托管组件时可使用本地缓存离线编译。
+
+```sh
+python deploy/spark/build-store-esp-example.py 13-human_face_detection \
+  --source backend/compiler-service --project /path/to/13-human_face_detection \
+  --camera-cache /path/to/07-lcd_camera/managed_components --work /tmp/face-ota-build \
+  --output /tmp/face-ota/human-face-detection.bin --version 1.0.34
+```
+
+构建会校验实战派板型、嵌入版本和 OTA 槽大小。打入商店的 v1.0.34 镜像为 1,905,840 字节。导入页通过源码、配置和资源的内容摘要识别对应工程。

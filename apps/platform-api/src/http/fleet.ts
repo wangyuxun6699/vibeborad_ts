@@ -73,7 +73,8 @@ function consoleMessage(value: unknown) {
 
 export function createFleetHandler(store: FleetStore, publicUrl: string, publishedImage?: PublishedFleetImage) {
   const url = new URL(publicUrl)
-  if (url.protocol !== 'https:' || url.href !== url.origin + '/') throw new Error('PLATFORM_FLEET_ORIGIN requires an HTTPS origin.')
+  const local = process.env.NODE_ENV !== 'production' && url.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(url.hostname)
+  if ((!local && url.protocol !== 'https:') || url.href !== url.origin + '/') throw new Error('PLATFORM_FLEET_ORIGIN requires an HTTPS origin (or local development loopback).')
   const origin = url.origin
   return async (req: IncomingMessage, res: ServerResponse, path: string) => {
     const route = path.slice(prefix.length)

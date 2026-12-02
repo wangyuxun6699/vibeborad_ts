@@ -3,6 +3,7 @@ import { NORDIC_QUICK_EXAMPLES } from '../domain/nordic/quickExamples.js'
 import { listNordicBoards } from '../domain/nordic/boardProfile.js'
 import { HUANGSHAN_BUNDLED_EXAMPLES, HUANGSHAN_QUICK_EXAMPLES } from '../../modules/huangshan/quickExamples.js'
 import otaAssets from './otaAssets.json' with { type: 'json' }
+import { packageUrl } from './projectPackages.js'
 
 const esp = 'szpi_esp32s3'
 const huangshan = 'huangshan_pi_sf32lb52'
@@ -42,6 +43,8 @@ const catalog = [
   otaTest('esp-ota-test', esp, esp, 'ESP32-S3 OTA 连通性测试', '验证 OTA 下载、Flash 校验和重启后重新联网回报版本。',
     'vb-ota-check'),
   { id: 'esp-ble-receiver', boardId: esp, title: '蓝牙 OTA 接收器', summary: '通过 USB 安装接收器，之后可在高级工具里用附近蓝牙推送应用。', usb: 'esp-bundle', example: 'szpi-ble-receiver' },
+  { id: '13-human_face_detection', boardId: esp, title: '摄像头人脸检测',
+    summary: '使用板载摄像头采集画面，在实战派上运行 ESP-DL 人脸检测并显示结果。' },
   ...OFFICIAL_EXAMPLES.map(({ id, name, description }) => {
     const [title, summary] = espIntroductions[id] || [name, description]
     return { id, boardId: esp, usb: bundledEspExamples.has(id) ? 'esp-bundle' : 'esp-compile', example: id,
@@ -66,24 +69,31 @@ const catalog = [
     usb: 'aura', platformId: 'vb-pocket-arcade' },
 ]
 
-export function groupProjects(online) {
-  const projects = catalog.map(project => ({ ...project,
+export function groupProjects(online, packages = []) {
+  const imported = packages.map(pkg => ({ id: pkg.id, boardId: pkg.boardId || 'esp-idf-source',
+    title: pkg.title, summary: pkg.summary, packageUrl: packageUrl(pkg.id), sourceFiles: pkg.sourceFiles,
+    platformApp: online.find(app => app.id === pkg.id && app.boards.includes(pkg.boardId)),
+    update: pkg.version ? { version: pkg.version, sha256: pkg.firmwareSha256 } : undefined,
+    otaNote: '此版本提供源码和工程资源，等待适配 OTA。' }))
+  const projects = [...imported, ...catalog.map(project => ({ ...project,
     update: Object.hasOwn(otaAssets, project.id) ? otaAssets[project.id] : undefined,
     platformApp: online.find(app => app.id === project.platformId && app.boards.includes(project.boardId)),
-  }))
+  }))]
   for (const app of online) {
     for (const boardId of app.boards) {
-      if (catalog.some(project => project.platformId === app.id && project.boardId === boardId)) continue
+      if (imported.some(project => project.id === app.id && project.boardId === boardId) ||
+          catalog.some(project => project.platformId === app.id && project.boardId === boardId)) continue
       projects.push({ id: `platform-${boardId}-${app.id}`, boardId, title: app.title, summary: app.summary, platformApp: app })
     }
   }
   return [...new Set([...Object.keys(boardLabels), ...projects.map(project => project.boardId)])].map(id => ({
-    id, ...(boardLabels[id] || { name: id }), projects: projects.filter(project => project.boardId === id),
+    id, ...(boardLabels[id] || { name: id === 'esp-idf-source' ? 'ESP-IDF 源码工程' : id }), projects: projects.filter(project => project.boardId === id),
   }))
 }
 
 export function fleetProject(boardId, projectId) {
   const model = boardId === panBoard ? huangshan : boardId
+  if (/^pkg-[a-f0-9]{64}$/.test(projectId || '')) return { id: projectId, boardId: model, title: '查看导入的项目' }
   return catalog.find(project => project.boardId === model && project.id === projectId)
 }
 

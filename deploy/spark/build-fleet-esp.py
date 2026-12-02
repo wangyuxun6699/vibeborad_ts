@@ -75,8 +75,10 @@ def main():
     for marker in (b"VIBEBOARD_WIFI1 BEGIN", b"VB_WIFI_PROBE ", b"VB_WIFI_TEST "):
         if marker not in app:
             raise ValueError("Missing USB Wi-Fi setup protocol in release")
-    if not generic and (b"setup_psk" not in app or b"VibeBoard-%02X%02X%02X" not in app):
-        raise ValueError("Missing factory SoftAP provisioning portal")
+    scan_uuid = bytes.fromhex("62cf76db70ee5e9bd447f5d0b0a7985e")
+    if not generic and (b"ble_pin" not in app or b"Device-%02X%02X%02X" not in app
+                        or scan_uuid not in app or len(app) > 0x200000):
+        raise ValueError("Invalid factory BluFi provisioning image")
     flash_files = {int(address, 0): name for address, name in flash["flash_files"].items()}
     # The browser's application-only USB updater checks the published SZPI boot bytes.
     preserved = published_szpi_boot(flash_files, build) if not generic else {}
@@ -87,12 +89,15 @@ def main():
         if offset == 0x9000 or not data:
             raise ValueError("A receiver bundle must leave the private NVS slot empty")
         filename = f"{offset:06x}.bin"
+        if not generic and offset == 0x10000:
+            filename = f"factory-blufi-v1/010000-{hashlib.sha256(data).hexdigest()[:12]}.bin"
+            (output / filename).parent.mkdir(exist_ok=True)
         files.append({"name": filename, "offset": offset, "size": len(data),
                       "sha256": hashlib.sha256(data).hexdigest()})
         (output / filename).write_bytes(data)
     (output / "app-ota.bin").write_bytes(app)
     manifest = {"boardId": board, "name": TARGETS[board], "target": target, "transport": "wifi",
-                "version": args.version, "wifiSetup": "usb-verify-v1" if generic else "factory-softap-v1", "flashSettings": {"flashMode": settings["flash_mode"],
+                "version": args.version, "wifiSetup": "usb-verify-v1" if generic else "factory-blufi-v1", "flashSettings": {"flashMode": settings["flash_mode"],
                 "flashFreq": settings["flash_freq"], "flashSize": settings["flash_size"].upper()},
                 "files": sorted(files, key=lambda file: file["offset"])}
     (output / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False), encoding="utf8")
