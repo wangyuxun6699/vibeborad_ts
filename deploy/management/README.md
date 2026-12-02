@@ -15,13 +15,13 @@ npm ci --prefix integrations/EspLink/backend
 npm ci --prefix integrations/device-ops/backend
 npm ci --prefix integrations/device-ops/frontend
 node deploy/management/build.mjs linux-musl-openssl-3.0.x
-$privateDir = Join-Path $env:LOCALAPPDATA 'VibeBoard/management'
+$privateDir = Join-Path $env:LOCALAPPDATA 'VibeBoard/workbench-management'
 # 首次创建凭据。以后启动继续使用这个目录。
 node deploy/management/config.mjs local $privateDir .management-build/linux-musl-openssl-3.0.x
-$options = @('--project-name','vibeboard-management','--env-file',(Join-Path $privateDir 'management.env'),'-f','compose.yaml','-f','deploy/management/compose.yml','-f','deploy/management/local.yml')
+$options = @('--project-name','vibeboard-workbench','--env-file',(Join-Path $privateDir 'management.env'),'-f','compose.yaml','-f','deploy/management/compose.yml','-f','deploy/management/local.yml')
 docker compose @options up -d --build db platform esplink device-ops management-redis
-node deploy/management/bootstrap.mjs $privateDir vibeboard-management-db-1 vibeboard-management-device-ops-1
-docker exec vibeboard-management-platform-1 node src/adapters/importManagement.ts
+node deploy/management/bootstrap.mjs $privateDir vibeboard-workbench-db-1 vibeboard-workbench-device-ops-1
+docker exec vibeboard-workbench-platform-1 node src/adapters/importManagement.ts
 npm run dev -- --host 127.0.0.1
 ```
 
