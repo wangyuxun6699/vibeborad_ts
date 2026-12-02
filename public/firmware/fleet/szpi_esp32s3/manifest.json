@@ -23,10 +23,10 @@
       "sha256": "b6c1419817e1f5ada5b5aea2348ca0f4d1feaba8d5ab3ca79b225cda1ebda576"
     },
     {
-      "name": "ota-tuned-v1/010000.bin",
+      "name": "usb-verify-v1/010000.bin",
       "offset": 65536,
-      "size": 941280,
-      "sha256": "9c53c55efd03aeac00931ed4bb148b05ec8d2bd539102d4fc4e2e155e5e20e06"
+      "size": 959840,
+      "sha256": "6757ae172ecc8994e0d64fad706a62fd367790aab86b372f6c26d747ab719d7e"
     },
     {
       "name": "610000.bin",
@@ -35,5 +35,5 @@
       "sha256": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f"
     }
   ],
-  "wifiSetup": "usb-scan-v1"
+  "wifiSetup": "usb-verify-v1"
 }

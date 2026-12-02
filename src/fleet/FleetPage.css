@@ -177,6 +177,7 @@
 .fleet-dialog header { margin-bottom: 14px; }
 .fleet-dialog .usb-connection-info { margin-bottom: 14px; }
 .fleet-dialog header button { min-width: 40px; padding: 4px; font-size: 18px; line-height: 1; }
+.fleet-dialog [hidden] { display: none; }
 
 .fleet-form, .fleet-form label {
   display: flex;
@@ -185,6 +186,7 @@
 }
 
 .fleet-form { gap: 14px; }
+.fleet-form:where(fieldset) { min-width: 0; margin: 0; padding: 0; border: 0; }
 .fleet-form label { font-size: 14px; }
 
 .fleet-form input:not([type="checkbox"]), .fleet-form select {
@@ -203,6 +205,56 @@
 .fleet-form a { color: var(--accent); }
 .fleet-form .fleet-check { display: block; }
 .fleet-check a { display: block; margin-top: 6px; }
+
+.fleet-wifi { display: grid; gap: 8px; }
+.fleet-wifi-heading, .fleet-wifi-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.fleet-wifi-heading { justify-content: space-between; }
+.fleet-wifi-heading h3 { font-size: 14px; font-weight: 640; }
+.fleet-dialog .fleet-link {
+  min-height: 34px;
+  padding: 4px 6px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--accent);
+  font-size: 13px;
+}
+.fleet-wifi-list {
+  display: grid;
+  max-height: 176px;
+  overflow: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-primary);
+}
+.fleet-wifi-list li + li { border-top: 1px solid var(--border); }
+.fleet-wifi-list li button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding-inline: 12px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  text-align: left;
+}
+.fleet-wifi-list button:hover, .fleet-wifi-list button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--accent) 12%, var(--bg-primary));
+}
+.fleet-wifi-list button[aria-pressed="true"] { box-shadow: inset 3px 0 var(--accent); }
+.fleet-wifi-list button:focus-visible { outline-offset: -2px; }
+.fleet-wifi-ssid { overflow-wrap: anywhere; }
+.fleet-wifi-signal { color: var(--text-secondary); font-size: 12px; }
+.fleet-dialog .fleet-wifi-confirmed { color: var(--accent); }
 
 @media (max-width: 540px) {
   .fleet-main { padding-top: 24px; }

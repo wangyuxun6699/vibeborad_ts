@@ -43,10 +43,11 @@ test('all ESP OTA artifacts contain the shared OTA downloader and match the USB 
   }
 })
 
-test('ESP first flash includes the optimized downloader and preserves the existing boot layout', async () => {
+test('ESP first flash includes Wi-Fi verification and preserves the existing boot layout', async () => {
   const root = new URL('../public/firmware/fleet/szpi_esp32s3/', import.meta.url)
   const manifest = JSON.parse(await readFile(new URL('manifest.json', root), 'utf8'))
   assert.equal(manifest.version, '1.0.0')
+  assert.equal(manifest.wifiSetup, 'usb-verify-v1')
   assert.deepEqual(manifest.files.map(entry => entry.offset), [0, 0x8000, 0x10000, 0x610000])
   for (const entry of manifest.files) {
     const bytes = await readFile(new URL(entry.name, root))
@@ -55,6 +56,8 @@ test('ESP first flash includes the optimized downloader and preserves the existi
     if (entry.offset === 0x10000) {
       assert.ok(bytes.includes(Buffer.from('Flash prepared in ')))
       assert.ok(bytes.includes(Buffer.from('VIBEBOARD_WIFI1 BEGIN')))
+      assert.ok(bytes.includes(Buffer.from('VB_WIFI_PROBE ')))
+      assert.ok(bytes.includes(Buffer.from('VB_WIFI_TEST ')))
     }
   }
 })

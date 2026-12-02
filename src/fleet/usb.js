@@ -15,7 +15,10 @@ export function requestPort(board) {
     ? { filters: [{ usbVendorId: 0x1a86, usbProductId: 0x7523 }] } : undefined)
 }
 
-export async function flashStarter({ board, port, pairing, ssid, password, onProgress, onHardware }) {
+export async function flashStarter({ board, port, pairing, ssid, password, wifiHardwareId, onProgress, onHardware }) {
+  if (board.transport === 'wifi' && !/^[a-f0-9]{12}$/.test(wifiHardwareId || '')) {
+    throw new Error('请先验证开发板的 Wi-Fi 连接。')
+  }
   const { manifest, files } = await loadBundle(board)
   if (board.transport === 'wifi') {
     const { flashEsp32OverUsb } = await import('../utils/usbFlash.js')
@@ -30,7 +33,11 @@ export async function flashStarter({ board, port, pairing, ssid, password, onPro
     const flashSettings = manifest.flashSettings
     return flashEsp32OverUsb({ port, firmware: {
       expectedChip, flashSettings, flashFiles, allowManualReset: true,
-    }, onProgress, onHardware })
+    }, onProgress, onHardware, onIdentity: id => {
+      if (id !== wifiHardwareId) {
+        throw new Error('串口上的开发板与扫描 Wi-Fi 时不同，请重新选择串口。')
+      }
+    } })
   }
   const { flashHuangshanOverUsb } = await import('../utils/huangshanUsbFlash.js')
   return flashHuangshanOverUsb({ port, images: files, onProgress })

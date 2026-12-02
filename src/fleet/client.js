@@ -71,17 +71,6 @@ export async function loadCatalog(signal) {
 }
 
 export const vendorFirmware = board => `${firmwarePath}/${board.id}/vendor-first-flash.zip`
-export const windowsWifiScanner = workbenchUrl('/firmware/tools/windows-wifi-scanner.mjs')
-
-export async function listNearbyWifi() {
-  const response = await fetch('http://127.0.0.1:18762/wifi/scan', { cache: 'no-store', signal: AbortSignal.timeout(12_000) })
-  if (!response.ok) throw new Error('电脑暂时无法读取 Wi-Fi。')
-  const data = await response.json()
-  if (!Array.isArray(data.networks)) throw new Error('扫描助手返回格式无效。')
-  const bytes = new TextEncoder()
-  return [...new Set(data.networks.filter(name => typeof name === 'string' && name.trim() &&
-    bytes.encode(name).length <= 32 && !/[\x00-\x1f\x7f]/.test(name)))].slice(0, 64)
-}
 
 export async function loadBundle(board) {
   const base = `${firmwarePath}/${board.id}/`

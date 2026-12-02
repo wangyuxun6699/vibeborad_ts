@@ -174,7 +174,7 @@ bool vibe_application_start(void)
 set_source_files_properties(main.c PROPERTIES COMPILE_DEFINITIONS app_main=vb_example_entry)
 target_sources(${COMPONENT_LIB} PRIVATE fleet_main.c wifi_setup.c fleet_example.c)
 target_compile_definitions(${COMPONENT_LIB} PRIVATE VB_HAS_APPLICATION=1)
-target_link_libraries(${COMPONENT_LIB} PRIVATE idf::vb_platform_ota)
+target_link_libraries(${COMPONENT_LIB} PRIVATE idf::vb_platform_ota idf::esp_driver_usb_serial_jtag idf::esp_timer)
 ''')
         if mp3:
             cmake.write('target_sources(${COMPONENT_LIB} PRIVATE mp3_assets.c)\n')

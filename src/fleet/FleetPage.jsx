@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { createOwnerKey, getOwnerKey, listDevices, listNearbyWifi, loadCatalog, pairingStatus, startPairing, vendorFirmware, windowsWifiScanner } from './client'
+import { createOwnerKey, getOwnerKey, listDevices, loadCatalog, pairingStatus, startPairing, vendorFirmware } from './client'
 import { fleetProject, projectUrl } from '../store/catalog.js'
 import UsbConnectionInfo from '../components/UsbConnectionInfo.jsx'
 import WorkspaceHeader from '../components/WorkspaceHeader.jsx'
 import DeviceConsole from './DeviceConsole.jsx'
+import WifiSetup from './WifiSetup.jsx'
 import { flashStarter, provisionPan, requestPort, usbUnavailable } from './usb'
 import { validateEspWifi } from './espNvs'
+import { verifyWifiConnection } from './wifiScan.js'
 import './FleetPage.css'
 
 const stateText = { online: '在线', offline: '离线', updating: '待更新', failed: '更新失败' }
@@ -31,41 +33,6 @@ function Dialog({ title, busy, children, onCancel }) {
   </dialog>
 }
 
-function WifiSetup() {
-  const [networks, setNetworks] = useState([])
-  const [selected, setSelected] = useState('')
-  const [manual, setManual] = useState(false)
-  const [scan, setScan] = useState('idle')
-  async function scanNetworks() {
-    setScan('scanning')
-    try {
-      const names = await listNearbyWifi()
-      setNetworks(names)
-      setSelected(value => names.includes(value) ? value : '')
-      setManual(false)
-      setScan(names.length ? 'ready' : 'empty')
-    } catch {
-      setScan('unavailable')
-    }
-  }
-  return <div className="fleet-form">
-    <div className="fleet-actions">
-      <button type="button" disabled={scan === 'scanning'} onClick={scanNetworks}>{scan === 'scanning' ? '正在扫描…' : '扫描附近 Wi-Fi'}</button>
-      <button type="button" onClick={() => setManual(value => !value)}>{manual ? '从列表选择' : '手动输入'}</button>
-    </div>
-    {scan === 'unavailable' && <p role="status">请启动 Windows <a href={windowsWifiScanner} download>Wi-Fi 扫描助手</a>后重试。
-      下载后在终端运行 <code>node windows-wifi-scanner.mjs</code>，并允许浏览器访问本机扫描服务。</p>}
-    {scan === 'empty' && <p role="status">电脑没有发现可选网络。可重新扫描或手动输入 2.4 GHz 网络。</p>}
-    {!manual && <label>附近的 Wi-Fi<select name="ssid" required value={selected} onChange={event => setSelected(event.target.value)}>
-      <option value="">选择网络</option>
-      {networks.map(ssid => <option key={ssid} value={ssid}>{ssid}</option>)}
-    </select></label>}
-    {manual && <label>Wi-Fi 名称<input name="ssid" maxLength={32} required autoComplete="off" /></label>}
-    {(manual || selected) && <label>Wi-Fi 密码<input name="password" type="password" required minLength={8} maxLength={64} autoComplete="off" /></label>}
-    <p>请选支持 2.4 GHz 的网络。密码只通过 USB 写入开发板，烧录会替换板上的固件和配网配置。</p>
-  </div>
-}
-
 function AddDevice({ onClose, onComplete, initialBoard }) {
   const [catalog, setCatalog] = useState([])
   const [selected, setSelected] = useState('')
@@ -76,11 +43,29 @@ function AddDevice({ onClose, onComplete, initialBoard }) {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
   const [catalogRetry, setCatalogRetry] = useState(0)
+  const [wifiSsid, setWifiSsid] = useState('')
+  const [wifiProof, setWifiProof] = useState(null)
+  const [scanning, setScanning] = useState(false)
+  const wifiPort = useRef(null)
+  const verification = useRef(null)
   const pairing = useRef(null)
   const deviceName = useRef('')
   const board = catalog.find(item => item.id === selected)
-  const busy = phase === 'flash' || phase === 'provision'
+  const busy = phase === 'flash' || phase === 'provision' || phase === 'verify'
   const serialIssue = usbUnavailable()
+  const updateWifiPort = useCallback(next => {
+    if (wifiPort.current === next) return
+    wifiPort.current = next
+    setWifiProof(null)
+    setError('')
+  }, [])
+
+  function invalidateWifi() {
+    setWifiProof(null)
+    setError('')
+  }
+
+  useEffect(() => () => verification.current?.abort(), [])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -130,24 +115,53 @@ function AddDevice({ onClose, onComplete, initialBoard }) {
 
   async function add(event) {
     event.preventDefault()
+    if (busy || scanning || serialIssue) return
     const form = new FormData(event.currentTarget)
+    const ssid = form.get('ssid')
+    const password = form.get('password')
+    const wifi = board.transport === 'wifi'
+    const proof = wifiProof && wifiProof.port.connected !== false && wifiProof.ssid === ssid && wifiProof.password === password
+      ? wifiProof : null
+    setError('')
+    if (wifi && !proof) {
+      setWifiProof(null)
+      const controller = new AbortController()
+      verification.current = controller
+      try {
+        validateEspWifi(ssid, password)
+        setPhase('verify')
+        const selectedPort = wifiPort.current && wifiPort.current.connected !== false
+          ? wifiPort.current : await requestPort(board)
+        controller.signal.throwIfAborted()
+        updateWifiPort(selectedPort)
+        const hardwareId = await verifyWifiConnection(selectedPort, board.id, ssid, password, controller.signal)
+        setWifiProof({ port: selectedPort, hardwareId, ssid, password })
+      } catch (err) {
+        if (!controller.signal.aborted) {
+          setError(err.name === 'NotFoundError' ? '已取消串口选择。' :
+            err.name === 'NetworkError' ? '串口连接失败，请重新插拔开发板后重试。' : err.message)
+        }
+      } finally {
+        verification.current = null
+        if (!controller.signal.aborted) setPhase('form')
+      }
+      return
+    }
     deviceName.current = String(form.get('name') || '').trim() || board.name
     pairing.current = null
-    setError('')
     setProgress(null)
     setPort(null)
     setHardware(null)
     setPhase('flash')
     try {
-      const ssid = form.get('ssid')
-      const password = form.get('password')
-      if (board.transport === 'wifi') validateEspWifi(ssid, password)
-      const selectedPort = await requestPort(board)
+      const selectedPort = proof?.port || await requestPort(board)
       setPort(selectedPort)
       const pending = await preparePairing()
-      if (board.transport === 'wifi') {
+      if (wifi) {
         const result = await flashStarter({ board, port: selectedPort, pairing: pending, ssid, password,
+          wifiHardwareId: proof.hardwareId,
           onProgress: setProgress, onHardware: setHardware })
+        setWifiProof(null)
         if (!result.automaticReset) setError('固件和 Wi-Fi 已写入，请按一下板上的 RESET。')
         setPhase('wait')
       } else {
@@ -155,6 +169,7 @@ function AddDevice({ onClose, onComplete, initialBoard }) {
         setPhase('pan')
       }
     } catch (err) {
+      if (wifi) setWifiProof(null)
       setError(err.name === 'NotFoundError' ? '已取消串口选择。' : err.message)
       setPhase('form')
     }
@@ -175,28 +190,42 @@ function AddDevice({ onClose, onComplete, initialBoard }) {
   }
 
   return <Dialog title="通过 USB 添加设备" busy={busy} onCancel={onClose}>
-    {phase === 'form' && (loading ? <p role="status">正在读取 Spark 上的首刷固件…</p> : !board
+    {loading ? <p role="status">正在读取 Spark 上的首刷固件…</p> : !board
       ? <button type="button" onClick={() => { setLoading(true); setError(''); setCatalogRetry(value => value + 1) }}>重新读取</button>
-      : <form onSubmit={add} className="fleet-form">
-        <label>开发板型号<select value={selected} onChange={event => setSelected(event.target.value)}>
-          {['wifi', 'pan'].map(transport => <optgroup key={transport} label={transport === 'wifi' ? 'ESP · Wi-Fi' : 'SiFli · 蓝牙 PAN'}>
-            {catalog.filter(item => item.transport === transport).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-          </optgroup>)}
-        </select></label>
-        <label>设备名称<input name="name" maxLength={48} placeholder={board.name} /></label>
-        {board.transport === 'wifi' ? <WifiSetup /> : <>
-          <p>黄山派通过手机的蓝牙网络共享联网。插上 USB 数据线，烧录后在手机上配对 sifli_pan。</p>
-          {!board.browserFlash && <label className="fleet-check">
-            <input type="checkbox" required /> 已用思澈工具通过 USB 烧录 Spark 提供的首刷包
-            <a href={vendorFirmware(board)} download>下载这个型号的首刷包</a>
-          </label>}
-          {board.browserFlash && <p>烧录会替换板上的固件。</p>}
-        </>}
-        {serialIssue && <p>{serialIssue}</p>}
-        <button className="fleet-primary" disabled={Boolean(serialIssue)}>{board.transport === 'wifi' ? '选择串口并烧录'
-          : board.browserFlash ? '选择串口并烧录' : '选择串口并添加'}</button>
-      </form>)}
-    {phase !== 'form' && <UsbConnectionInfo board={board.name} port={port} hardware={hardware} />}
+      : <form onSubmit={add} hidden={phase !== 'form' && phase !== 'verify'}>
+        <fieldset className="fleet-form" disabled={phase !== 'form'}>
+          <label>开发板型号<select value={selected} onChange={event => {
+            setSelected(event.target.value)
+            wifiPort.current = null
+            setWifiSsid('')
+            setScanning(false)
+            invalidateWifi()
+          }}>
+            {['wifi', 'pan'].map(transport => <optgroup key={transport} label={transport === 'wifi' ? 'ESP · Wi-Fi' : 'SiFli · 蓝牙 PAN'}>
+              {catalog.filter(item => item.transport === transport).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+            </optgroup>)}
+          </select></label>
+          <label>设备名称<input name="name" maxLength={48} placeholder={board.name} /></label>
+          {board.transport === 'wifi' ? <WifiSetup key={board.id} board={board} serialIssue={serialIssue}
+            portRef={wifiPort} ssid={wifiSsid} setSsid={value => { setWifiSsid(value); invalidateWifi() }}
+            onPort={updateWifiPort} onScan={setScanning} onPasswordChange={invalidateWifi} /> : <>
+            <p>黄山派通过手机的蓝牙网络共享联网。插上 USB 数据线，烧录后在手机上配对 sifli_pan。</p>
+            {!board.browserFlash && <label className="fleet-check">
+              <input type="checkbox" required /> 已用思澈工具通过 USB 烧录 Spark 提供的首刷包
+              <a href={vendorFirmware(board)} download>下载这个型号的首刷包</a>
+            </label>}
+            {board.browserFlash && <p>烧录会替换板上的固件。</p>}
+          </>}
+          {serialIssue && <p>{serialIssue}</p>}
+          {wifiProof && <p className="fleet-wifi-confirmed" role="status">Wi-Fi 验证通过，开发板已获取 IP。烧录会替换板上的固件和配网。</p>}
+          <button className="fleet-primary" disabled={Boolean(serialIssue) || scanning || (board.transport === 'wifi' && !wifiSsid)}>
+            {board.transport === 'wifi' ? (wifiProof ? '开始烧录' : '验证 Wi-Fi')
+              : board.browserFlash ? '选择串口并烧录' : '选择串口并添加'}
+          </button>
+        </fieldset>
+        {phase === 'verify' && <p role="status">正在验证 Wi-Fi。若浏览器弹出串口列表，请选择开发板。</p>}
+      </form>}
+    {phase !== 'form' && phase !== 'verify' && <UsbConnectionInfo board={board.name} port={port} hardware={hardware} />}
     {phase === 'flash' && <div className="fleet-form" role="status">
       <p>{port ? '接口已选中，正在准备或写入首刷固件。请保持数据线连接。' : '请在浏览器弹窗中选择开发板串口。'}</p>
       {port && <progress max={100} value={progress ?? undefined} aria-label="首刷进度" />}
