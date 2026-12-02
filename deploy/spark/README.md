@@ -44,7 +44,11 @@ docker compose -f compose.yml -f compiler.compose.yml -f public-workbench.compos
 
 公网工作台首页显示「我的设备」。使用 Windows 或 macOS 上的桌面版 Chrome 或 Edge，插上 USB 数据线，从「添加设备」选实际板型。Spark 的 `site/firmware/fleet/catalog.json` 列出已发布首刷包的型号。网页校验每个分段的大小和 SHA-256。
 
-ESP 配网需要板子已运行支持 `usb-verify-v1` 的配网固件。首次点「连接 USB 并扫描」授权开发板串口。只有一个已授权的 USB 串口时，网页自动扫描。板子扫描附近的 2.4 GHz Wi-Fi，网页直接列出可选网络。点网络名称、填密码，再点「验证 Wi-Fi」。隐藏网络可手动输入。密码通过 USB 交给开发板，开发板用临时配置连接并获取 IP 后，网页才开放「开始烧录」。空白板和旧版接收器需要在出厂准备阶段预装支持验证的固件，再交给用户配网。
+ESP 配网的扫描助手随网页发布在 `/Vibeboard/firmware/tools/wifi-scanner.mjs`。Windows 和 macOS 都可在本机安装 Node.js 后运行 `node wifi-scanner.mjs`。助手仅监听 `127.0.0.1:18762`，只向主站网页返回电脑附近的网络名称。Windows 使用系统 `netsh`，macOS 使用 CoreWLAN。若系统要求定位权限，请在系统设置中启用定位并授权。保持终端打开，在工作台点「用电脑扫描附近 Wi-Fi」并允许浏览器访问本机网络。隐藏网络或无法扫描时可以手动输入。
+
+选支持 2.4 GHz 的网络并填密码，点「选择串口并烧录」。网页通过 USB 写入首刷固件和配网数据，等待板子重启联网并向 Spark 报到。空白板或已经烧过其他固件的板子可直接走这套流程。密码随 USB 烧录写入板卡。
+
+本地开发可运行 `node public/firmware/tools/wifi-scanner.mjs --dev-origin http://localhost:5173`，并从同一地址打开网页。
 
 黄山派通过手机的蓝牙网络共享联网，连接 `sifli_pan` 后保持 USB 连接并点「完成添加」。SiFli Nano 的 NAND 首刷包通过同一对话框下载，先用包内的思澈脚本烧录，再选串口完成接入。
 
@@ -67,7 +71,7 @@ python deploy/spark/build-sifli-pan.py --sdk "$SIFLI_SDK" --ca /path/to/isrgroot
   --output /tmp/vb-sifli-release --fleet-board sf32lb52-lchspi-ulp --version 1.0.1 --ota-only
 ```
 
-生成首刷包时使用 `1.0.0`，省略 `--ota-only`。实战派构建用仓库首刷包中的引导和分区表，让已有 USB 应用更新继续识别布局。按板型目录发布到 `site/firmware/fleet/`，运行 `python deploy/spark/prepare-fleet-catalog.py site/firmware/fleet` 校验并写出目录。ESP 配网页面发布前，在已预装新配网固件的板子上验证错密码、正确密码和获取 IP 后的烧录。发布更新时打开应用商店的项目详情，选择同板型设备。Spark 本地校验该例程的镜像并创建任务。设备重新联网并确认新版本后，工作台将它显示为「当前项目」。初次接入和没有项目记录的旧发布显示「未识别」。ESP 可以切换已校验的内置例程，启动确认会核对分区、版本和完整镜像 SHA-256。SiFli DFU 需要递增版本，检查写入后的 CRC32，重启后回报运行版本。
+生成首刷包时使用 `1.0.0`，省略 `--ota-only`。实战派构建用仓库首刷包中的引导和分区表，让已有 USB 应用更新继续识别布局。按板型目录发布到 `site/firmware/fleet/`，运行 `python deploy/spark/prepare-fleet-catalog.py site/firmware/fleet` 校验并写出目录。ESP 配网页面发布前，分别用 Windows 和 macOS 扫描 Wi-Fi，并用运行独立固件的板子验证 USB 写入和联网报到。发布更新时打开应用商店的项目详情，选择同板型设备。Spark 本地校验该例程的镜像并创建任务。设备重新联网并确认新版本后，工作台将它显示为「当前项目」。初次接入和没有项目记录的旧发布显示「未识别」。ESP 可以切换已校验的内置例程，启动确认会核对分区、版本和完整镜像 SHA-256。SiFli DFU 需要递增版本，检查写入后的 CRC32，重启后回报运行版本。
 
 ## ESP32-S3 HTTPS OTA
 

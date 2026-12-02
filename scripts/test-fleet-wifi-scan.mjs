@@ -1,98 +1,53 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
+import { once } from 'node:events'
+import { request } from 'node:http'
 import { test } from 'node:test'
+import { createWifiScanner, parseMacWifiNames, parseWindowsWifiNames } from '../public/firmware/tools/wifi-scanner.mjs'
 import { createEspNvs, validateEspWifi } from '../src/fleet/espNvs.js'
-import { createWifiScanParser, readWifiScan, verifyWifiConnection } from '../src/fleet/wifiScan.js'
-import { flashStarter } from '../src/fleet/usb.js'
 import { getEspIdfFlashCapacity, getPhysicalEspFlashCapacity, normalizeEspFlashSettings, readLocalEspIdfBuild } from '../src/utils/localEspIdfBuild.js'
 
-const board = 'szpi_esp32s3'
-const mac = '012345abcdef'
-const prefix = 'VIBEBOARD_WIFI1 '
-const line = payload => prefix + payload + '\r\n'
-const hex = value => Buffer.from(value).toString('hex')
+test('parses Windows netsh and macOS CoreWLAN names without including BSSIDs or invalid SSIDs', () => {
+  const names = ['办公室', 'Test: West']
+  assert.deepEqual(parseWindowsWifiNames('    BSSID 1 : 01:23:45:67:89:ab\r\nSSID 1 : 办公室\r\n' +
+    'SSID 2 : Test: West\r\nSSID 3 : 办公室\r\nSSID 4 : \r\nSSID 5 : ' + '字'.repeat(11)), names)
+  assert.deepEqual(parseMacWifiNames(JSON.stringify({ networks: [...names, '办公室', null, 'a\u0000b'] })), names)
+  assert.throws(() => parseMacWifiNames('{"error":"location_required"}'), /location_required/)
+})
 
-test('reads fragmented ESP scan frames, preserving UTF-8 and sorting deduplicated networks', () => {
-  const parse = createWifiScanParser(board)
-  assert.equal(parse(line('AP 41 -2') + 'boot log\r\nVIBEBOARD_WIFI1 BE'), undefined)
-  assert.equal(parse(`GIN ${board} ${mac}\r\n` + line(`AP ${hex('办公室')} -72`).slice(0, -1)), undefined)
-  assert.deepEqual(parse('\n' + line('AP 41 -66') + line(`AP ${hex('办公室')} -30`) +
-    line('AP ff -10') + line('AP 20 -12') + line('END')), {
-    hardwareId: mac, networks: [{ ssid: '办公室', rssi: -30 }, { ssid: 'A', rssi: -66 }],
+test('the scanner serves only allowed loopback requests and recovers after a scan fails', async t => {
+  let scans = 0
+  const server = createWifiScanner(() => {
+    if (++scans === 1) throw new Error('location_required')
+    return ['Fixture WiFi']
   })
-  assert.throws(() => createWifiScanParser(board)(line(`BEGIN esp32c3 ${mac}`)), /型号/)
-  assert.deepEqual(createWifiScanParser(board)(line(`BEGIN ${board} ${mac}`) + line('END')),
-    { hardwareId: mac, networks: [] })
-})
-
-function serialPort({ outcome = 'OK', model = board, scan = false, noResponse = false } = {}) {
-  let stream
-  const writes = []
-  return {
-    writes, closed: 0,
-    async open() {
-      this.readable = new ReadableStream({ start(controller) { stream = controller } })
-      const output = value => stream.enqueue(new TextEncoder().encode(value))
-      if (scan) output(line(`BEGIN ${board} ${mac}`) + line('AP 41 -20') + line('END'))
-      this.writable = new WritableStream({ write(bytes) {
-        const command = new TextDecoder().decode(bytes).trim()
-        writes.push(command)
-        if (noResponse) { stream.close(); return }
-        const [kind, nonce] = command.split(' ')
-        if (kind === 'VB_WIFI_PROBE') {
-          output(line(`READY 0123456789abcdef ${model} ${mac}`) + prefix.slice(0, 6))
-          output(prefix.slice(6) + `READY ${nonce} ${model} ${mac}\r\n`)
-        } else {
-          output(line(`RESULT 0123456789abcdef OK`) + line(`RESULT ${nonce} ${outcome}`))
-        }
-      } })
-    },
-    async close() {
-      assert.equal(this.readable.locked, false)
-      assert.equal(this.writable.locked, false)
-      this.closed++
-    },
-  }
-}
-
-test('scan stops at a complete frame and an aborted scan releases the serial port', async () => {
-  const scan = serialPort({ scan: true })
-  const signal = new AbortController()
-  assert.deepEqual(await readWifiScan(scan, board, signal.signal), {
-    hardwareId: mac, networks: [{ ssid: 'A', rssi: -20 }],
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  t.after(() => new Promise(resolve => server.close(resolve)))
+  const { port } = server.address()
+  const origin = 'https://ldcx.tech'
+  const scan = (headers, method = 'GET', path = '/wifi/scan') => new Promise((resolve, reject) => {
+    request({ hostname: '127.0.0.1', port, path, headers, method }, async response => {
+      let body = ''
+      for await (const chunk of response) body += chunk
+      resolve({ code: response.statusCode, headers: response.headers, body })
+    }).on('error', reject).end()
   })
-  assert.equal(scan.closed, 1)
-  const idle = serialPort()
-  const read = readWifiScan(idle, board, signal.signal)
-  await Promise.resolve()
-  signal.abort()
-  await assert.rejects(read, { name: 'AbortError' })
-  assert.equal(idle.closed, 1)
-})
-
-test('verifies the board before sending credentials and requires an IP result for that request', async () => {
-  const signal = new AbortController().signal
-  for (const [outcome, failure] of [['AUTH', /核对密码/], ['NO_AP', /找不到/], ['NO_IP', /DHCP/], ['TIMEOUT', /超时/]]) {
-    const port = serialPort({ outcome })
-    await assert.rejects(verifyWifiConnection(port, board, '办公室', 'test-password', signal), failure)
-    assert.equal(port.closed, 1)
-  }
-  for (const options of [{ model: 'esp32c3' }, { noResponse: true }]) {
-    const port = serialPort(options)
-    await assert.rejects(verifyWifiConnection(port, board, '办公室', 'test-password', signal), /型号|没有响应/)
-    assert.equal(port.writes.length, 1)
-    assert.match(port.writes[0], /^VB_WIFI_PROBE [a-f0-9]{16}$/)
-    assert.equal(port.closed, 1)
-  }
-  const port = serialPort()
-  assert.equal(await verifyWifiConnection(port, board, '办公室', 'test-password', signal), mac)
-  const nonce = port.writes[0].split(' ')[1]
-  assert.equal(port.writes[1], `VB_WIFI_TEST ${nonce} ${hex('办公室')} ${hex('test-password')}`)
-  assert.equal(port.closed, 1)
-})
-
-test('the starter refuses ESP writes before Wi-Fi has been verified', async () => {
-  await assert.rejects(flashStarter({ board: { id: board, transport: 'wifi' } }), /请先验证/)
+  assert.equal((await scan({ Origin: 'https://other.example' })).code, 403)
+  assert.equal((await scan({ Origin: origin, Host: `other.example:${port}` })).code, 403)
+  assert.equal((await scan({}, 'GET')).code, 403)
+  assert.equal((await scan({ Origin: origin }, 'POST')).code, 404)
+  assert.equal((await scan({ Origin: origin }, 'GET', '/wifi/scan?input=abc')).code, 404)
+  assert.equal((await scan({ Origin: origin }, 'OPTIONS')).code, 204)
+  assert.equal(scans, 0)
+  const denied = await scan({ Origin: origin })
+  assert.equal(denied.code, 503)
+  assert.deepEqual(JSON.parse(denied.body), { error: 'location_required' })
+  const result = await scan({ Origin: origin })
+  assert.equal(result.code, 200)
+  assert.equal(result.headers['access-control-allow-origin'], origin)
+  assert.equal(result.headers['cache-control'], 'no-store')
+  assert.deepEqual(JSON.parse(result.body), { networks: ['Fixture WiFi'] })
 })
 
 test('keeps the ESP-IDF NVS format and rejects invalid inputs', () => {

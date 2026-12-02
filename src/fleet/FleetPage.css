@@ -236,25 +236,19 @@
 }
 .fleet-wifi-list li + li { border-top: 1px solid var(--border); }
 .fleet-wifi-list li button {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 12px;
   width: 100%;
   padding-inline: 12px;
   border: 0;
   border-radius: 0;
   background: transparent;
   text-align: left;
+  overflow-wrap: anywhere;
 }
 .fleet-wifi-list button:hover, .fleet-wifi-list button[aria-pressed="true"] {
   background: color-mix(in srgb, var(--accent) 12%, var(--bg-primary));
 }
 .fleet-wifi-list button[aria-pressed="true"] { box-shadow: inset 3px 0 var(--accent); }
 .fleet-wifi-list button:focus-visible { outline-offset: -2px; }
-.fleet-wifi-ssid { overflow-wrap: anywhere; }
-.fleet-wifi-signal { color: var(--text-secondary); font-size: 12px; }
-.fleet-dialog .fleet-wifi-confirmed { color: var(--accent); }
 
 @media (max-width: 540px) {
   .fleet-main { padding-top: 24px; }

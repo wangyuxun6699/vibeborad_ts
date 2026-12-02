@@ -15,17 +15,14 @@ export function requestPort(board) {
     ? { filters: [{ usbVendorId: 0x1a86, usbProductId: 0x7523 }] } : undefined)
 }
 
-export async function flashStarter({ board, port, pairing, ssid, password, wifiHardwareId, onProgress, onHardware }) {
-  if (board.transport === 'wifi' && !/^[a-f0-9]{12}$/.test(wifiHardwareId || '')) {
-    throw new Error('请先验证开发板的 Wi-Fi 连接。')
-  }
+export async function flashStarter({ board, port, pairing, ssid, password, onProgress, onHardware }) {
   const { manifest, files } = await loadBundle(board)
   if (board.transport === 'wifi') {
     const { flashEsp32OverUsb } = await import('../utils/usbFlash.js')
     const origin = import.meta.env?.VITE_FLEET_DEVICE_ORIGIN || window.location.origin
     const nvs = createEspNvs({ origin, ssid, password, token: pairing.token })
     const expectedChip = espChips[manifest.target]
-    if (!expectedChip || files.some(file => file.offset >= NVS_OFFSET && file.offset < NVS_OFFSET + nvs.length)) {
+    if (!expectedChip || files.some(file => file.offset < NVS_OFFSET + nvs.length && file.offset + file.size > NVS_OFFSET)) {
       throw new Error('首刷包缺少正确的芯片或私有配置分区。')
     }
     const flashFiles = files.map(file => ({ name: file.name, offset: file.offset, blob: new Blob([file.data]) }))
@@ -33,11 +30,7 @@ export async function flashStarter({ board, port, pairing, ssid, password, wifiH
     const flashSettings = manifest.flashSettings
     return flashEsp32OverUsb({ port, firmware: {
       expectedChip, flashSettings, flashFiles, allowManualReset: true,
-    }, onProgress, onHardware, onIdentity: id => {
-      if (id !== wifiHardwareId) {
-        throw new Error('串口上的开发板与扫描 Wi-Fi 时不同，请重新选择串口。')
-      }
-    } })
+    }, onProgress, onHardware })
   }
   const { flashHuangshanOverUsb } = await import('../utils/huangshanUsbFlash.js')
   return flashHuangshanOverUsb({ port, images: files, onProgress })
