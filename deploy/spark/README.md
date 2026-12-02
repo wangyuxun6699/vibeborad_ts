@@ -44,16 +44,9 @@ docker compose -f compose.yml -f compiler.compose.yml -f public-workbench.compos
 
 公网工作台首页显示「我的设备」。使用 Windows 或 macOS 上的桌面版 Chrome 或 Edge，插上 USB 数据线，从「添加设备」选实际板型。Spark 的 `site/firmware/fleet/catalog.json` 列出已发布首刷包的型号。网页校验每个分段的大小和 SHA-256。
 
-打开[附近的 Wi-Fi](https://ldcx.tech/Vibeboard/wifi-scan.html) 可以独立扫描并按名称搜索网络。「我的设备 → 添加设备」也提供同一个扫描器，可直接选择网络配网。
+实战派 ESP32-S3 使用[手机热点配网](https://ldcx.tech/Vibeboard/?view=workbench&add=szpi_esp32s3)。在电脑上点「烧录手机配网程序」，手机连接工作台显示的 VibeBoard 热点。保持连接，在弹出的网页选择 2.4 GHz 路由器，或手动打开 http://192.168.4.1。获得 IP 后，板子保存 Wi-Fi 并重启，使用首刷时写入的设备凭据向平台报到。新添加的设备需要在配对凭据的 15 分钟有效期内首次报到。
 
-- 选择「这台电脑附近」适用于空白板或已运行其他固件的板子。在本机安装 Node.js 后下载并运行 `node wifi-scanner.mjs`。助手仅监听 `127.0.0.1:18762`，向网页返回网络名称。Windows 使用系统 `netsh`，macOS 使用 CoreWLAN。若系统要求定位权限，请在系统设置中启用定位并授权。保持终端打开，在网页点「用电脑扫描附近 Wi-Fi」，允许浏览器访问本机网络。
-- 选择「USB 开发板附近」适用于已运行 VibeBoard 首刷固件且处于待配网状态的 ESP。用桌面 Chrome 或 Edge 选择串口，网页读取固件广播的扫描结果，按信号强弱排列网络。独立扫描页无需板型目录或配对凭据。隐藏网络可在添加设备时手动输入。
-
-浏览器提供当前连接的类型和性能信息。通过 USB 从设备获取 Wi-Fi 列表的公开实例见 [ESP Web Tools](https://esphome.github.io/esp-web-tools/) 和 [Improv Serial](https://www.improv-wifi.com/serial/)。VibeBoard 使用现有固件的 `VIBEBOARD_WIFI1` 串口格式。[Network Information API](https://wicg.github.io/netinfo/) · [Chrome Web Serial](https://developer.chrome.com/docs/capabilities/serial)
-
-选支持 2.4 GHz 的网络并填密码，点「选择串口并烧录」。网页通过 USB 写入首刷固件和配网数据，等待板子重启联网并向 Spark 报到。空白板或已经烧过其他固件的板子可直接走这套流程。密码随 USB 烧录写入板卡。
-
-本地开发可运行 `node public/firmware/tools/wifi-scanner.mjs --dev-origin http://localhost:5173`，并从同一地址打开网页。
+热点网页、DHCP 和 HTTP 重定向基于 ESP-IDF v5.4.4 的 [Captive Portal 示例](https://github.com/espressif/esp-idf/tree/v5.4.4/examples/protocols/http_server/captive_portal)。网页由开发板提供。热点使用每次首刷生成的 WPA2 密码。程序保存在 0x10000 的 2 MiB factory 分区，Wi-Fi 与设备凭据保存在 NVS。正常 OTA 和应用商店的兼容 USB 更新只使用两个 OTA 槽。整片擦除或写入其他分区表仍可能覆盖基础固件。普通 4 MiB ESP 的首刷布局提供 USB 扫描或手动填写网络。
 
 黄山派通过手机的蓝牙网络共享联网，连接 `sifli_pan` 后保持 USB 连接并点「完成添加」。SiFli Nano 的 NAND 首刷包通过同一对话框下载，先用包内的思澈脚本烧录，再选串口完成接入。
 

@@ -4,6 +4,7 @@
   "target": "esp32s3",
   "transport": "wifi",
   "version": "1.0.0",
+  "wifiSetup": "factory-softap-v1",
   "flashSettings": {
     "flashMode": "dio",
     "flashFreq": "80m",
@@ -23,10 +24,10 @@
       "sha256": "b6c1419817e1f5ada5b5aea2348ca0f4d1feaba8d5ab3ca79b225cda1ebda576"
     },
     {
-      "name": "usb-verify-v1/010000.bin",
+      "name": "factory-softap-v1/010000.bin",
       "offset": 65536,
-      "size": 959840,
-      "sha256": "6757ae172ecc8994e0d64fad706a62fd367790aab86b372f6c26d747ab719d7e"
+      "size": 988224,
+      "sha256": "0c6d6dce2a75c148837f751facceed169cb67bf3a20effb095953a79e047142e"
     },
     {
       "name": "610000.bin",
@@ -34,6 +35,5 @@
       "size": 8192,
       "sha256": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f"
     }
-  ],
-  "wifiSetup": "usb-verify-v1"
+  ]
 }

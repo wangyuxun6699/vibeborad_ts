@@ -5,29 +5,6 @@ const firmwarePath = workbenchUrl('/firmware/fleet')
 const ownerStorage = 'vibeboard.fleet.owner.v1'
 const ownerFormat = /^vbw_[a-f0-9]{64}$/
 const safeId = /^[a-z0-9_-]+$/
-const scannerMessages = new Map([
-  ['location_required', '请在系统设置中打开定位服务，并允许扫描助手或终端访问位置，再重试。'],
-  ['wifi_disabled', '电脑的 Wi-Fi 未开启。开启后可重新扫描。'],
-])
-
-export const wifiScannerDownload = workbenchUrl('/firmware/tools/wifi-scanner.mjs')
-
-export async function listNearbyWifi(signal) {
-  const response = await fetch('http://127.0.0.1:18762/wifi/scan', {
-    cache: 'no-store', credentials: 'omit', redirect: 'error', targetAddressSpace: 'loopback',
-    signal: AbortSignal.any([signal, AbortSignal.timeout(20_000)]),
-  })
-  const result = await response.json()
-  if (response.status === 503) {
-    throw new WifiScannerError(scannerMessages.get(result?.error) ?? '电脑无法读取附近的 Wi-Fi。请检查无线网卡和系统定位权限后重试。')
-  }
-  if (!response.ok || !Array.isArray(result?.networks)) throw new Error('Invalid Wi-Fi scan response')
-  const encoder = new TextEncoder()
-  return [...new Set(result.networks.slice(0, 64).filter(name => typeof name === 'string' && name.trim() &&
-    !/[\x00-\x1f\x7f]/.test(name) && encoder.encode(name).length <= 32))]
-}
-
-export class WifiScannerError extends Error {}
 
 export function getOwnerKey() {
   const key = localStorage.getItem(ownerStorage)

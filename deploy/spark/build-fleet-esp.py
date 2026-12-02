@@ -75,6 +75,8 @@ def main():
     for marker in (b"VIBEBOARD_WIFI1 BEGIN", b"VB_WIFI_PROBE ", b"VB_WIFI_TEST "):
         if marker not in app:
             raise ValueError("Missing USB Wi-Fi setup protocol in release")
+    if not generic and (b"setup_psk" not in app or b"VibeBoard-%02X%02X%02X" not in app):
+        raise ValueError("Missing factory SoftAP provisioning portal")
     flash_files = {int(address, 0): name for address, name in flash["flash_files"].items()}
     # The browser's application-only USB updater checks the published SZPI boot bytes.
     preserved = published_szpi_boot(flash_files, build) if not generic else {}
@@ -90,7 +92,7 @@ def main():
         (output / filename).write_bytes(data)
     (output / "app-ota.bin").write_bytes(app)
     manifest = {"boardId": board, "name": TARGETS[board], "target": target, "transport": "wifi",
-                "version": args.version, "wifiSetup": "usb-verify-v1", "flashSettings": {"flashMode": settings["flash_mode"],
+                "version": args.version, "wifiSetup": "usb-verify-v1" if generic else "factory-softap-v1", "flashSettings": {"flashMode": settings["flash_mode"],
                 "flashFreq": settings["flash_freq"], "flashSize": settings["flash_size"].upper()},
                 "files": sorted(files, key=lambda file: file["offset"])}
     (output / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False), encoding="utf8")

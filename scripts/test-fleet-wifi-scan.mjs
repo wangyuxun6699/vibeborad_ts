@@ -96,6 +96,16 @@ test('keeps the ESP-IDF NVS format and rejects invalid inputs', () => {
   assert.throws(() => validateEspWifi('中文'.repeat(7), 'test-password'), /Wi-Fi/)
 })
 
+test('phone setup writes only hotspot access and board identity before the router is selected', () => {
+  const settings = { origin: 'https://ldcx.tech', token: 'vbd_' + 'c'.repeat(64), setupPassword: '0123456789abcdef' }
+  const data = Buffer.from(createEspNvs(settings))
+  assert.equal(data.length, 0x6000)
+  for (const field of ['setup_psk', settings.setupPassword, settings.origin, settings.token]) assert.ok(data.includes(Buffer.from(field)))
+  for (const key of ['ssid', 'wifi_pass']) assert.ok(!data.includes(Buffer.from(key)))
+  assert.throws(() => createEspNvs({ ...settings, setupPassword: '' }), /热点/)
+  assert.throws(() => createEspNvs({ ...settings, ssid: 'unexpected' }), /热点/)
+})
+
 test('Flash metadata and JEDEC hardware IDs have independent validation', () => {
   const settings = { flashMode: ' DIO ', flashFreq: '80 MHz', flashSize: '16 MiB' }
   assert.deepEqual(normalizeEspFlashSettings(settings), { flashMode: 'dio', flashFreq: '80m', flashSize: '16MB' })

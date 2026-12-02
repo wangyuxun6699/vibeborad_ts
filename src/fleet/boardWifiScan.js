@@ -50,7 +50,7 @@ export async function readBoardWifi(port, boardId, signal) {
     for (;;) {
       const { value, done } = await reader.read()
       signal.throwIfAborted()
-      if (done) throw new Error('未收到开发板的扫描结果。请确认它正在运行 VibeBoard 待配网固件，或改用电脑扫描。')
+      if (done) throw new Error('未收到开发板的扫描结果。请确认它正在运行 VibeBoard 待配网固件，或手动输入网络名称。')
       const networks = parse(stream.decode(value, { stream: true }))
       if (networks) return networks
     }
