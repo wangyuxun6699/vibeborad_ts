@@ -44,7 +44,12 @@ docker compose -f compose.yml -f compiler.compose.yml -f public-workbench.compos
 
 公网工作台首页显示「我的设备」。使用 Windows 或 macOS 上的桌面版 Chrome 或 Edge，插上 USB 数据线，从「添加设备」选实际板型。Spark 的 `site/firmware/fleet/catalog.json` 列出已发布首刷包的型号。网页校验每个分段的大小和 SHA-256。
 
-ESP 配网的扫描助手随网页发布在 `/Vibeboard/firmware/tools/wifi-scanner.mjs`。Windows 和 macOS 都可在本机安装 Node.js 后运行 `node wifi-scanner.mjs`。助手仅监听 `127.0.0.1:18762`，只向主站网页返回电脑附近的网络名称。Windows 使用系统 `netsh`，macOS 使用 CoreWLAN。若系统要求定位权限，请在系统设置中启用定位并授权。保持终端打开，在工作台点「用电脑扫描附近 Wi-Fi」并允许浏览器访问本机网络。隐藏网络或无法扫描时可以手动输入。
+打开[附近的 Wi-Fi](https://ldcx.tech/Vibeboard/wifi-scan.html) 可以独立扫描并按名称搜索网络。「我的设备 → 添加设备」也提供同一个扫描器，可直接选择网络配网。
+
+- 选择「这台电脑附近」适用于空白板或已运行其他固件的板子。在本机安装 Node.js 后下载并运行 `node wifi-scanner.mjs`。助手仅监听 `127.0.0.1:18762`，向网页返回网络名称。Windows 使用系统 `netsh`，macOS 使用 CoreWLAN。若系统要求定位权限，请在系统设置中启用定位并授权。保持终端打开，在网页点「用电脑扫描附近 Wi-Fi」，允许浏览器访问本机网络。
+- 选择「USB 开发板附近」适用于已运行 VibeBoard 首刷固件且处于待配网状态的 ESP。用桌面 Chrome 或 Edge 选择串口，网页读取固件广播的扫描结果，按信号强弱排列网络。独立扫描页无需板型目录或配对凭据。隐藏网络可在添加设备时手动输入。
+
+浏览器提供当前连接的类型和性能信息。通过 USB 从设备获取 Wi-Fi 列表的公开实例见 [ESP Web Tools](https://esphome.github.io/esp-web-tools/) 和 [Improv Serial](https://www.improv-wifi.com/serial/)。VibeBoard 使用现有固件的 `VIBEBOARD_WIFI1` 串口格式。[Network Information API](https://wicg.github.io/netinfo/) · [Chrome Web Serial](https://developer.chrome.com/docs/capabilities/serial)
 
 选支持 2.4 GHz 的网络并填密码，点「选择串口并烧录」。网页通过 USB 写入首刷固件和配网数据，等待板子重启联网并向 Spark 报到。空白板或已经烧过其他固件的板子可直接走这套流程。密码随 USB 烧录写入板卡。
 

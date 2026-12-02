@@ -4,6 +4,7 @@ import { once } from 'node:events'
 import { request } from 'node:http'
 import { test } from 'node:test'
 import { createWifiScanner, parseMacWifiNames, parseWindowsWifiNames } from '../public/firmware/tools/wifi-scanner.mjs'
+import { readBoardWifi } from '../src/fleet/boardWifiScan.js'
 import { createEspNvs, validateEspWifi } from '../src/fleet/espNvs.js'
 import { getEspIdfFlashCapacity, getPhysicalEspFlashCapacity, normalizeEspFlashSettings, readLocalEspIdfBuild } from '../src/utils/localEspIdfBuild.js'
 
@@ -13,6 +14,42 @@ test('parses Windows netsh and macOS CoreWLAN names without including BSSIDs or 
     'SSID 2 : Test: West\r\nSSID 3 : 办公室\r\nSSID 4 : \r\nSSID 5 : ' + '字'.repeat(11)), names)
   assert.deepEqual(parseMacWifiNames(JSON.stringify({ networks: [...names, '办公室', null, 'a\u0000b'] })), names)
   assert.throws(() => parseMacWifiNames('{"error":"location_required"}'), /location_required/)
+})
+
+test('USB scan reads a complete frame, checks the model, and releases the port on abort', async () => {
+  const line = s => 'VIBEBOARD_WIFI1 ' + s + '\r\n'
+  const start = line('BEGIN szpi_esp32s3 012345abcdef')
+  const bytes = s => new TextEncoder().encode(s)
+  const ssid = Buffer.from('办公室').toString('hex')
+  function port(chunks) {
+    return {
+      closed: false,
+      async open() {
+        this.readable = new ReadableStream({ start(controller) {
+          for (const chunk of chunks) controller.enqueue(bytes(chunk))
+        } })
+      },
+      async close() { assert.equal(this.readable.locked, false); this.closed = true },
+    }
+  }
+  const signal = new AbortController().signal
+  const capture = port([line('AP 58 -10') + line('END') + start.slice(0, 4),
+    start.slice(4) + line('AP 41 -60') + line('AP ff -22') + line('AP 20 -5') +
+    line(`AP ${ssid} -80`) + line(`AP ${ssid} -35`) + line('END')])
+  assert.deepEqual(await readBoardWifi(capture, undefined, signal),
+    [{ ssid: '办公室', rssi: -35 }, { ssid: 'A', rssi: -60 }])
+  assert.ok(capture.closed)
+  const wrong = port([start])
+  await assert.rejects(readBoardWifi(wrong, 'esp32c3', signal), /型号/)
+  assert.ok(wrong.closed)
+  assert.deepEqual(await readBoardWifi(port([start + line('END')]), 'szpi_esp32s3', signal), [])
+  const controller = new AbortController()
+  const idle = port([])
+  const pending = readBoardWifi(idle, 'szpi_esp32s3', controller.signal)
+  await Promise.resolve()
+  controller.abort()
+  await assert.rejects(pending, { name: 'AbortError' })
+  assert.ok(idle.closed)
 })
 
 test('the scanner serves only allowed loopback requests and recovers after a scan fails', async t => {

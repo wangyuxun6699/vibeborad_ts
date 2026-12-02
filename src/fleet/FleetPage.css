@@ -249,6 +249,21 @@
 }
 .fleet-wifi-list button[aria-pressed="true"] { box-shadow: inset 3px 0 var(--accent); }
 .fleet-wifi-list button:focus-visible { outline-offset: -2px; }
+.fleet-wifi summary { cursor: pointer; color: var(--accent); font-size: 14px; }
+.fleet-wifi small { margin-inline-start: 12px; color: var(--text-secondary); white-space: nowrap; }
+.fleet-wifi-list li > span { display: block; padding: 9px 12px; overflow-wrap: anywhere; }
+.fleet-scan-page { max-width: 640px; }
+.fleet-scan-page h1 { margin: 28px 0 8px; font-size: clamp(24px, 4vw, 34px); }
+.fleet-scan-page p { line-height: 1.6; color: var(--text-secondary); }
+.fleet-scan-page .fleet-form {
+  margin-top: 24px;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-secondary);
+}
+.fleet-scan-page .fleet-wifi { gap: 14px; }
+.fleet-scan-page a, .fleet-actions a { color: var(--accent); }
 
 @media (max-width: 540px) {
   .fleet-main { padding-top: 24px; }

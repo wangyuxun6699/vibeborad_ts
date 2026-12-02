@@ -43,6 +43,7 @@ function AddDevice({ onClose, onComplete, initialBoard }) {
   const [loading, setLoading] = useState(true)
   const [catalogRetry, setCatalogRetry] = useState(0)
   const [wifiSsid, setWifiSsid] = useState('')
+  const [wifiScanning, setWifiScanning] = useState(false)
   const pairing = useRef(null)
   const deviceName = useRef('')
   const board = catalog.find(item => item.id === selected)
@@ -97,7 +98,7 @@ function AddDevice({ onClose, onComplete, initialBoard }) {
 
   async function add(event) {
     event.preventDefault()
-    if (busy || serialIssue) return
+    if (busy || serialIssue || wifiScanning) return
     const form = new FormData(event.currentTarget)
     const ssid = form.get('ssid')
     const password = form.get('password')
@@ -155,7 +156,7 @@ function AddDevice({ onClose, onComplete, initialBoard }) {
       ? <button type="button" onClick={() => { setLoading(true); setError(''); setCatalogRetry(value => value + 1) }}>重新读取</button>
       : <form onSubmit={add} hidden={phase !== 'form'}>
         <fieldset className="fleet-form" disabled={phase !== 'form'}>
-          <label>开发板型号<select value={selected} onChange={event => {
+          <label>开发板型号<select value={selected} disabled={wifiScanning} onChange={event => {
             setSelected(event.target.value)
             setWifiSsid('')
             setError('')
@@ -165,7 +166,8 @@ function AddDevice({ onClose, onComplete, initialBoard }) {
             </optgroup>)}
           </select></label>
           <label>设备名称<input name="name" maxLength={48} placeholder={board.name} /></label>
-          {board.transport === 'wifi' ? <WifiSetup key={board.id} ssid={wifiSsid} setSsid={setWifiSsid} /> : <>
+          {board.transport === 'wifi' ? <WifiSetup key={board.id} boardId={board.id} ssid={wifiSsid} setSsid={setWifiSsid}
+            scanning={wifiScanning} onBusy={setWifiScanning} /> : <>
             <p>黄山派通过手机的蓝牙网络共享联网。插上 USB 数据线，烧录后在手机上配对 sifli_pan。</p>
             {!board.browserFlash && <label className="fleet-check">
               <input type="checkbox" required /> 已用思澈工具通过 USB 烧录 Spark 提供的首刷包
@@ -174,7 +176,7 @@ function AddDevice({ onClose, onComplete, initialBoard }) {
             {board.browserFlash && <p>烧录会替换板上的固件。</p>}
           </>}
           {serialIssue && <p>{serialIssue}</p>}
-          <button className="fleet-primary" disabled={Boolean(serialIssue) || (board.transport === 'wifi' && !wifiSsid)}>
+          <button className="fleet-primary" disabled={Boolean(serialIssue) || wifiScanning || (board.transport === 'wifi' && !wifiSsid)}>
             {board.transport === 'wifi' || board.browserFlash ? '选择串口并烧录' : '选择串口并添加'}
           </button>
         </fieldset>
@@ -237,7 +239,10 @@ export default function FleetPage({ addBoard }) {
     <WorkspaceHeader current="workbench" />
     <main className="fleet-main">
       <div className="fleet-heading"><h1>我的设备</h1>
-        <button className="fleet-primary" onClick={() => { setNotice(''); setAdding(true) }}>添加设备</button>
+        <div className="fleet-actions">
+          <a href="./wifi-scan.html">扫描附近 Wi-Fi</a>
+          <button className="fleet-primary" onClick={() => { setNotice(''); setAdding(true) }}>添加设备</button>
+        </div>
       </div>
       {notice && <p className="fleet-notice" role="status">{notice}</p>}
       {error && <p className="fleet-error" role="alert">{error}</p>}
