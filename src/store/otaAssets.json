@@ -25,17 +25,17 @@
   },
   "sifli-ota-test": {
     "boardId": "sf32lb52-lchspi-ulp",
-    "version": "1.0.5",
+    "version": "1.0.9",
     "filename": "main.bin",
-    "size": 1503624,
-    "sha256": "890908588286e6b8062c7a914c2ca4f847679208d000f44bf7e856ee07ccbbfe"
+    "size": 1503472,
+    "sha256": "f6b478a1c6c30d8bda0f52348b8cb3bce70ca92ad17ffc0348ba0cdcb3d01db8"
   },
   "sifli-hello": {
     "boardId": "sf32lb52-lchspi-ulp",
-    "version": "1.0.6",
+    "version": "1.0.10",
     "filename": "hello-main.bin",
-    "size": 1503648,
-    "sha256": "522fe2d28d219d77d82d2a56f577d2dbaffaa754f3964799da3bf165e2511693"
+    "size": 1503496,
+    "sha256": "13efb69c3594fa1eff6fdde973cd9d14adebf5af462b2a9547b40c37641a006a"
   },
   "02-attitude": {
     "boardId": "szpi_esp32s3",
@@ -103,25 +103,25 @@
   },
   "11-mp3_player": {
     "boardId": "szpi_esp32s3",
-    "version": "1.0.32",
+    "version": "1.0.33",
     "filename": "11-mp3_player.bin",
-    "size": 1441104,
-    "sha256": "cb123d7da3f0956f350392946c6d169890cc863a80d1baefe2c51227ae7e4244",
-    "usbMd5": "40dfa7d899d91313af1a24f446e572c4"
+    "size": 1458032,
+    "sha256": "b2147e54133074a6d6f99e69e369076feef38d81c092787cef137b247694fc53",
+    "usbMd5": "3a1d9cdbe4c84d0561158334514fe971"
   },
   "sifli-rgb": {
     "boardId": "sf32lb52-lchspi-ulp",
-    "version": "1.0.7",
+    "version": "1.0.11",
     "filename": "sdk-rgb.bin",
-    "size": 1506424,
-    "sha256": "11965b719aedd392f49d2a471c672ec686a306be3038fb4957f9c5306901919a"
+    "size": 1506272,
+    "sha256": "fa5add143aa487d01e31675c1d8da9d98c43298ddb2de9a5f80ab5ec415ee1aa"
   },
   "sifli-ws2812": {
     "boardId": "sf32lb52-lchspi-ulp",
-    "version": "1.0.8",
+    "version": "1.0.12",
     "filename": "ws2812.bin",
-    "size": 1506432,
-    "sha256": "df23ce3aad3f1d2d8b43c5accfdd8359a7328be7802aee6f71f5a2a87aa52496"
+    "size": 1506280,
+    "sha256": "cbba47614c70ec123c3c11df4b41a5af20084121638f81f7cacfd6058908a12c"
   },
   "09-wifi_scan_connect": {
     "boardId": "szpi_esp32s3",

@@ -20,6 +20,7 @@ FLEET_BOARDS = {
 SDK_ORIGIN = b"https://ota.sifli.com"
 APP_START = 0x12218000
 APP_SIZE = 0x00300000
+DEMO_UPDATE_VERSION = "v1.2"
 ISRG_X1_PEM_SHA256 = "22b557a27055b33606b6559f37703928d3e4ad79f110b407d04986e1843543d1"
 
 
@@ -191,8 +192,8 @@ INIT_APP_EXPORT(vb_start_rgb);
             target = initial / image["path"]
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(build / image["path"], target)
-        build, _, images = build_version(project, source, network, original, endpoint, "v1.1", args.jobs)
-        make_release(build, images, output, "v1.1")
+        build, _, images = build_version(project, source, network, original, endpoint, DEMO_UPDATE_VERSION, args.jobs)
+        make_release(build, images, output, DEMO_UPDATE_VERSION)
     finally:
         for path, data in original.items():
             path.write_bytes(data)

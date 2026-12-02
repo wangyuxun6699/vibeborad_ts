@@ -90,16 +90,16 @@ curl -fsSI https://ldcx.tech/vibeboard-ota/firmware/vb-native-1.0.1.bin
 
 黄山派 ULP 的「远程串口」使用同一个设备会话接收应用和 DFU 升级程序的输出。首刷过旧版的板卡需要从「硬件工作台 → 添加设备」用 USB 写入新版首刷包，更新相互配套的 DFU 和分区表。保持手机蓝牙网络共享开启，打开设备下的远程串口，再从商店发布 PAN OTA 连通性测试或版本更高的例程。普通 OTA 仍只更新 HCPU 应用，设备重启并回报目标版本后才显示安装完成。
 
-目标为 `sf32lb52-lchspi-ulp`。板卡通过手机蓝牙网络共享访问 Spark。PAN 例程和 DFU loader 构建时使用该子域名以及验证证书链所需的 ISRG Root X1。[SiFli PAN 例程](https://docs.sifli.com/projects/sdk/latest/sf32lb52x/example/bt/pan_ota/README.html) · [DFU PAN 协议](https://docs.sifli.com/projects/sdk/latest/sf32lb52x/middleware/dfu_service/dfu_pan_firmware_generation.html)
+目标为 `sf32lb52-lchspi-ulp`。板卡通过手机蓝牙网络共享访问主站的 PAN 服务。PAN 例程和 DFU loader 使用 `https://ldcx.tech` 和用于验证证书链的 ISRG Root X1。[SiFli PAN 例程](https://docs.sifli.com/projects/sdk/latest/sf32lb52x/example/bt/pan_ota/README.html) · [DFU PAN 协议](https://docs.sifli.com/projects/sdk/latest/sf32lb52x/middleware/dfu_service/dfu_pan_firmware_generation.html)
 
-1. 在开发机准备包含子模块的 SiFli SDK `v2.5.2` 并激活工具链。将 [ISRG Root X1](https://letsencrypt.org/certs/isrgrootx1.pem) 存为 PEM。用以下命令生成 `usb-v1.0/` 首刷目录和 `v1.1/` OTA 发布目录。
+1. 在开发机准备包含子模块的 SiFli SDK `v2.5.2` 并激活工具链。将 [ISRG Root X1](https://letsencrypt.org/certs/isrgrootx1.pem) 存为 PEM。用以下命令生成 `usb-v1.0/` 首刷目录和 `v1.2/` OTA 发布目录。
 
    ```sh
    python deploy/spark/build-sifli-pan.py --sdk /path/to/SiFli-SDK --ca /path/to/isrgrootx1.pem --output /path/to/pan-release
    ```
 
-2. 校验 `v1.1/manifest.json` 内的应用大小、CRC32、SHA-256 和分区范围。将完整的 `v1.1/` 放到 Spark 的 `~/vibeboard-spark/sifli-releases/`，然后将内容为 `v1.1` 的临时文件原子重命名为该目录的 `latest`。保留先前发布目录供已领取的任务下载。每个版本目录对应一份固定产物。
-3. 解压使用当前平台地址构建的首刷包，用工作台选择黄山派，打开 `build_sf32lb52-lchspi-ulp_hcpu/` 固件文件夹并通过 USB 首刷。手机开启蓝牙网络共享，与板端配对。串口收到 PAN 连接成功后运行 `check_dynamic_cmd`，确认发现 `v1.1`，再运行 `reset_to_dload_cmd`。记录升级日志和重启后 `show_version_cmd` 的版本。
+2. 校验 `v1.2/manifest.json` 内的应用大小、CRC32、SHA-256 和分区范围。将完整的 `v1.2/` 放到 Spark 的 `~/vibeboard-spark/sifli-releases/`，然后将内容为 `v1.2` 的临时文件原子重命名为该目录的 `latest`。保留先前发布目录供已领取的任务下载。每个版本目录对应一份固定产物。
+3. 解压[主站版 PAN 首刷包](https://ldcx.tech/Vibeboard/firmware/huangshan-pan-ota-v1.0.zip)，用工作台选择黄山派，打开 `build_sf32lb52-lchspi-ulp_hcpu/` 固件文件夹并通过 USB 首刷。手机开启蓝牙网络共享，与板端配对。串口收到 PAN 连接成功后运行 `check_dynamic_cmd`，确认发现 `v1.2`，再运行 `reset_to_dload_cmd`。记录升级日志和重启后 `show_version_cmd` 的版本。已安装旧域名版本的设备需要先更新首刷包中的 PAN 引导程序。
 
 服务可通过版本查询检查。设备注册请求校验板型和标识格式。固件清单只分发这套分区布局的单应用镜像，应用分区起点为 `0x12218000`，上限 3 MiB。
 

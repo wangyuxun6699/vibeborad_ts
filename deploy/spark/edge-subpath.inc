@@ -19,6 +19,18 @@ location ^~ /sifli-ota/v2/example/pan_ota/ {
     proxy_pass https://150.158.146.192:6156;
 }
 
+location = /sifli-ota/register {
+    limit_except POST { deny all; }
+    include /etc/letsencrypt/vibeboard-spark-origin/workbench-upstream.inc;
+    proxy_pass https://150.158.146.192:6156;
+}
+
+location ~ "^/sifli-ota/firmware/v[0-9]+\.[0-9]+/(main|v[0-9]+\.[0-9]+)\.bin$" {
+    limit_except GET { deny all; }
+    include /etc/letsencrypt/vibeboard-spark-origin/workbench-upstream.inc;
+    proxy_pass https://150.158.146.192:6156;
+}
+
 location ^~ /Vibeboard/ {
     if ($host != ldcx.tech) { return 308 https://ldcx.tech$request_uri; }
 

@@ -1,0 +1,34 @@
+{
+  "boardId": "sf32lb52-lcd_n16r8",
+  "name": "SiFli SF32LB52 LCD N16R8",
+  "transport": "pan",
+  "target": "SF32LB52",
+  "memory": "NOR",
+  "version": "1.0.0",
+  "files": [
+    {
+      "name": "main-origin-v1/bootloader/bootloader.bin",
+      "address": 304119808,
+      "size": 58704,
+      "sha256": "22e019905b83bceb7117bf7ec4c6132945638904bd6f06877e02056be369b7ad"
+    },
+    {
+      "name": "main-origin-v1/main.bin",
+      "address": 304185344,
+      "size": 1511416,
+      "sha256": "38f32a1454a2ad4e4c2572eae7b487297a6c2c62056027345de4cd450392d4be"
+    },
+    {
+      "name": "main-origin-v1/dfu/dfu.bin",
+      "address": 302022656,
+      "size": 1571064,
+      "sha256": "15497eb2d477cba333e8fd3664b2bfb20138db6f5d5e68625f3bc88bb030ad88"
+    },
+    {
+      "name": "main-origin-v1/ftab/ftab.bin",
+      "address": 301989888,
+      "size": 11288,
+      "sha256": "b5537116ef8bed80b326a356a4f4994fc598e85241e53b3edd7713657ef65338"
+    }
+  ]
+}

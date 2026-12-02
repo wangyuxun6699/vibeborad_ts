@@ -3,10 +3,12 @@
 import argparse
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 
 
 SINGLE_IMAGE_EXAMPLES = (
@@ -188,7 +190,8 @@ target_link_libraries(${COMPONENT_LIB} PRIVATE idf::vb_platform_ota idf::esp_dri
     if mp3:
         settings += "\nCONFIG_ESP_MAIN_TASK_STACK_SIZE=12288\n"
     defaults.write_text(merge_defaults(defaults.read_text(encoding="utf-8"), settings), encoding="utf-8")
-    subprocess.run(["idf.py", "-DIDF_TARGET=esp32s3", f"-DPROJECT_VER={args.version}", "reconfigure"], cwd=project, check=True)
+    idf = [sys.executable, str(Path(os.environ["IDF_PATH"]) / "tools" / "idf.py")] if os.environ.get("IDF_PATH") else ["idf.py"]
+    subprocess.run([*idf, "-DIDF_TARGET=esp32s3", f"-DPROJECT_VER={args.version}", "reconfigure"], cwd=project, check=True)
     subprocess.run(["cmake", "--build", "build", "--parallel", str(args.jobs)], cwd=project, check=True)
     build = project / "build"
     image = (build / "vb_native_v1.bin").read_bytes()

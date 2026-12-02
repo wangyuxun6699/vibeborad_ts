@@ -111,7 +111,7 @@ function loadProtocol() {
   return protocolReady
 }
 
-export async function flashHuangshanOverUsb({ port, images, requiredLayout, fallbackLayout, layoutError, onLog, onProgress, onWritten }) {
+export async function flashHuangshanOverUsb({ port, images, otaLayouts, layoutError, onLog, onProgress, onWritten }) {
   if (!isHuangshanUsbPort(port)) throw new Error('请连接黄山派的 CH340 USB 串口。')
   const files = validateHuangshanImages(images)
   if (activeFlash) throw new Error('已有黄山派 USB 烧录任务，请等待结束。')
@@ -126,7 +126,7 @@ export async function flashHuangshanOverUsb({ port, images, requiredLayout, fall
     serial = await openSerial(port)
     onLog?.('正在连接 SF32LB52 并上传 SiFli RAM 烧录程序…')
     await startRamLoader(serial, protocol, onProgress)
-    if (requiredLayout) {
+    if (otaLayouts) {
       onLog?.('正在确认 OTA 引导、PAN 和分区布局…')
       async function matchesLayout(parts) {
         for (const part of parts) {
@@ -136,9 +136,12 @@ export async function flashHuangshanOverUsb({ port, images, requiredLayout, fall
         }
         return true
       }
-      if (!await matchesLayout(requiredLayout) && (!fallbackLayout || !await matchesLayout(fallbackLayout))) {
-        throw new Error(layoutError)
+      let matched = false
+      for (const layout of otaLayouts) {
+        matched = await matchesLayout(layout)
+        if (matched) break
       }
+      if (!matched) throw new Error(layoutError)
       onLog?.('只写应用分区，保留设备配对和 PAN 配置。')
     }
 
